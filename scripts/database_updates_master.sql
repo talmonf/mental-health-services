@@ -1,3 +1,4 @@
+[x] 163_treatments_wording.sql
 [x] 162_hospital_wording.sql
 [x] 161_facebook_wording.sql
 [x] 160_rights_wording.sql
