@@ -534,6 +534,62 @@
         .mh-search-empty { margin: var(--space-md) 0 0; font-size: var(--text-sm); }
         .mh-search-scope { margin: var(--space-sm) 0 0; font-size: var(--text-sm); }
         .mh-search-scope-all { background: none; border: none; padding: 4px 2px; min-height: 32px; font: inherit; font-weight: 600; color: var(--primary); text-decoration: underline; cursor: pointer; }
+        .mh-search-suggest { position: relative; }
+        .mh-search-results {
+            position: absolute;
+            z-index: 30;
+            inset-inline: 0;
+            top: calc(100% + 4px);
+            max-height: min(24rem, 70vh);
+            overflow: auto;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-card);
+            padding: 4px;
+        }
+        .mh-search-hit { padding: 8px 10px; }
+        .mh-search-hit + .mh-search-hit { border-top: 1px solid var(--border); }
+        .mh-search-hit-title { font-weight: 700; }
+        .mh-search-hit-sections { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 2px; }
+        .mh-search-hit-section,
+        .mh-search-glossary,
+        .mh-search-show-all {
+            background: none;
+            border: none;
+            font: inherit;
+            color: var(--primary);
+            cursor: pointer;
+            text-align: start;
+        }
+        .mh-search-hit-section { font-weight: 600; text-decoration: underline; padding: 4px 0; min-height: 32px; }
+        .mh-search-glossary {
+            display: flex;
+            width: 100%;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px;
+            min-height: var(--touch-min);
+            border-top: 1px solid var(--border);
+        }
+        .mh-search-results > .mh-search-glossary:first-child { border-top: none; }
+        .mh-search-hit-kind { color: var(--text-muted); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
+        .mh-search-show-all {
+            display: block;
+            width: 100%;
+            position: sticky;
+            bottom: 0;
+            background: var(--bg-card);
+            font-weight: 700;
+            padding: 10px;
+            min-height: var(--touch-min);
+            border-top: 1px solid var(--border);
+        }
+        .mh-search-none { margin: 0; padding: 10px; color: var(--text-muted); }
+        .mh-search-hit-section:focus,
+        .mh-search-glossary:focus,
+        .mh-search-show-all:focus { outline: 2px solid var(--primary); outline-offset: 2px; }
         .mh-nearby-toggle {
             display: flex;
             width: 100%;
@@ -1459,6 +1515,9 @@
                 noResults: 'לא נמצאו שירותים התואמים לחיפוש. נסו מילות מפתח אחרות.',
                 searchingOnly: 'מחפשים רק ב{title}.',
                 searchAll: 'חיפוש בכל המדריך',
+                searchShowAll: 'הצג את כל הכרטיסים ({count})',
+                searchNoHits: 'אין תוצאות',
+                searchGlossary: 'מילון מונחים',
                 filterSummary: 'סינון לפי סוג הכרטיס, המפגש והמימון',
                 meeting: 'איך נפגשים:',
                 meetingLabel: 'איך נפגשים',
@@ -1596,6 +1655,9 @@
                 noResults: 'No services match this search. Try other words.',
                 searchingOnly: 'Searching only in {title}.',
                 searchAll: 'Search the whole directory',
+                searchShowAll: 'Show all matching cards ({count})',
+                searchNoHits: 'No results',
+                searchGlossary: 'Glossary',
                 filterSummary: 'Filter by what the card offers, how you meet, and how it is funded',
                 meeting: 'How you meet:',
                 meetingLabel: 'How you meet',
@@ -2623,24 +2685,82 @@
             ['טיפול יום', 'אשפוז יום'],
             ['ציפור', 'צפור']
         ];
-        const mhSearchNeedles = (term) => {
-            const t = mhNormalizeSearchText(term);
+        const MH_SEARCH_FINALS = { '\u05DA': '\u05DB', '\u05DD': '\u05DE', '\u05DF': '\u05E0', '\u05E3': '\u05E4', '\u05E5': '\u05E6' };
+        const mhFoldSearchFinals = (value) => String(value || '').replace(/[\u05DA\u05DD\u05DF\u05E3\u05E5]/g, (ch) => MH_SEARCH_FINALS[ch]);
+        // One Hebrew word, reduced so singular and plural meet.
+        // Final letters fold first, so the plural ים is י followed by מ.
+        // A leading ו or ה comes off. ב ל כ מ ש come off only when ה follows.
+        // ים and a trailing ה come off. ות comes off too, except on an -ut noun
+        // such as שירות, where a י stands before the last consonant, and except
+        // when a ו already stands before the ות. A leftover ת then comes off,
+        // so הפרעת meets הפרעות. A י that is not the first letter drops, so
+        // בית and בתים share בת. ו stays, so לוד does not become לידה.
+        const mhStemHebrewWord = (word) => {
+            let w = mhFoldSearchFinals(word);
+            if (w.startsWith('\u05D5') && w.length >= 3) w = w.slice(1);
+            if (/^[\u05D1\u05DC\u05DB\u05DE\u05E9]\u05D4/.test(w) && w.length >= 4) w = w.slice(2);
+            else if (w.startsWith('\u05D4') && w.length >= 3) w = w.slice(1);
+            if (w.endsWith('\u05D9\u05DE') && w.length >= 4) w = w.slice(0, -2);
+            if (w.endsWith('\u05D4') && w.length >= 3) w = w.slice(0, -1);
+            if (w.endsWith('\u05D5\u05EA') && w.length >= 4) {
+                const utNoun = w.length >= 5 && w[w.length - 4] === '\u05D9';
+                const before = w[w.length - 3];
+                if (!utNoun && before !== '\u05D5') w = w.slice(0, -2);
+            } else if (w.endsWith('\u05EA') && w.length >= 4 && w[w.length - 2] !== '\u05D5') {
+                w = w.slice(0, -1);
+            }
+            if (w.length > 1) w = w[0] + w.slice(1).replace(/\u05D9/g, '');
+            return w;
+        };
+        const mhStemSearchToken = (token) => {
+            if (MH_HEBREW_LETTER.test(token)) return mhStemHebrewWord(token);
+            let w = String(token || '').toLowerCase();
+            if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) w = w.slice(0, -1);
+            return w;
+        };
+        const mhSearchWords = (text) => mhNormalizeSearchText(text).match(/[a-z\u0590-\u05ff]{2,}/g) || [];
+        const mhSearchVariants = (term) => {
+            const t = mhNormalizeSearchText(term).trim();
             if (!t) return [];
-            const needles = [t];
+            const variants = [t];
             MH_SEARCH_SYNONYM_GROUPS.forEach((group) => {
                 group.forEach((phrase) => {
-                    if (!t.includes(phrase)) return;
+                    const p = mhNormalizeSearchText(phrase);
+                    if (!p || !t.includes(p)) return;
                     group.forEach((alt) => {
-                        if (alt !== phrase) needles.push(t.split(phrase).join(alt));
+                        const a = mhNormalizeSearchText(alt);
+                        if (a !== p) variants.push(t.split(p).join(a));
                     });
                 });
             });
-            return needles;
+            return variants;
         };
-        const mhServiceMatchesSearch = (service, term) => {
-            const haystack = mhServiceSearchText(service);
-            return mhSearchNeedles(term).some((needle) => haystack.includes(needle));
+        const mhSearchTokenSets = (term) => mhSearchVariants(term)
+            .map((variant) => mhSearchWords(variant).map((raw) => ({ raw: mhFoldSearchFinals(raw), stem: mhStemSearchToken(raw) })))
+            .filter((set) => set.length > 0);
+        const mhPreparedSearchText = (text) => {
+            const words = mhSearchWords(text);
+            return {
+                words: words.map((word) => mhFoldSearchFinals(word)),
+                stems: words.map((word) => mhStemSearchToken(word))
+            };
         };
+        // Every query word has to match some word in the text, in any order.
+        // Equal stems catch בית/בתים. A shorter typed word also matches when it
+        // is the start of a word, so מאז finds מאזן while it is still being typed.
+        const mhTokenHitsPrepared = (token, prepared) => prepared.stems.some((stem, i) => {
+            if (token.stem && stem && token.stem === stem) return true;
+            const doc = prepared.words[i];
+            return token.raw.length >= 2 && token.raw.length < doc.length && doc.startsWith(token.raw);
+        });
+        const mhPreparedMatchesSearch = (prepared, term) => {
+            const sets = mhSearchTokenSets(term);
+            if (!sets.length || !prepared.words.length) return false;
+            return sets.some((set) => set.every((token) => mhTokenHitsPrepared(token, prepared)));
+        };
+        const mhServiceMatchesSearch = (service, term) => (
+            mhPreparedMatchesSearch(mhPreparedSearchText(mhServiceSearchText(service)), term)
+        );
 
         // A bare address in the notes is shown as a link. The visible text is the word
         // before the address, so the full URL is not printed on the card. A longer name
@@ -5417,6 +5537,9 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
         const MentalHealthIsrael = () => {
             const initialUrlState = mhReadUrlState();
             const [searchTerm, setSearchTerm] = useState(() => initialUrlState.q);
+            // A shared ?q= link opens the full cards. Typing on its own only opens the list.
+            const [searchCardsShown, setSearchCardsShown] = useState(() => !!String(initialUrlState.q || '').trim());
+            const [searchListOpen, setSearchListOpen] = useState(false);
             const [cardFilter, setCardFilter] = useState(MH_CARD_FILTER_EMPTY);
             const [ownershipFilter, setOwnershipFilter] = useState('');
             const cardFilterOn = mhCardFilterActive(cardFilter);
@@ -5444,6 +5567,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
             const [selectedLetter, setSelectedLetter] = useState(null);
             const [haravotBarzelLaunchedFrom, setHaravotBarzelLaunchedFrom] = useState(null);
             const handledDeepLinkRef = useRef(null);
+            const searchSuggestRef = useRef(null);
             const pushGroupNavRef = useRef(false);
             const pushGlossaryNavRef = useRef(false);
             const highlightTimeoutRef = useRef(null);
@@ -5602,6 +5726,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 const syncFromUrl = () => {
                     const next = mhReadUrlState();
                     setSearchTerm(prev => (prev !== next.q ? next.q : prev));
+                    setSearchCardsShown(!!next.q);
+                    setSearchListOpen(false);
                     setRequestedEntryId(prev => (prev !== (next.entry || null) ? (next.entry || null) : prev));
                     setRequestedSectionId(prev => (prev !== (next.section || null) ? (next.section || null) : prev));
                     setRequestedSubsectionId(prev => (prev !== (next.subsection || null) ? (next.subsection || null) : prev));
@@ -6081,7 +6207,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 });
                 return targets;
             }, [data]);
-            const LAST_UPDATED = "28.11.2026";
+            const LAST_UPDATED = "01.12.2026";
             const dateRank = (value) => {
                 const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(value || '').trim());
                 if (!match) return null;
@@ -7915,6 +8041,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
             const applyHaravotBarzelSearch = (launchFrom = 'hero') => {
                 setHaravotBarzelLaunchedFrom(launchFrom);
                 setSearchTerm(HARAVOT_BARZEL_SEARCH);
+                setSearchCardsShown(true);
+                setSearchListOpen(false);
                 setTermCardsKey(null);
                 setSelectedCategoryGroup(null);
                 setRequestedEntryId(null);
@@ -7929,14 +8057,16 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
 
             // A known glossary key lists every directory card that points at that term, across the whole directory.
             const activeTermCardsKey = termCardsKey && terms[termCardsKey] ? termCardsKey : '';
-            // On a group page the search covers only that group's categories; the home page covers everything.
+            // Full cards follow a search only after "show all", a shared ?q= link, or חרבות ברזל.
+            // That pass covers the whole directory. A card filter on its own still respects the open group.
+            const directorySearchOn = searchCardsShown && !!searchTerm;
             const filtered = useMemo(() => {
-                if (!searchTerm && !cardFilterOn && !activeTermCardsKey) return data;
-                const scope = activeTermCardsKey ? null : (selectedCategoryGroup ? CATEGORY_GROUPS[selectedCategoryGroup]?.subcategories : null);
+                if (!directorySearchOn && !cardFilterOn && !activeTermCardsKey) return data;
+                const scope = (activeTermCardsKey || directorySearchOn) ? null : (selectedCategoryGroup ? CATEGORY_GROUPS[selectedCategoryGroup]?.subcategories : null);
                 const matches = (s) => {
                     if (activeTermCardsKey && !(Array.isArray(s.cardTerms) && s.cardTerms.includes(activeTermCardsKey))) return false;
                     if (activeTermCardsKey === 'multidisciplinary_center' && ownershipFilter && mhOwnership(s) !== ownershipFilter) return false;
-                    return (!searchTerm || mhServiceMatchesSearch(s, searchTerm)) && mhServiceMatchesCardFilter(s, cardFilter);
+                    return (!directorySearchOn || mhServiceMatchesSearch(s, searchTerm)) && mhServiceMatchesCardFilter(s, cardFilter);
                 };
                 const r = {};
                 Object.entries(data).forEach(([id, cat]) => {
@@ -7956,7 +8086,85 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     }
                 });
                 return r;
-            }, [searchTerm, data, selectedCategoryGroup, cardFilter, cardFilterOn, activeTermCardsKey, ownershipFilter]);
+            }, [searchTerm, directorySearchOn, data, selectedCategoryGroup, cardFilter, cardFilterOn, activeTermCardsKey, ownershipFilter]);
+            // One row per card (row + wording), however many sections it sits in.
+            // Glossary terms are separate rows. The list is capped; the count is not.
+            const searchHits = useMemo(() => {
+                const empty = { active: false, cards: [], glossary: [], cardCount: 0 };
+                if (!mhSearchTokenSets(searchTerm).length) return empty;
+                const cards = [];
+                const byKey = new Map();
+                const visit = (svc, categoryId, subsectionId) => {
+                    if (!svc) return;
+                    const title = String(svc.org || '').replace(/\s+/g, ' ').trim();
+                    const rowKey = (svc.row != null && svc.row !== '') ? String(svc.row) : '';
+                    const key = rowKey ? `${rowKey}|||${svc.svc || ''}` : `${categoryId}|||${title}|||${svc.svc || ''}`;
+                    let hit = byKey.get(key);
+                    if (!hit) {
+                        hit = {
+                            key,
+                            title: title || String(svc.svc || '').replace(/\s+/g, ' ').trim(),
+                            entryId: rowKey || mhGetEntryId(svc, categoryId),
+                            titlePrepared: mhPreparedSearchText(title),
+                            prepared: mhPreparedSearchText(mhServiceSearchText(svc)),
+                            sections: []
+                        };
+                        byKey.set(key, hit);
+                        cards.push(hit);
+                    }
+                    if (hit.sections.some((section) => section.categoryId === categoryId)) return;
+                    hit.sections.push({
+                        categoryId,
+                        subsectionId: subsectionId || null,
+                        groupId: mhGetCategoryGroupForCategory(categoryId),
+                        title: shownTitle(data[categoryId])
+                    });
+                };
+                Object.entries(data).forEach(([categoryId, cat]) => {
+                    if (Array.isArray(cat.services)) cat.services.forEach((svc) => visit(svc, categoryId, null));
+                    if (cat.subsections) {
+                        Object.entries(cat.subsections).forEach(([subId, sub]) => {
+                            (sub.services || []).forEach((svc) => visit(svc, categoryId, subId));
+                        });
+                    }
+                });
+                const matchedCards = cards.filter((hit) => mhPreparedMatchesSearch(hit.prepared, searchTerm));
+                matchedCards.forEach((hit) => {
+                    hit.titleMatch = mhPreparedMatchesSearch(hit.titlePrepared, searchTerm);
+                });
+                const collator = locale === 'en' ? 'en' : 'he';
+                matchedCards.sort((a, b) => {
+                    if (a.titleMatch !== b.titleMatch) return a.titleMatch ? -1 : 1;
+                    return a.title.localeCompare(b.title, collator);
+                });
+                const glossary = [];
+                Object.entries(terms).forEach(([key, term]) => {
+                    if (!term) return;
+                    const hebrewBits = [term.title].concat(Array.isArray(term.aliases) ? term.aliases : []);
+                    const english = locale === 'en' && term.en ? term.en : null;
+                    const englishBits = english ? [english.title].concat(Array.isArray(english.aliases) ? english.aliases : []) : [];
+                    const titleText = hebrewBits.concat(englishBits).filter(Boolean).join(' ');
+                    const bodyText = [titleText, term.text, english && english.text].filter(Boolean).join(' ');
+                    if (!mhPreparedMatchesSearch(mhPreparedSearchText(bodyText), searchTerm)) return;
+                    const faceTitle = (english && english.title) || term.title || '';
+                    glossary.push({
+                        key,
+                        title: String(faceTitle).replace(/\s+/g, ' ').trim(),
+                        titleMatch: mhPreparedMatchesSearch(mhPreparedSearchText(titleText), searchTerm)
+                    });
+                });
+                glossary.sort((a, b) => {
+                    if (a.titleMatch !== b.titleMatch) return a.titleMatch ? -1 : 1;
+                    return a.title.localeCompare(b.title, collator);
+                });
+                return {
+                    active: true,
+                    cards: matchedCards.slice(0, 12),
+                    glossary: glossary.slice(0, 4),
+                    cardCount: matchedCards.length
+                };
+            }, [searchTerm, data, locale]);
+            const searchListVisible = searchListOpen && searchHits.active;
             const resolvedEntryTarget = useMemo(() => {
                 if (!requestedEntryId) return null;
                 const candidates = entryTargets[requestedEntryId] || [];
@@ -7976,7 +8184,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
             // When 3+ sections match: expand only sections with ≤3 items (keeps long lists folded).
             // When 1–2 sections match: expand all (e.g. a single section with one hit).
             useEffect(() => {
-                if (!searchTerm && !cardFilterOn && !activeTermCardsKey) return;
+                if (!directorySearchOn && !cardFilterOn && !activeTermCardsKey) return;
                 const entries = Object.entries(filtered);
                 const sectionCount = entries.length;
                 if (sectionCount === 0) {
@@ -7999,7 +8207,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                         });
                     });
                 }
-            }, [searchTerm, filtered, cardFilterOn, activeTermCardsKey]);
+            }, [searchTerm, directorySearchOn, filtered, cardFilterOn, activeTermCardsKey]);
             useEffect(() => {
                 if (!resolvedEntryTarget) return;
                 const { entryId, groupId, categoryId, subsectionId } = resolvedEntryTarget;
@@ -8008,6 +8216,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     const q = svc ? String(svc.org || '').trim() : '';
                     if (q && searchTerm !== q) {
                         setSearchTerm(q);
+                        setSearchCardsShown(true);
+                        setSearchListOpen(false);
                         setSelectedCategoryGroup(null);
                         return;
                     }
@@ -8097,6 +8307,14 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     }
                 };
             }, [highlightedEntryKey]);
+            useEffect(() => {
+                if (!searchListOpen) return undefined;
+                const onPointer = (event) => {
+                    if (!searchSuggestRef.current?.contains(event.target)) setSearchListOpen(false);
+                };
+                document.addEventListener('mousedown', onPointer);
+                return () => document.removeEventListener('mousedown', onPointer);
+            }, [searchListOpen]);
 
             const openResourcePage = (page) => {
                 setShowTerms(false);
@@ -8105,6 +8323,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 setTermCardsKey(null);
                 setShowIntro(false);
                 setSearchTerm('');
+                setSearchCardsShown(false);
+                setSearchListOpen(false);
                 setSelectedCategoryGroup('information');
                 setRequestedSectionId('books_movies');
                 setRequestedSubsectionId(null);
@@ -9224,6 +9444,68 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 setFocusedTerm(key);
                 setShowTerms(true);
             };
+            const openSearchCard = (hit, section) => {
+                setSearchTerm('');
+                setSearchListOpen(false);
+                setSearchCardsShown(false);
+                setShowTerms(false);
+                setFocusedTerm(null);
+                setFocusedTermCat(null);
+                setTermCardsKey(null);
+                setResourcePage(null);
+                handledDeepLinkRef.current = null;
+                pushGroupNavRef.current = true;
+                setSelectedCategoryGroup(section.groupId || null);
+                setRequestedSubsectionId(section.subsectionId || null);
+                setRequestedSectionId(section.categoryId);
+                setRequestedEntryId(hit.entryId);
+            };
+            const openSearchGlossary = (key) => {
+                setSearchTerm('');
+                setSearchListOpen(false);
+                setSearchCardsShown(false);
+                openTerm(key);
+            };
+            const revealSearchCards = () => {
+                setSearchListOpen(false);
+                setSearchCardsShown(true);
+                setShowTerms(false);
+                setFocusedTerm(null);
+                setFocusedTermCat(null);
+                setTermCardsKey(null);
+                setResourcePage(null);
+                setRequestedEntryId(null);
+                setRequestedSectionId(null);
+                setRequestedSubsectionId(null);
+                handledDeepLinkRef.current = null;
+                if (selectedCategoryGroup) {
+                    pushGroupNavRef.current = true;
+                    setSelectedCategoryGroup(null);
+                }
+                requestAnimationFrame(() => {
+                    document.querySelector('.mh-search-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            };
+            const focusAdjacentSearchOption = (current, delta) => {
+                const root = searchSuggestRef.current;
+                if (!root) return;
+                const options = [...root.querySelectorAll('[data-search-option]')];
+                const index = options.indexOf(current);
+                const next = options[index + delta];
+                if (next) next.focus();
+                else if (delta < 0) document.getElementById('mh-search-input')?.focus();
+            };
+            const onSearchOptionKeyDown = (event) => {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    setSearchListOpen(false);
+                    document.getElementById('mh-search-input')?.focus();
+                    return;
+                }
+                if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+                event.preventDefault();
+                focusAdjacentSearchOption(event.currentTarget, event.key === 'ArrowDown' ? 1 : -1);
+            };
             const openTermCards = (key) => {
                 pushGlossaryNavRef.current = true;
                 setShowTerms(false);
@@ -9234,6 +9516,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 setSelectedLetter(null);
                 setTermsViewMode('categories');
                 setSearchTerm('');
+                setSearchCardsShown(false);
+                setSearchListOpen(false);
                 setHaravotBarzelLaunchedFrom(null);
                 if (key !== 'multidisciplinary_center') setOwnershipFilter('');
                 setTermCardsKey(key);
@@ -10885,18 +11169,24 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     </div>
 
                     <div className="mh-search-wrap" id="mh-search">
+                        <div className="mh-search-suggest" ref={searchSuggestRef}>
                         <div className="mh-search-field">
                             <i className="fas fa-search mh-search-icon" aria-hidden="true"></i>
                             <input
                                 id="mh-search-input"
                                 type="text"
-                                placeholder={selectedCategoryGroup
-                                    ? mhFill(t('searchIn'), { title: shownTitle(CATEGORY_GROUPS[selectedCategoryGroup]) })
-                                    : t('searchPlaceholder')}
+                                role="combobox"
+                                aria-autocomplete="list"
+                                aria-expanded={searchListVisible}
+                                aria-controls="mh-search-results"
+                                autoComplete="off"
+                                placeholder={t('searchPlaceholder')}
                                 value={searchTerm}
                                 onChange={(e) => {
                                     const v = e.target.value;
                                     setSearchTerm(v);
+                                    setSearchCardsShown(false);
+                                    setSearchListOpen(!!v.trim());
                                     if (v.trim()) setTermCardsKey(null);
                                     if (v !== HARAVOT_BARZEL_SEARCH) setHaravotBarzelLaunchedFrom(null);
                                     if (requestedEntryId) {
@@ -10906,9 +11196,27 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                                         handledDeepLinkRef.current = null;
                                     }
                                 }}
+                                onFocus={() => {
+                                    if (searchTerm.trim()) setSearchListOpen(true);
+                                }}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Escape') {
+                                        setSearchListOpen(false);
+                                        return;
+                                    }
+                                    if (e.key !== 'ArrowDown' || !searchListVisible) return;
+                                    const first = searchSuggestRef.current?.querySelector('[data-search-option]');
+                                    if (!first) return;
+                                    e.preventDefault();
+                                    first.focus();
+                                }}
                                 onBlur={(e) => {
                                     if (mhBlurIsShareAction(e.relatedTarget)) return;
-                                    const resultsCount = Object.values(filtered).reduce((sum, cat) => sum + getCatServiceCount(cat), 0);
+                                    if (searchSuggestRef.current?.contains(e.relatedTarget)) return;
+                                    setSearchListOpen(false);
+                                    const resultsCount = directorySearchOn
+                                        ? Object.values(filtered).reduce((sum, cat) => sum + getCatServiceCount(cat), 0)
+                                        : searchHits.cardCount;
                                     window.mhAnalytics?.trackSearch('services_main', e.target.value, { results_count: resultsCount });
                                 }}
                                 className={`mh-search-input${searchTerm.trim() ? ' mh-search-input-with-share' : searchTerm ? ' mh-search-input-with-clear' : ''}`}
@@ -10921,6 +11229,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                                     onMouseDown={(e) => e.preventDefault()}
                                     onClick={(e) => {
                                         setSearchTerm('');
+                                        setSearchCardsShown(false);
+                                        setSearchListOpen(false);
                                         setHaravotBarzelLaunchedFrom(null);
                                         e.currentTarget.parentElement.querySelector('.mh-search-input')?.focus();
                                     }}
@@ -10957,6 +11267,66 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                                 </button>
                             ) : null}
                         </div>
+                        {searchListVisible && (
+                            <div className="mh-search-results" id="mh-search-results" role="listbox" aria-label={t('searchLabel')}>
+                                {searchHits.cards.length === 0 && searchHits.glossary.length === 0 ? (
+                                    <p className="mh-search-none">{t('searchNoHits')}</p>
+                                ) : (
+                                    <>
+                                        {searchHits.cards.map((hit) => (
+                                            <div className="mh-search-hit" key={hit.key}>
+                                                <div className="mh-search-hit-title" dir="auto">{hit.title}</div>
+                                                <div className="mh-search-hit-sections">
+                                                    {hit.sections.map((section) => (
+                                                        <button
+                                                            type="button"
+                                                            key={section.categoryId}
+                                                            className="mh-search-hit-section"
+                                                            data-search-option="true"
+                                                            onMouseDown={(e) => e.preventDefault()}
+                                                            onKeyDown={onSearchOptionKeyDown}
+                                                            onClick={() => openSearchCard(hit, section)}
+                                                            data-tracking-name="search_open_card"
+                                                        >
+                                                            {section.title}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ))}
+                                        {searchHits.glossary.map((hit) => (
+                                            <button
+                                                type="button"
+                                                key={hit.key}
+                                                className="mh-search-glossary"
+                                                data-search-option="true"
+                                                onMouseDown={(e) => e.preventDefault()}
+                                                onKeyDown={onSearchOptionKeyDown}
+                                                onClick={() => openSearchGlossary(hit.key)}
+                                                data-tracking-name="search_open_glossary"
+                                            >
+                                                <span className="mh-search-hit-title" dir="auto">{hit.title}</span>
+                                                <span className="mh-search-hit-kind">{t('searchGlossary')}</span>
+                                            </button>
+                                        ))}
+                                        {searchHits.cardCount > 0 && (
+                                            <button
+                                                type="button"
+                                                className="mh-search-show-all"
+                                                data-search-option="true"
+                                                onMouseDown={(e) => e.preventDefault()}
+                                                onKeyDown={onSearchOptionKeyDown}
+                                                onClick={revealSearchCards}
+                                                data-tracking-name="search_show_all_cards"
+                                            >
+                                                {mhFill(t('searchShowAll'), { count: searchHits.cardCount })}
+                                            </button>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        )}
+                        </div>
                         <label className="mh-show-all">
                             <input
                                 type="checkbox"
@@ -10975,14 +11345,14 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                             />
                             {t('showEveryLanguage')}
                         </label>
-                        {(searchTerm || cardFilterOn) && Object.entries(filtered).length === 0 && (
+                        {((directorySearchOn) || cardFilterOn) && Object.entries(filtered).length === 0 && (
                             <p className="mh-helper-text mh-search-empty">
                                 {selectedCategoryGroup
                                     ? mhFill(t('noResultsIn'), { title: shownTitle(CATEGORY_GROUPS[selectedCategoryGroup]) })
                                     : t('noResults')}
                             </p>
                         )}
-                        {searchTerm.trim() && selectedCategoryGroup && (
+                        {directorySearchOn && selectedCategoryGroup && (
                             <p className="mh-helper-text mh-search-scope">
                                 {mhFill(t('searchingOnly'), { title: shownTitle(CATEGORY_GROUPS[selectedCategoryGroup]) })}{' '}
                                 <button type="button" className="mh-search-scope-all" onClick={() => goToGroup(null)} data-tracking-name="search_whole_directory">
@@ -11097,6 +11467,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                                     onSubmit={(e) => {
                                         e.preventDefault();
                                         setSearchTerm('');
+                                        setSearchCardsShown(false);
+                                        setSearchListOpen(false);
                                         runNearbyGeocode(nearbyAddress);
                                     }}
                                     data-analytics-section="nearby"
@@ -11126,6 +11498,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                                                 className="mh-nearby-bar-btn mh-nearby-bar-btn-gps"
                                                 onClick={() => {
                                                     setSearchTerm('');
+                                                    setSearchCardsShown(false);
+                                                    setSearchListOpen(false);
                                                     runNearbyGps();
                                                 }}
                                                 disabled={nearbyBusy}
@@ -11200,10 +11574,10 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                         </div>
                     )}
 
-                    {!searchTerm && !cardFilterOn && !activeTermCardsKey && !selectedCategoryGroup && !nearbyOrigin && (
+                    {!directorySearchOn && !cardFilterOn && !activeTermCardsKey && !selectedCategoryGroup && !nearbyOrigin && (
                         <p className="mh-helper-text">{t('chooseCategory')}</p>
                     )}
-                    {!searchTerm && !activeTermCardsKey && selectedCategoryGroup && !nearbyOrigin && (
+                    {!directorySearchOn && !activeTermCardsKey && selectedCategoryGroup && !nearbyOrigin && (
                         <p className="mh-helper-text" style={{ marginTop: 0 }}>
                             {t('linkHint')}
                         </p>
@@ -11211,9 +11585,9 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
 
                     {directorySource === 'loading' ? (
                         <p className="mh-helper-text" role="status">{t('loading')}</p>
-                    ) : (searchTerm || cardFilterOn || activeTermCardsKey) ? (
+                    ) : (directorySearchOn || cardFilterOn || activeTermCardsKey) ? (
                         Object.entries(filtered).length === 0 ? (
-                            activeTermCardsKey && !searchTerm && !cardFilterOn ? (
+                            activeTermCardsKey && !directorySearchOn && !cardFilterOn ? (
                                 <p className="mh-helper-text">{t('noLinked')}</p>
                             ) : null
                         ) : Object.entries(filtered).map(([id, cat]) => (
