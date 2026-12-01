@@ -1,3 +1,4 @@
+[x] 164_search_suggestions.sql
 [x] 163_treatments_wording.sql
 [x] 162_hospital_wording.sql
 [x] 161_facebook_wording.sql

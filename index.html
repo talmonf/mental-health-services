@@ -546,12 +546,19 @@
             border: 1px solid var(--border);
             border-radius: var(--radius-md);
             box-shadow: var(--shadow-card);
-            padding: 4px;
+            padding: 2px 0;
         }
-        .mh-search-hit { padding: 8px 10px; }
+        .mh-search-hit {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0;
+            padding: 2px 10px;
+            line-height: 1.25;
+        }
         .mh-search-hit + .mh-search-hit { border-top: 1px solid var(--border); }
         .mh-search-hit-title { font-weight: 700; }
-        .mh-search-hit-sections { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 2px; }
+        .mh-search-hit-sections { display: flex; flex-wrap: wrap; gap: 0 10px; }
         .mh-search-hit-section,
         .mh-search-glossary,
         .mh-search-show-all {
@@ -562,15 +569,15 @@
             cursor: pointer;
             text-align: start;
         }
-        .mh-search-hit-section { font-weight: 600; text-decoration: underline; padding: 4px 0; min-height: 32px; }
+        .mh-search-hit-section { font-weight: 600; text-decoration: underline; padding: 1px 0; line-height: 1.25; }
         .mh-search-glossary {
             display: flex;
             width: 100%;
             align-items: baseline;
             justify-content: space-between;
             gap: 8px;
-            padding: 8px 10px;
-            min-height: var(--touch-min);
+            padding: 2px 10px;
+            line-height: 1.25;
             border-top: 1px solid var(--border);
         }
         .mh-search-results > .mh-search-glossary:first-child { border-top: none; }
@@ -582,9 +589,22 @@
             bottom: 0;
             background: var(--bg-card);
             font-weight: 700;
-            padding: 10px;
-            min-height: var(--touch-min);
+            padding: 4px 10px;
+            line-height: 1.25;
             border-top: 1px solid var(--border);
+        }
+        @media (min-width: 600px) {
+            .mh-search-hit {
+                flex-direction: row;
+                flex-wrap: wrap;
+                align-items: baseline;
+                column-gap: 14px;
+            }
+            .mh-search-hit-sections { flex: 1 1 8rem; min-width: 8rem; }
+        }
+        @media (max-width: 599px) {
+            .mh-search-hit-section { min-height: 28px; }
+            .mh-search-show-all { min-height: 36px; }
         }
         .mh-search-none { margin: 0; padding: 10px; color: var(--text-muted); }
         .mh-search-hit-section:focus,
@@ -2690,18 +2710,19 @@
         // One Hebrew word, reduced so singular and plural meet.
         // Final letters fold first, so the plural ים is י followed by מ.
         // A leading ו or ה comes off. ב ל כ מ ש come off only when ה follows.
-        // ים and a trailing ה come off. ות comes off too, except on an -ut noun
-        // such as שירות, where a י stands before the last consonant, and except
-        // when a ו already stands before the ות. A leftover ת then comes off,
-        // so הפרעת meets הפרעות. A י that is not the first letter drops, so
-        // בית and בתים share בת. ו stays, so לוד does not become לידה.
+        // ים and a trailing ה come off. לידה keeps its ה: without it the word is ליד,
+        // which means "next to". ות comes off too, except on an -ut noun such as
+        // שירות, where a י stands before the last consonant, and except when a ו
+        // already stands before the ות. A leftover ת then comes off, so הפרעת
+        // meets הפרעות. A י that is not the first letter drops, so בית and בתים
+        // share בת. ו stays, so לוד does not become לידה.
         const mhStemHebrewWord = (word) => {
             let w = mhFoldSearchFinals(word);
             if (w.startsWith('\u05D5') && w.length >= 3) w = w.slice(1);
             if (/^[\u05D1\u05DC\u05DB\u05DE\u05E9]\u05D4/.test(w) && w.length >= 4) w = w.slice(2);
             else if (w.startsWith('\u05D4') && w.length >= 3) w = w.slice(1);
             if (w.endsWith('\u05D9\u05DE') && w.length >= 4) w = w.slice(0, -2);
-            if (w.endsWith('\u05D4') && w.length >= 3) w = w.slice(0, -1);
+            if (w.endsWith('\u05D4') && w.length >= 3 && w !== '\u05DC\u05D9\u05D3\u05D4') w = w.slice(0, -1);
             if (w.endsWith('\u05D5\u05EA') && w.length >= 4) {
                 const utNoun = w.length >= 5 && w[w.length - 4] === '\u05D9';
                 const before = w[w.length - 3];
