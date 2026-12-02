@@ -605,6 +605,9 @@
         @media (max-width: 599px) {
             .mh-search-hit-section { min-height: 28px; }
             .mh-search-show-all { min-height: 36px; }
+            /* The list floats over the directory. Hide that directory so a category
+               count does not sit under the results and look like part of them. */
+            .mh-search-list-open .mh-search-wrap ~ *:not(#mh-link-toast) { display: none; }
         }
         .mh-search-none { margin: 0; padding: 10px; color: var(--text-muted); }
         .mh-search-hit-section:focus,
@@ -5589,6 +5592,20 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
             const [haravotBarzelLaunchedFrom, setHaravotBarzelLaunchedFrom] = useState(null);
             const handledDeepLinkRef = useRef(null);
             const searchSuggestRef = useRef(null);
+            // Choosing a result blurs the field so the phone keyboard closes. For a
+            // short moment afterwards, a phone may put the old query back into the
+            // field as the keyboard goes away. That echo is ignored, so it does not
+            // clear the card that was just opened.
+            const searchChoiceLockRef = useRef(false);
+            const dismissSearchField = () => {
+                searchChoiceLockRef.current = true;
+                const input = document.getElementById('mh-search-input');
+                if (input) {
+                    input.value = '';
+                    input.blur();
+                }
+                window.setTimeout(() => { searchChoiceLockRef.current = false; }, 800);
+            };
             const pushGroupNavRef = useRef(false);
             const pushGlossaryNavRef = useRef(false);
             const highlightTimeoutRef = useRef(null);
@@ -6228,7 +6245,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 });
                 return targets;
             }, [data]);
-            const LAST_UPDATED = "01.12.2026";
+            const LAST_UPDATED = "02.12.2026";
             const dateRank = (value) => {
                 const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(value || '').trim());
                 if (!match) return null;
@@ -9466,6 +9483,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 setShowTerms(true);
             };
             const openSearchCard = (hit, section) => {
+                dismissSearchField();
                 setSearchTerm('');
                 setSearchListOpen(false);
                 setSearchCardsShown(false);
@@ -9482,12 +9500,14 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 setRequestedEntryId(hit.entryId);
             };
             const openSearchGlossary = (key) => {
+                dismissSearchField();
                 setSearchTerm('');
                 setSearchListOpen(false);
                 setSearchCardsShown(false);
                 openTerm(key);
             };
             const revealSearchCards = () => {
+                dismissSearchField();
                 setSearchListOpen(false);
                 setSearchCardsShown(true);
                 setShowTerms(false);
@@ -10467,7 +10487,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
             }
 
             return (
-                <div className="mh-app">
+                <div className={`mh-app${searchListVisible ? ' mh-search-list-open' : ''}`}>
                     <div className="mh-hero" style={{ background: 'var(--primary)' }}>
                         <div className="mh-hero-account-bar">
                             <div className="mh-hero-account-cluster">
@@ -11204,6 +11224,10 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                                 placeholder={t('searchPlaceholder')}
                                 value={searchTerm}
                                 onChange={(e) => {
+                                    if (searchChoiceLockRef.current) {
+                                        e.target.value = '';
+                                        return;
+                                    }
                                     const v = e.target.value;
                                     setSearchTerm(v);
                                     setSearchCardsShown(false);
@@ -11221,6 +11245,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                                     if (searchTerm.trim()) setSearchListOpen(true);
                                 }}
                                 onKeyDown={(e) => {
+                                    if (e.key !== 'Escape') searchChoiceLockRef.current = false;
                                     if (e.key === 'Escape') {
                                         setSearchListOpen(false);
                                         return;
