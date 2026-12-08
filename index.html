@@ -2747,7 +2747,29 @@
             if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) w = w.slice(0, -1);
             return w;
         };
-        const mhSearchWords = (text) => mhNormalizeSearchText(text).match(/[a-z\u0590-\u05ff]{2,}/g) || [];
+        // על ידי, ועל ידי, and שעל ידי mean "by". That ידי is not a name, so a
+        // search for ידי does not land on it.
+        const mhRawSearchWords = (text) => {
+            const words = mhNormalizeSearchText(text).match(/[a-z\u0590-\u05ff]+/g) || [];
+            const kept = [];
+            for (let i = 0; i < words.length; i++) {
+                const word = words[i];
+                const prev = i > 0 ? words[i - 1] : '';
+                if (word === 'ידי' && (prev === 'על' || prev === 'ועל' || prev === 'שעל')) continue;
+                kept.push(word);
+            }
+            return kept;
+        };
+        const mhSearchWords = (text) => mhRawSearchWords(text).filter((word) => word.length >= 2);
+        // A one-letter word counts only at the end of a query, where it is the
+        // start of the word still being typed. "a clinic" stays a search for clinic.
+        const mhQueryWords = (text) => {
+            const words = mhRawSearchWords(text);
+            const long = words.filter((word) => word.length >= 2);
+            if (!long.length) return [];
+            const last = words[words.length - 1];
+            return last.length >= 2 ? long : long.concat(last);
+        };
         const mhSearchVariants = (term) => {
             const t = mhNormalizeSearchText(term).trim();
             if (!t) return [];
@@ -2765,7 +2787,7 @@
             return variants;
         };
         const mhSearchTokenSets = (term) => mhSearchVariants(term)
-            .map((variant) => mhSearchWords(variant).map((raw) => ({ raw: mhFoldSearchFinals(raw), stem: mhStemSearchToken(raw) })))
+            .map((variant) => mhQueryWords(variant).map((raw) => ({ raw: mhFoldSearchFinals(raw), stem: mhStemSearchToken(raw) })))
             .filter((set) => set.length > 0);
         const mhPreparedSearchText = (text) => {
             const words = mhSearchWords(text);
@@ -2775,17 +2797,20 @@
             };
         };
         // Every query word has to match some word in the text, in any order.
-        // Equal stems catch בית/בתים. A shorter typed word also matches when it
-        // is the start of a word, so מאז finds מאזן while it is still being typed.
-        const mhTokenHitsPrepared = (token, prepared) => prepared.stems.some((stem, i) => {
+        // Equal stems catch בית/בתים. Only the last word, the one still being
+        // typed, may match the start of a longer word, so מאז finds מאזן.
+        // A word already followed by another has to match a whole word:
+        // ידי אור does not find ידיד.
+        const mhTokenHitsPrepared = (token, prepared, prefix) => prepared.stems.some((stem, i) => {
             if (token.stem && stem && token.stem === stem) return true;
+            if (!prefix) return false;
             const doc = prepared.words[i];
-            return token.raw.length >= 2 && token.raw.length < doc.length && doc.startsWith(token.raw);
+            return token.raw.length >= 1 && token.raw.length < doc.length && doc.startsWith(token.raw);
         });
         const mhPreparedMatchesSearch = (prepared, term) => {
             const sets = mhSearchTokenSets(term);
             if (!sets.length || !prepared.words.length) return false;
-            return sets.some((set) => set.every((token) => mhTokenHitsPrepared(token, prepared)));
+            return sets.some((set) => set.every((token, index) => mhTokenHitsPrepared(token, prepared, index === set.length - 1)));
         };
         const mhServiceMatchesSearch = (service, term) => (
             mhPreparedMatchesSearch(mhPreparedSearchText(mhServiceSearchText(service)), term)

@@ -1085,7 +1085,7 @@ ${body}
                 <div className="nav-label">{tr(g.he, g.en)}</div>
                 {g.ids.map((id) => {
                   const n = Number(counts[id]);
-                  const showCount = Number.isFinite(n) && n > 0;
+                  const showCount = id !== 'audit' && Number.isFinite(n) && n > 0;
                   return (
                     <button key={id} className={'nav-btn' + (tab === id ? ' active' : '')} type="button" onClick={() => setTab(id)}>
                       {sectionLabel(id)}
