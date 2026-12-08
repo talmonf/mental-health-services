@@ -6,7 +6,7 @@
 # asked about Israeli mental-health services whether or not this site is readable, and a
 # fabricated crisis phone number is a concrete harm. Being readable is the mitigation.
 #
-# /care and /care-share are the exception: they hold personal medical notes, not the
+# /personal-file, /care (the old address) and /care-share are the exception: they hold personal medical notes, not the
 # public guide. Every user-agent group below repeats those Disallow lines because a
 # named crawler record replaces the * record rather than merging with it.
 #
@@ -26,6 +26,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 # --- Search and answer engines (fetch live, so they reflect corrections) ---
@@ -35,6 +36,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 User-agent: Bingbot
@@ -42,6 +44,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 User-agent: OAI-SearchBot
@@ -49,6 +52,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 User-agent: ChatGPT-User
@@ -56,6 +60,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 User-agent: PerplexityBot
@@ -63,6 +68,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 User-agent: Perplexity-User
@@ -70,6 +76,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 User-agent: Claude-User
@@ -77,6 +84,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 User-agent: Claude-SearchBot
@@ -84,6 +92,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 User-agent: Applebot
@@ -91,6 +100,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 User-agent: Applebot-Extended
@@ -98,6 +108,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 # --- Training crawlers (bake in a snapshot, so staleness mitigations above matter most) ---
@@ -107,6 +118,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 User-agent: ClaudeBot
@@ -114,6 +126,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 User-agent: CCBot
@@ -121,6 +134,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 User-agent: Google-Extended
@@ -128,6 +142,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 User-agent: Amazonbot
@@ -135,6 +150,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 User-agent: Bytespider
@@ -142,6 +158,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 User-agent: meta-externalagent
@@ -149,6 +166,7 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /care
+Disallow: /personal-file
 Disallow: /care-share
 
 # No Crawl-delay: Google ignores it, and this site is a handful of static files on a CDN.

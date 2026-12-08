@@ -6275,7 +6275,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 });
                 return targets;
             }, [data]);
-            const LAST_UPDATED = "03.12.2026";
+            const LAST_UPDATED = "08.12.2026";
             const dateRank = (value) => {
                 const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(value || '').trim());
                 if (!match) return null;
@@ -10539,7 +10539,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                                             <div id="mh-account-menu" className="mh-account-menu" role="menu">
                                                 <div className="mh-account-email">{authUser.email}</div>
                                                 <button type="button" role="menuitem" onClick={() => openAuth('profile')} data-tracking-name="auth_edit_profile">{t('editProfile')}</button>
-                                                <a role="menuitem" href="/care" data-tracking-name="auth_care">{t('myFile')}</a>
+                                                <a role="menuitem" href="/personal-file" data-tracking-name="auth_care">{t('myFile')}</a>
                                                 {authUser.isAdmin && (
                                                     <a role="menuitem" href="/admin" data-tracking-name="auth_admin">{t('admin')}</a>
                                                 )}

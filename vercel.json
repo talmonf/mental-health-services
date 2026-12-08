@@ -90,11 +90,16 @@
       "source": "/g/information",
       "destination": "/information",
       "permanent": true
+    },
+    {
+      "source": "/care",
+      "destination": "/personal-file",
+      "permanent": true
     }
   ],
   "headers": [
     {
-      "source": "/care",
+      "source": "/personal-file",
       "headers": [
         { "key": "Cache-Control", "value": "private, no-store" },
         { "key": "Referrer-Policy", "value": "no-referrer" },

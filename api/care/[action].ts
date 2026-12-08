@@ -1668,7 +1668,7 @@ async function handleGrants(req: VercelRequest, res: VercelResponse, client: Cli
     ownerEmail: jwtUser.email,
     granteeEmail: email,
     granteeUserId,
-    acceptUrl: `${appUrl()}/care?grant=${grantId}`,
+    acceptUrl: `${appUrl()}/personal-file?grant=${grantId}`,
     kind,
   });
   await processOutbox(client, 10, { kind: 'care_grant_invite' });

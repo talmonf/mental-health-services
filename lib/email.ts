@@ -417,7 +417,7 @@ export async function enqueueCareCommitteeReminders(client: Client): Promise<num
           time: row.scheduled_time || '',
           place: row.place || '',
           days: row.days,
-          careUrl: `${appUrl()}/care`,
+          careUrl: `${appUrl()}/personal-file`,
         }),
       ]
     );
@@ -493,7 +493,7 @@ async function renderOutbox(
 
   if (row.kind === 'care_grant_invite') {
     const ownerEmail = String(row.payload.ownerEmail || '');
-    const acceptUrl = String(row.payload.acceptUrl || `${appUrl()}/care`);
+    const acceptUrl = String(row.payload.acceptUrl || `${appUrl()}/personal-file`);
     const kind = String(row.payload.kind || 'timed');
     const kindHe = kind === 'proxy' ? 'גישת משפחה קבועה' : 'גישה לזמן מוגבל';
     const subject = 'שותף איתכם תיק במדריך נפש';
@@ -507,9 +507,9 @@ async function renderOutbox(
   if (row.kind === 'care_grant_accepted') {
     const granteeEmail = String(row.payload.granteeEmail || '');
     const subject = 'מישהו אישר גישה לתיק שלכם';
-    const text = `${granteeEmail} אישר/ה את הגישה לתיק שלכם.\n\nאפשר לנהל הרשאות ב־${appUrl()}/care`;
+    const text = `${granteeEmail} אישר/ה את הגישה לתיק שלכם.\n\nאפשר לנהל הרשאות ב־${appUrl()}/personal-file`;
     const html = wrapHtml(
-      `<p><strong>${escapeHtml(granteeEmail)}</strong> אישר/ה את הגישה לתיק שלכם.</p><p><a href="${escapeHtml(appUrl() + '/care')}">לניהול הרשאות</a></p>`
+      `<p><strong>${escapeHtml(granteeEmail)}</strong> אישר/ה את הגישה לתיק שלכם.</p><p><a href="${escapeHtml(appUrl() + '/personal-file')}">לניהול הרשאות</a></p>`
     );
     return { to, subject, text, html };
   }
@@ -536,7 +536,7 @@ async function renderOutbox(
     const time = String(row.payload.time || '');
     const place = String(row.payload.place || '');
     const days = Number(row.payload.days) || 0;
-    const careUrl = String(row.payload.careUrl || `${appUrl()}/care`);
+    const careUrl = String(row.payload.careUrl || `${appUrl()}/personal-file`);
     const whenLine = days === 1 ? 'מחר' : `בעוד ${days} ימים`;
     const subject = `תזכורת: ${title} ${whenLine}`;
     const details = [whenHe, time, place].filter(Boolean).join(' · ');
