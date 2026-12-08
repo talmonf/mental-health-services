@@ -389,7 +389,7 @@
     const app = document.getElementById('app');
     function hashToTab() {
       const h = (location.hash || '').replace(/^#/, '');
-      if (['users', 'questions', 'updates', 'kolzchut', 'audit', 'verification', 'glossary'].includes(h)) return h;
+      if (['users', 'questions', 'updates', 'kolzchut', 'audit', 'verification', 'glossary', 'facilities'].includes(h)) return h;
       if (h === 'directory' || h.indexOf('directory/') === 0) return 'directory';
       return 'analytics';
     }
@@ -415,6 +415,9 @@
       cardInternalMsg: '',
       cardInternalAnchor: '',
       contactModal: null,
+      facilities: null,
+      facilitySuggestions: null,
+      facilityMsg: '',
       audit: null,
       auditMsg: '',
       auditFilter: { area: '', card: '', from: '', to: '' },
@@ -3491,7 +3494,158 @@
       }));
     }
 
+    async function loadFacilities() {
+      const data = await api('/api/admin/facilities');
+      state.facilities = data.facilities || [];
+      state.facilitySuggestions = data.suggestions || [];
+      state.facilityMsg = '';
+    }
+
+    function renderFacilities(root) {
+      const kinds = [
+        ['hospital', 'אשפוז'],
+        ['day_hospital', 'אשפוז יום'],
+        ['alternative', 'חלופת אשפוז'],
+        ['housing', 'דיור']
+      ];
+      const housingTypes = [
+        ['', 'לא סווג'],
+        ['hostel', 'הוסטל'],
+        ['protected', 'דיור מוגן'],
+        ['supportive_community', 'קהילה תומכת'],
+        ['independent', 'דיור עצמאי']
+      ];
+      const altTypes = [
+        ['', 'לא צוין'],
+        ['home_hospital', 'אשפוז בית'],
+        ['balancing_home', 'בית מאזן'],
+        ['safe_house', 'בית בטוח'],
+        ['crisis_team', 'צוות משבר']
+      ];
+      const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      const suggestions = state.facilitySuggestions || [];
+      const facilities = state.facilities || [];
+      const suggestionBoxes = suggestions.map((s) => {
+        const who = s.askerEmail ? ' · ' + s.askerEmail : '';
+        return `<label class="row"><input type="checkbox" data-suggest="${esc(s.freeText)}" data-context="${esc(s.context)}" value="${esc(s.id)}"> <span>${esc(s.freeText)} · ${esc(s.context)}${esc(who)}</span></label>`;
+      }).join('');
+      root.innerHTML = `<div class="card">
+        <h2>מקומות לתיק האישי</h2>
+        <p class="muted">הרשימה נזרעה מכרטיסים ומקומות שכבר באתר: תוכניות וארגונים, לא כל מחלקה ולא כל הוסטל. אפשר להסתיר, לתקן, או להוסיף. כששומרים מקום, סמנו אילו שמות חופשיים מהתיקים יעברו אליו.</p>
+        ${state.facilityMsg ? `<p class="ok">${esc(state.facilityMsg)}</p>` : ''}
+        <form id="fac-form">
+          <input type="hidden" name="id" value="">
+          <div class="row">
+            <label>שם <input name="nameHe" required></label>
+            <label>Name <input name="nameEn"></label>
+          </div>
+          <div class="row">
+            <label>סוג <select name="kind">${kinds.map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}</select></label>
+            <label>דיור <select name="housingType">${housingTypes.map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}</select></label>
+            <label>חלופה <select name="alternativeType">${altTypes.map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}</select></label>
+          </div>
+          <div class="row">
+            <label>אזור <input name="region"></label>
+            <label>כתובת <input name="address"></label>
+            <label>טלפון <input name="phone"></label>
+          </div>
+          <label>הערות <input name="notes"></label>
+          <label class="row"><input type="checkbox" name="active" checked> פעיל ברשימה</label>
+          <h3>שמות שנכתבו בתיקים</h3>
+          ${suggestionBoxes || '<p class="muted">אין שמות ממתינים.</p>'}
+          <div class="row">
+            <button class="btn" type="submit">שמירה</button>
+            <button class="btn secondary" type="button" id="fac-new">מקום חדש</button>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <h2>ברשימה (${facilities.length})</h2>
+        ${facilities.map((f) => `<div class="item"><button type="button" class="text-link" data-fac="${esc(f.id)}">${esc(f.nameHe)}</button> <span class="muted">${esc(f.kind)}${f.housingType ? ' · ' + esc(f.housingType) : ''}${f.region ? ' · ' + esc(f.region) : ''}${f.active ? '' : ' · מוסתר'}</span></div>`).join('') || '<p class="muted">אין מקומות.</p>'}
+      </div>`;
+
+      const form = root.querySelector('#fac-form');
+      const field = (name) => form.querySelector(`[name="${name}"]`);
+      const nameInput = field('nameHe');
+      const kindInput = field('kind');
+      const syncChecks = () => {
+        const n = norm(nameInput.value);
+        const kind = kindInput.value;
+        form.querySelectorAll('[data-suggest]').forEach((box) => {
+          const context = box.getAttribute('data-context');
+          const kindOk = context === 'basket' || (context === 'housing' ? kind === 'housing' : kind !== 'housing');
+          box.closest('label').hidden = !kindOk;
+          if (!kindOk) {
+            box.checked = false;
+            box.dataset.auto = '';
+            return;
+          }
+          const match = !!(n && norm(box.getAttribute('data-suggest')) === n);
+          if (match) {
+            box.checked = true;
+            box.dataset.auto = '1';
+          } else if (box.dataset.auto === '1') {
+            box.checked = false;
+            box.dataset.auto = '';
+          }
+        });
+      };
+      nameInput.addEventListener('input', syncChecks);
+      kindInput.addEventListener('change', syncChecks);
+      syncChecks();
+      const fill = (f) => {
+        field('id').value = f ? f.id : '';
+        field('nameHe').value = f ? f.nameHe : '';
+        field('nameEn').value = f ? f.nameEn : '';
+        field('kind').value = f ? f.kind : 'hospital';
+        field('housingType').value = f ? f.housingType : '';
+        field('alternativeType').value = f ? f.alternativeType : '';
+        field('region').value = f ? f.region : '';
+        field('address').value = f ? f.address : '';
+        field('phone').value = f ? f.phone : '';
+        field('notes').value = f ? f.notes : '';
+        field('active').checked = f ? f.active : true;
+        form.querySelectorAll('[data-suggest]').forEach((box) => { box.checked = false; });
+        syncChecks();
+      };
+      root.querySelector('#fac-new').addEventListener('click', () => fill(null));
+      root.querySelectorAll('[data-fac]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const f = facilities.find((row) => row.id === btn.getAttribute('data-fac'));
+          if (f) fill(f);
+        });
+      });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const suggestionIds = [...form.querySelectorAll('[data-suggest]:checked')].map((box) => box.value);
+        const payload = {
+          id: field('id').value || undefined,
+          nameHe: field('nameHe').value,
+          nameEn: field('nameEn').value,
+          kind: field('kind').value,
+          housingType: field('housingType').value,
+          alternativeType: field('alternativeType').value,
+          region: field('region').value,
+          address: field('address').value,
+          phone: field('phone').value,
+          notes: field('notes').value,
+          active: field('active').checked,
+          suggestionIds
+        };
+        try {
+          const saved = await api('/api/admin/facilities', { method: payload.id ? 'PATCH' : 'POST', body: payload });
+          state.facilityMsg = saved.attached ? `נשמר. ${saved.attached} רשומות עודכנו.` : 'נשמר.';
+          await loadFacilities();
+          render();
+        } catch (err) {
+          state.facilityMsg = err.message || 'השמירה נכשלה';
+          render();
+        }
+      });
+    }
+
     async function loadTab(tab) {
+      if (tab === 'facilities' && !state.facilities) await loadFacilities();
       if (tab === 'audit' && !state.audit) {
         await loadTermTitles();
         await loadAudit();
@@ -3548,6 +3702,7 @@
             ['verification', 'אימות כרטיסים'],
             ['glossary', 'קישורי מילון'],
             ['audit', 'יומן שינויים'],
+            ['facilities', 'מקומות בתיק'],
             ['kolzchut', 'כל זכות']
           ].map(([id, label]) => {
             const on = state.tab === id;
@@ -3578,7 +3733,8 @@
         });
       });
       const body = wrap.querySelector('#tabbody');
-      if (state.tab === 'audit') renderAudit(body);
+      if (state.tab === 'facilities') renderFacilities(body);
+      else if (state.tab === 'audit') renderAudit(body);
       else if (state.tab === 'verification') renderVerification(body);
       else if (state.tab === 'glossary') renderGlossary(body);
       else if (state.tab === 'users') renderUsers(body);
@@ -3619,7 +3775,7 @@
             await loadQuestions();
             await loadFaqAdmin();
           } else if (state.tab === 'directory') await loadDirectory();
-          else if (['audit', 'verification', 'glossary'].includes(state.tab)) await loadTab(state.tab);
+          else if (['audit', 'verification', 'glossary', 'facilities'].includes(state.tab)) await loadTab(state.tab);
           else await loadAnalytics();
           const googleResult = new URLSearchParams(location.search).get('google');
           if (googleResult && GOOGLE_RESULT[googleResult]) {

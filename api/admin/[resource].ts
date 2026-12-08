@@ -6,6 +6,7 @@
  * See api/auth/[action].ts for why these are not separate files.
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { handleAdminFacilities } from '../../lib/admin-facilities';
 import {
   handleAudit,
   handleCardContacts,
@@ -1569,6 +1570,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return handleGoogleCallback(req, res);
     case 'glossary-links':
       return handleGlossaryLinks(req, res);
+    case 'facilities':
+      return handleAdminFacilities(req, res);
     default:
       return res.status(404).json({ error: 'Not found' });
   }

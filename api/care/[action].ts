@@ -35,6 +35,7 @@ import {
   CONTACT_KINDS,
   decryptFile,
   DIAGNOSIS_STATUSES,
+  DOC_ROLES,
   encryptFile,
   ensureOwnFile,
   fileEncryptionConfigured,
@@ -74,6 +75,17 @@ import {
   enqueueCareShareOtpEmail,
   processOutbox,
 } from '../../lib/email';
+import {
+  fillStayShare,
+  handleBasketServices,
+  handleBaskets,
+  handleDisabilities,
+  handleFacilities,
+  handleHospitalizations,
+  handleHousing,
+  loadContactStayLinks,
+  replaceContactStayLinks,
+} from '../../lib/care-stays';
 import { consumeOtpCode, insertOtpCode, newOtpCode, newRawToken, hashToken } from '../../lib/tokens';
 import { publicUserFromRow, USER_PUBLIC_COLUMNS } from '../../lib/users';
 
@@ -395,11 +407,31 @@ function mapDocument(row: Record<string, unknown>, jwtUserId: string, isOwner: b
     byteSize: Number(row.byte_size),
     encounterId: row.encounter_id ? String(row.encounter_id) : null,
     labPanelId: row.lab_panel_id ? String(row.lab_panel_id) : null,
+    hospitalizationId: row.hospitalization_id ? String(row.hospitalization_id) : null,
+    housingStayId: row.housing_stay_id ? String(row.housing_stay_id) : null,
+    disabilityId: row.disability_id ? String(row.disability_id) : null,
+    basketId: row.basket_id ? String(row.basket_id) : null,
+    docRole: typeof row.doc_role === 'string' ? row.doc_role : '',
+    placeLabel: typeof row.place_label === 'string' ? row.place_label : '',
     kind: row.kind === 'lab' ? 'lab' : 'other',
     createdByUserId: row.created_by_user_id ? String(row.created_by_user_id) : null,
     createdAt: isoTs(row.created_at),
     mine: isOwner || row.created_by_user_id === jwtUserId,
   };
+}
+
+function linkedDocSection(row: Record<string, unknown>): CareSection | null {
+  if (row.hospitalization_id) return 'hospitalizations';
+  if (row.housing_stay_id) return 'housing';
+  if (row.disability_id || row.basket_id) return 'rights';
+  return null;
+}
+
+function canReadDocument(actor: CareActor, row: Record<string, unknown>): boolean {
+  if (row.kind === 'lab') return canReadSection(actor, 'labs');
+  if (canReadSection(actor, 'documents')) return true;
+  const linked = linkedDocSection(row);
+  return linked ? canReadSection(actor, linked) : false;
 }
 
 function docKindFrom(req: VercelRequest, body: Record<string, unknown> | null): 'lab' | 'other' {
@@ -434,13 +466,16 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
     const fileId = fileIdFrom(req, body);
     if (!id || !fileId) return jsonError(res, 400, 'id is required');
     const existing = await client.query(
-      `SELECT created_by_user_id::text, kind, storage_key FROM care_documents WHERE id = $1 AND file_id = $2`,
+      `SELECT created_by_user_id::text, kind, storage_key, hospitalization_id, housing_stay_id, disability_id, basket_id
+         FROM care_documents WHERE id = $1 AND file_id = $2`,
       [id, fileId]
     );
     if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-    const delSection: CareSection = existing.rows[0].kind === 'lab' ? 'labs' : 'documents';
-    const actor = await requireActor(req, res, client, jwtUser, body, delSection, false);
+    const delSection: CareSection =
+      existing.rows[0].kind === 'lab' ? 'labs' : linkedDocSection(existing.rows[0]) || 'documents';
+    const actor = await requireActor(req, res, client, jwtUser, body, null, false);
     if (!actor) return null;
+    if (!canReadDocument(actor, existing.rows[0])) return jsonError(res, 403, 'Forbidden');
     if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
     await client.query(`DELETE FROM care_documents WHERE id = $1`, [id]);
     const storageKey = typeof existing.rows[0].storage_key === 'string' ? existing.rows[0].storage_key : '';
@@ -450,16 +485,47 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
   }
 
   const kind = docKindFrom(req, body);
-  const section: CareSection = kind === 'lab' ? 'labs' : 'documents';
+  const hospitalizationId = body && isUuid(body.hospitalizationId) ? body.hospitalizationId : null;
+  const housingStayId = body && isUuid(body.housingStayId) ? body.housingStayId : null;
+  const disabilityId = body && isUuid(body.disabilityId) ? body.disabilityId : null;
+  const basketId = body && isUuid(body.basketId) ? body.basketId : null;
+  const parentCount = [hospitalizationId, housingStayId, disabilityId, basketId].filter(Boolean).length;
+  if (parentCount > 1) return jsonError(res, 400, 'Invalid document');
+  const docRole =
+    body && (body.docRole === '' || body.docRole == null)
+      ? ''
+      : body && isOneOf(body.docRole, DOC_ROLES)
+        ? body.docRole
+        : body && body.docRole !== undefined
+          ? null
+          : '';
+  if (docRole === null) return jsonError(res, 400, 'Invalid document');
+  const section: CareSection = kind === 'lab'
+    ? 'labs'
+    : hospitalizationId
+      ? 'hospitalizations'
+      : housingStayId
+        ? 'housing'
+        : disabilityId || basketId
+          ? 'rights'
+          : 'documents';
   const write = req.method === 'POST';
   const actor = await requireActor(req, res, client, jwtUser, body, section, write);
   if (!actor) return null;
 
   if (req.method === 'GET') {
     const { rows } = await client.query(
-      `SELECT id::text, original_filename, content_type, byte_size, encounter_id::text, lab_panel_id::text,
-              kind, created_by_user_id::text, created_at
-         FROM care_documents WHERE file_id = $1 AND kind = $2 ORDER BY created_at DESC`,
+      `SELECT d.id::text, d.original_filename, d.content_type, d.byte_size, d.encounter_id::text, d.lab_panel_id::text,
+              d.hospitalization_id::text, d.housing_stay_id::text, d.disability_id::text, d.basket_id::text, d.doc_role,
+              d.kind, d.created_by_user_id::text, d.created_at,
+              COALESCE(hf.name_he, h.free_name, sf.name_he, hs.free_name, '') AS place_label
+         FROM care_documents d
+         LEFT JOIN care_hospitalizations h ON h.id = d.hospitalization_id
+         LEFT JOIN care_facilities hf ON hf.id = h.facility_id
+         LEFT JOIN care_housing_stays hs ON hs.id = d.housing_stay_id
+         LEFT JOIN care_facilities sf ON sf.id = hs.facility_id
+        WHERE d.file_id = $1 AND d.kind = $2
+        ORDER BY d.created_at DESC`,
       [actor.fileId, kind]
     );
     await writeAudit(client, actor, 'view', section, null);
@@ -510,9 +576,11 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
     try {
       ({ rows } = await client.query(
         `INSERT INTO care_documents
-           (id, file_id, created_by_user_id, encounter_id, lab_panel_id, kind, original_filename, content_type, byte_size, ciphertext, nonce, storage_key)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,NULL,$10,$11)
+           (id, file_id, created_by_user_id, encounter_id, lab_panel_id, hospitalization_id, housing_stay_id,
+            disability_id, basket_id, doc_role, kind, original_filename, content_type, byte_size, ciphertext, nonce, storage_key)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,NULL,$15,$16)
          RETURNING id::text, original_filename, content_type, byte_size, encounter_id::text, lab_panel_id::text,
+                   hospitalization_id::text, housing_stay_id::text, disability_id::text, basket_id::text, doc_role,
                    kind, created_by_user_id::text, created_at`,
         [
           id,
@@ -520,6 +588,11 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
           jwtUser.id,
           encounterId,
           labPanelId,
+          hospitalizationId,
+          housingStayId,
+          disabilityId,
+          basketId,
+          docRole,
           kind,
           filename,
           sniffed.contentType,
@@ -534,9 +607,10 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
       } catch (cleanupErr) {
         console.error('care s3 cleanup failed', cleanupErr);
       }
+      const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: string }).code) : '';
+      if (code === '23514' || code === '23503') return jsonError(res, 400, 'Invalid document');
       throw err;
     }
-    if (!rows[0]) throw new Error('insert failed');
     await writeAudit(client, actor, 'create', section, String(rows[0].id));
     return res.status(201).json({ item: mapDocument(rows[0], jwtUser.id, true) });
   }
@@ -552,12 +626,16 @@ async function handleDocumentDownload(req: VercelRequest, res: VercelResponse, c
   if (!fileId) return jsonError(res, 400, 'fileId is required');
   if (!fileEncryptionConfigured()) return jsonError(res, 500, 'Server misconfiguration');
   const meta = await client.query(
-    `SELECT kind FROM care_documents WHERE id = $1 AND file_id = $2`,
+    `SELECT kind, hospitalization_id, housing_stay_id, disability_id, basket_id
+       FROM care_documents WHERE id = $1 AND file_id = $2`,
     [id, fileId]
   );
-  const section: CareSection = meta.rows[0]?.kind === 'lab' ? 'labs' : 'documents';
-  const actor = await requireActor(req, res, client, jwtUser, {}, section, false);
+  if (!meta.rows[0]) return jsonError(res, 404, 'Not found');
+  const section: CareSection =
+    meta.rows[0].kind === 'lab' ? 'labs' : linkedDocSection(meta.rows[0]) || 'documents';
+  const actor = await requireActor(req, res, client, jwtUser, {}, null, false);
   if (!actor) return null;
+  if (!canReadDocument(actor, meta.rows[0])) return jsonError(res, 403, 'Forbidden');
   const { rows } = await client.query(
     `SELECT original_filename, content_type, ciphertext, nonce, storage_key
        FROM care_documents WHERE id = $1 AND file_id = $2`,
@@ -744,6 +822,37 @@ const CONTACT_SELECT = `
   o.name AS org_name, r.name AS referred_by_name
 `;
 
+async function applyPostedStayLinks(
+  client: Client,
+  res: VercelResponse,
+  fileId: string,
+  contactId: string,
+  body: Record<string, unknown>
+): Promise<boolean> {
+  const readList = (key: string): string[] | null | undefined => {
+    if (body[key] === undefined) return null;
+    if (!Array.isArray(body[key])) return undefined;
+    const out: string[] = [];
+    for (const item of body[key] as unknown[]) {
+      if (!isUuid(item)) return undefined;
+      if (!out.includes(item)) out.push(item);
+    }
+    return out;
+  };
+  const hospitalizationIds = readList('hospitalizationIds');
+  const housingStayIds = readList('housingStayIds');
+  if (hospitalizationIds === undefined || housingStayIds === undefined) {
+    jsonError(res, 400, 'Invalid contact');
+    return false;
+  }
+  const ok = await replaceContactStayLinks(client, fileId, contactId, hospitalizationIds, housingStayIds);
+  if (!ok) {
+    jsonError(res, 400, 'Invalid contact');
+    return false;
+  }
+  return true;
+}
+
 async function handleContacts(req: VercelRequest, res: VercelResponse, client: Client, jwtUser: JwtUser) {
   const body = req.method === 'GET' ? {} : parseJsonBody(req);
   if (req.method !== 'GET' && !body) return jsonError(res, 400, 'Invalid JSON');
@@ -761,8 +870,13 @@ async function handleContacts(req: VercelRequest, res: VercelResponse, client: C
       [actor.fileId]
     );
     await writeAudit(client, actor, 'view', 'contacts', null);
+    const links = await loadContactStayLinks(client, actor.fileId);
     return res.status(200).json({
-      items: rows.map((r) => mapContact(r, jwtUser.id, actor.actorKind === 'owner')),
+      items: rows.map((r) => ({
+        ...mapContact(r, jwtUser.id, actor.actorKind === 'owner'),
+        hospitalizationIds: links.hospitalizations.get(String(r.id)) || [],
+        housingStayIds: links.housing.get(String(r.id)) || [],
+      })),
     });
   }
 
@@ -790,8 +904,18 @@ async function handleContacts(req: VercelRequest, res: VercelResponse, client: C
                  referred_by_id::text, notes, created_by_user_id::text, created_at, updated_at`,
       [actor.fileId, jwtUser.id, kind, name, orgType, website, qualification, role, orgId, phone, email, referredById, notes]
     );
-    await writeAudit(client, actor, 'create', 'contacts', rows[0].id);
-    return res.status(201).json({ item: mapContact(rows[0], jwtUser.id, true) });
+    const createdId = String(rows[0].id);
+    const stayLinks = await applyPostedStayLinks(client, res, actor.fileId, createdId, body!);
+    if (stayLinks === false) return;
+    await writeAudit(client, actor, 'create', 'contacts', createdId);
+    const links = await loadContactStayLinks(client, actor.fileId);
+    return res.status(201).json({
+      item: {
+        ...mapContact(rows[0], jwtUser.id, true),
+        hospitalizationIds: links.hospitalizations.get(createdId) || [],
+        housingStayIds: links.housing.get(createdId) || [],
+      },
+    });
   }
 
   const id = itemIdFrom(req, body);
@@ -866,8 +990,17 @@ async function handleContacts(req: VercelRequest, res: VercelResponse, client: C
         referredById === undefined ? '__omit' : referredById,
       ]
     );
+    const stayLinks = await applyPostedStayLinks(client, res, actor.fileId, id, body!);
+    if (stayLinks === false) return;
     await writeAudit(client, actor, 'update', 'contacts', id);
-    return res.status(200).json({ item: mapContact(rows[0], jwtUser.id, true) });
+    const links = await loadContactStayLinks(client, actor.fileId);
+    return res.status(200).json({
+      item: {
+        ...mapContact(rows[0], jwtUser.id, true),
+        hospitalizationIds: links.hospitalizations.get(id) || [],
+        housingStayIds: links.housing.get(id) || [],
+      },
+    });
   }
 
   return jsonError(res, 405, 'Method not allowed');
@@ -1107,11 +1240,13 @@ async function handleCommittees(req: VercelRequest, res: VercelResponse, client:
     section: 'rights',
     table: 'care_committees',
     select:
-      'id::text, rights_id::text, body, title, scheduled_on, scheduled_time, place, status, remind, last_reminded_on, notes, created_by_user_id::text, created_at, updated_at',
+      'id::text, rights_id::text, disability_id::text, basket_id::text, body, title, scheduled_on, scheduled_time, place, status, remind, last_reminded_on, notes, created_by_user_id::text, created_at, updated_at',
     order: 'scheduled_on ASC',
     map: (row, jwtId, owner) => ({
       ...rowMeta(row, jwtId, owner),
       rightsId: row.rights_id ? String(row.rights_id) : null,
+      disabilityId: row.disability_id ? String(row.disability_id) : null,
+      basketId: row.basket_id ? String(row.basket_id) : null,
       body: row.body,
       title: row.title,
       scheduledOn: isoDate(row.scheduled_on),
@@ -1131,6 +1266,8 @@ async function handleCommittees(req: VercelRequest, res: VercelResponse, client:
       if (!body.id && (!title || !committeeBody || !scheduledOn)) return null;
       const out = dropUndef({
         rights_id: isUuid(body.rightsId) ? body.rightsId : body.rightsId === null ? null : undefined,
+        disability_id: isUuid(body.disabilityId) ? body.disabilityId : body.disabilityId === null || body.disabilityId === '' ? null : undefined,
+        basket_id: isUuid(body.basketId) ? body.basketId : body.basketId === null || body.basketId === '' ? null : undefined,
         body: committeeBody,
         title,
         scheduled_on: scheduledOn,
@@ -1863,8 +2000,16 @@ async function loadSharePayload(client: Client, actor: CareActor) {
   }
   if (canReadSection(actor, 'documents')) {
     const { rows } = await client.query(
-      `SELECT id::text, original_filename, content_type, byte_size, encounter_id::text, lab_panel_id::text, kind, created_at
-         FROM care_documents WHERE file_id = $1 AND kind = 'other' ORDER BY created_at DESC`,
+      `SELECT d.id::text, d.original_filename, d.content_type, d.byte_size, d.encounter_id::text, d.lab_panel_id::text,
+              d.hospitalization_id::text, d.housing_stay_id::text, d.disability_id::text, d.basket_id::text, d.doc_role,
+              d.kind, d.created_at,
+              COALESCE(hf.name_he, h.free_name, sf.name_he, hs.free_name, '') AS place_label
+         FROM care_documents d
+         LEFT JOIN care_hospitalizations h ON h.id = d.hospitalization_id
+         LEFT JOIN care_facilities hf ON hf.id = h.facility_id
+         LEFT JOIN care_housing_stays hs ON hs.id = d.housing_stay_id
+         LEFT JOIN care_facilities sf ON sf.id = hs.facility_id
+        WHERE d.file_id = $1 AND d.kind = 'other' ORDER BY d.created_at DESC`,
       [actor.fileId]
     );
     out.documents = rows.map((r) => mapDocument(r, '', false));
@@ -2026,6 +2171,7 @@ async function loadSharePayload(client: Client, actor: CareActor) {
     );
     out.labFiles = files.rows.map((r) => mapDocument(r, '', false));
   }
+  await fillStayShare(client, actor, out);
   return out;
 }
 
@@ -2132,19 +2278,20 @@ async function handleShareDocument(req: VercelRequest, res: VercelResponse, clie
   if (!actor || !actor.linkId) return jsonError(res, 403, 'Forbidden');
   if (!(await shareCookieMatches(req, actor.linkId))) return jsonError(res, 403, 'Forbidden');
   const { rows } = await client.query(
-    `SELECT original_filename, content_type, ciphertext, nonce, storage_key, kind
+    `SELECT original_filename, content_type, ciphertext, nonce, storage_key, kind,
+            hospitalization_id, housing_stay_id, disability_id, basket_id
        FROM care_documents WHERE id = $1 AND file_id = $2`,
     [id, actor.fileId]
   );
   if (!rows[0]) return jsonError(res, 404, 'Not found');
-  const section: CareSection = rows[0].kind === 'lab' ? 'labs' : 'documents';
-  if (!canReadSection(actor, section)) return jsonError(res, 403, 'Forbidden');
+  const section: CareSection = rows[0].kind === 'lab' ? 'labs' : linkedDocSection(rows[0]) || 'documents';
+  if (!canReadDocument(actor, rows[0])) return jsonError(res, 403, 'Forbidden');
   const ciphertext = await storedCiphertext(rows[0]);
   const nonce = asBuffer(rows[0].nonce);
   if (!ciphertext || !nonce) return jsonError(res, 500, 'Failed');
   const plain = decryptFile(ciphertext, nonce);
   await markShareViewed(client, actor.linkId);
-  await writeAudit(client, actor, 'download', rows[0].kind === 'lab' ? 'labs' : 'documents', id);
+  await writeAudit(client, actor, 'download', section, id);
   return res.status(200).json({
     filename: rows[0].original_filename,
     contentType: rows[0].content_type,
@@ -2265,9 +2412,16 @@ async function handleCounts(req: VercelRequest, res: VercelResponse, client: Cli
          + (SELECT count(*)::int FROM care_documents WHERE file_id = $1 AND kind = 'lab')
        ) AS labs,
        (
-         (SELECT count(*)::int FROM care_rights WHERE file_id = $1)
+         (SELECT count(*)::int FROM care_disabilities WHERE file_id = $1)
+         + (SELECT count(*)::int FROM care_baskets WHERE file_id = $1)
+         + (SELECT count(*)::int FROM care_basket_services WHERE file_id = $1)
          + (SELECT count(*)::int FROM care_committees WHERE file_id = $1)
+         + (SELECT count(*)::int FROM care_rights WHERE file_id = $1 AND kind NOT IN (
+              'disability_mental', 'disability_general', 'work_incapacity', 'rehab_basket'
+            ))
        ) AS rights,
+       (SELECT count(*)::int FROM care_hospitalizations WHERE file_id = $1) AS hospitalizations,
+       (SELECT count(*)::int FROM care_housing_stays WHERE file_id = $1) AS housing,
        (
          (SELECT CASE WHEN EXISTS (
             SELECT 1 FROM care_profile
@@ -2342,6 +2496,12 @@ const STEPUP_ACTIONS = new Set([
   'intake',
   'lab-results',
   'lab-panels',
+  'facilities',
+  'hospitalizations',
+  'housing',
+  'disabilities',
+  'baskets',
+  'basket-services',
   'grants',
   'grants-accept',
   'grants-revoke',
@@ -2428,6 +2588,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return await handleLabResults(req, res, client, jwtUser);
       case 'lab-panels':
         return await handleLabPanels(req, res, client, jwtUser);
+      case 'facilities':
+        return await handleFacilities(req, res, client, jwtUser);
+      case 'hospitalizations':
+        return await handleHospitalizations(req, res, client, jwtUser);
+      case 'housing':
+        return await handleHousing(req, res, client, jwtUser);
+      case 'disabilities':
+        return await handleDisabilities(req, res, client, jwtUser);
+      case 'baskets':
+        return await handleBaskets(req, res, client, jwtUser);
+      case 'basket-services':
+        return await handleBasketServices(req, res, client, jwtUser);
       case 'grants':
         return await handleGrants(req, res, client, jwtUser);
       case 'grants-accept':

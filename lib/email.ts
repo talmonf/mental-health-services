@@ -249,6 +249,38 @@ export async function enqueueQuestionAdminEmails(
   return n;
 }
 
+export async function enqueueFacilitySuggestionEmails(
+  client: Client,
+  opts: { suggestionId: string; askerEmail: string; freeText: string; context: string }
+): Promise<number> {
+  const recipients = await adminRecipients(client);
+  if (!recipients.length) return 0;
+  const adminUrl = `${appUrl()}/admin#facilities`;
+  const kindHe =
+    opts.context === 'housing' ? 'דיור' : opts.context === 'basket' ? 'שירות בסל שיקום' : 'אשפוז';
+  let n = 0;
+  for (const r of recipients) {
+    await client.query(
+      `INSERT INTO email_outbox (user_id, kind, payload)
+       VALUES ($1, 'facility_suggestion', $2::jsonb)`,
+      [
+        r.id,
+        JSON.stringify({
+          to: r.email,
+          askerEmail: opts.askerEmail,
+          freeText: opts.freeText,
+          context: opts.context,
+          kindHe,
+          suggestionId: opts.suggestionId,
+          adminUrl,
+        }),
+      ]
+    );
+    n += 1;
+  }
+  return n;
+}
+
 export type RegisterAdminDetails = {
   email: string;
   country: string;
@@ -450,7 +482,8 @@ type OutboxKind =
   | 'care_grant_revoked'
   | 'care_committee_reminder'
   | 'care_share_otp'
-  | 'reset';
+  | 'reset'
+  | 'facility_suggestion';
 
 type OutboxRow = {
   id: string;
@@ -565,6 +598,29 @@ async function renderOutbox(
     const text = `תזכורת לוועדה בתיק שלכם:\n${title}\n${details}\n\n${careUrl}`;
     const html = wrapHtml(
       `<p>תזכורת לוועדה בתיק שלכם (${escapeHtml(whenLine)}):</p><p><strong>${escapeHtml(title)}</strong></p><p>${escapeHtml(details)}</p><p><a href="${escapeHtml(careUrl)}">לתיק שלי</a></p>`
+    );
+    return { to, subject, text, html };
+  }
+
+  if (row.kind === 'facility_suggestion') {
+    const asker = String(row.payload.askerEmail || '');
+    const freeText = String(row.payload.freeText || '');
+    const kindHe = String(row.payload.kindHe || '');
+    const adminUrl = String(row.payload.adminUrl || `${appUrl()}/admin#facilities`);
+    const subject = 'שם מקום חדש בתיק אישי';
+    const text = [
+      'מישהו רשם בתיק האישי מקום שאינו ברשימה.',
+      '',
+      `סוג: ${kindHe}`,
+      `שם: ${freeText}`,
+      `חשבון: ${asker}`,
+      '',
+      `להוספה לרשימה: ${adminUrl}`,
+    ].join('\n');
+    const html = wrapHtml(
+      `<p>מישהו רשם בתיק האישי מקום שאינו ברשימה.</p>
+       <p><strong>סוג:</strong> ${escapeHtml(kindHe)}<br><strong>שם:</strong> ${escapeHtml(freeText)}<br><strong>חשבון:</strong> ${escapeHtml(asker)}</p>
+       <p><a href="${escapeHtml(adminUrl)}">להוספה לרשימה</a></p>`
     );
     return { to, subject, text, html };
   }

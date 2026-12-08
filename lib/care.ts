@@ -18,6 +18,8 @@ export const CARE_SECTIONS = [
   'activity',
   'intake',
   'labs',
+  'hospitalizations',
+  'housing',
 ] as const;
 export type CareSection = (typeof CARE_SECTIONS)[number];
 
@@ -150,6 +152,23 @@ export const COMMITTEE_BODIES = [
   'other',
 ] as const;
 export const COMMITTEE_STATUSES = ['upcoming', 'held', 'cancelled'] as const;
+export const FACILITY_KINDS = ['hospital', 'day_hospital', 'alternative', 'housing'] as const;
+export const HOUSING_TYPES = ['hostel', 'protected', 'supportive_community', 'independent'] as const;
+export const ALTERNATIVE_TYPES = ['home_hospital', 'balancing_home', 'safe_house', 'crisis_team'] as const;
+export const STAY_KINDS = ['inpatient', 'day', 'alternative'] as const;
+export const DISABILITY_BODIES = ['btl', 'personal_track', 'mod', 'other'] as const;
+export const BASKET_SERVICE_TYPES = [
+  'housing',
+  'employment',
+  'education',
+  'leisure',
+  'mentoring',
+  'support',
+  'coordination',
+  'other',
+] as const;
+export const BASKET_SERVICE_STATUSES = ['past', 'current', 'waiting'] as const;
+export const DOC_ROLES = ['release_letter', 'decision', 'protocol', 'other'] as const;
 export const DIAGNOSIS_STATUSES = ['active', 'historical'] as const;
 export const ACTIVITY_KINDS = ['sport', 'walking', 'gym', 'yoga', 'other'] as const;
 

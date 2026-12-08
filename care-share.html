@@ -119,6 +119,18 @@
     }
     function renderFile(data) {
       let html = '<div class="app"><header><h1>תיק משותף</h1><p>קריאה בלבד. זה אינו תיק רפואי רשמי ואינו מיועד למצב חירום (1201 / 101).</p></header>';
+      if (data.hospitalizations) {
+        html += section('אשפוזים', data.hospitalizations.map(function (it) {
+          var kind = it.stayKind === 'day' ? 'אשפוז יום' : it.stayKind === 'alternative' ? 'חלופת אשפוז' : 'אשפוז';
+          return '<div class="item"><strong>' + esc(it.placeName) + '</strong><div class="muted">' + esc(kind + ' · ' + fmt(it.startedOn) + (it.endedOn ? '–' + fmt(it.endedOn) : ' · נמשך')) + '</div></div>';
+        }).join('') || '<p class="muted">אין רשומות.</p>');
+      }
+      if (data.housingStays) {
+        var housingType = { hostel: 'הוסטל', protected: 'דיור מוגן', supportive_community: 'קהילה תומכת', independent: 'דיור עצמאי' };
+        html += section('דיור', data.housingStays.map(function (it) {
+          return '<div class="item"><strong>' + esc(it.placeName) + '</strong><div class="muted">' + esc((housingType[it.housingType] || '') + ' · ' + fmt(it.startedOn) + (it.endedOn ? '–' + fmt(it.endedOn) : ' · נמשך')) + '</div></div>';
+        }).join('') || '<p class="muted">אין רשומות.</p>');
+      }
       if (data.encounters) {
         html += section('ציר זמן', data.encounters.map(function (it) {
           var who = [it.orgName, it.contactName].filter(Boolean).join(' · ');
@@ -135,14 +147,34 @@
           return '<div class="item"><strong>' + esc(medLine(it)) + '</strong>' + (it.notes ? '<p class="muted">' + esc(it.notes) + '</p>' : '') + '</div>';
         }).join('') || '<p class="muted">אין תרופות.</p>');
       }
+      if (data.disabilities || data.baskets) {
+        var bodyName = { btl: 'ביטוח לאומי', personal_track: 'מסלול אישי', mod: 'משרד הביטחון', other: 'אחר' };
+        var serviceName = { housing: 'דיור', employment: 'תעסוקה', education: 'השכלה', leisure: 'פנאי וחברה', mentoring: 'חונכות', support: 'סומכות', coordination: 'תיאום טיפול', other: 'אחר' };
+        var serviceStatus = { past: 'עבר', current: 'נוכחי', waiting: 'רשימת המתנה' };
+        var disHtml = (data.disabilities || []).map(function (it) {
+          var bits = [bodyName[it.body] || it.body];
+          if (it.mentalPercent) bits.push('נפשית ' + it.mentalPercent + '%');
+          if (it.generalPercent) bits.push('כללית ' + it.generalPercent + '%');
+          if (it.incapacityPercent) bits.push('אי־כושר ' + it.incapacityPercent + '%');
+          return '<div class="item"><strong>' + esc(bits.join(' · ')) + '</strong></div>';
+        }).join('');
+        var basketHtml = (data.baskets || []).map(function (it) {
+          var services = (it.services || []).map(function (s) {
+            return esc((serviceName[s.serviceType] || s.serviceType) + ' · ' + (serviceStatus[s.status] || s.status) + (s.placeName ? ' · ' + s.placeName : ''));
+          }).join('<br>');
+          return '<div class="item"><strong>' + esc(RIGHTS_STATUS[it.status] || it.status) + '</strong>' + (services ? '<div class="muted">' + services + '</div>' : '') + '</div>';
+        }).join('');
+        html += section('נכות וסל שיקום', (disHtml + basketHtml) || '<p class="muted">אין רשומות.</p>');
+      }
       if (data.rights || data.committees) {
-        var rightsHtml = (data.rights || []).map(function (it) {
+        var kept = { disability_mental: 1, disability_general: 1, work_incapacity: 1, rehab_basket: 1 };
+        var rightsHtml = (data.rights || []).filter(function (it) { return !kept[it.kind]; }).map(function (it) {
           return '<div class="item"><strong>' + esc(rightsLine(it)) + '</strong>' + (it.notes ? '<p class="muted">' + esc(it.notes) + '</p>' : '') + '</div>';
         }).join('');
         var commHtml = (data.committees || []).map(function (it) {
           return '<div class="item"><strong>' + esc(it.title) + ' · ' + esc(fmt(it.scheduledOn)) + '</strong><div class="muted">' + esc((COMMITTEE_BODY[it.body] || it.body) + (it.place ? ' · ' + it.place : '')) + '</div></div>';
         }).join('');
-        html += section('מיצוי זכויות', (rightsHtml + commHtml) || '<p class="muted">אין רשומות.</p>');
+        if (rightsHtml || commHtml) html += section('ועדות ורשומות קודמות', rightsHtml + commHtml);
       }
       if (data.profile) {
         var p = data.profile;
