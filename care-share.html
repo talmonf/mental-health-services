@@ -31,6 +31,10 @@
     .err { color: #c0392b; }
     .btn { min-height: var(--touch-min); padding: 10px 16px; border: none; border-radius: 10px; background: var(--primary); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
     h2 { color: var(--primary); font-size: 1.05rem; margin: 0 0 8px; }
+    label { display: block; font-weight: 600; margin: 12px 0 6px; }
+    input { width: 100%; max-width: 220px; font: inherit; min-height: var(--touch-min); padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+    .ok { color: #1e7a46; }
   </style>
 </head>
 <body>
@@ -102,9 +106,9 @@
       return '<div class="card"><h2>' + esc(title) + '</h2>' + inner + '</div>';
     }
     async function downloadDoc(id) {
-      const r = await fetch('/api/care/share-document?t=' + encodeURIComponent(token) + '&id=' + encodeURIComponent(id));
+      const r = await fetch('/api/care/share-document?t=' + encodeURIComponent(token) + '&id=' + encodeURIComponent(id), { credentials: 'include', cache: 'no-store' });
       const data = await r.json().catch(() => ({}));
-      if (!r.ok) { alert(data.error || 'ההורדה נכשלה'); return; }
+      if (!r.ok) { alert(r.status === 403 ? 'יש להזין קוד מחדש לפני ההורדה' : (data.error || 'ההורדה נכשלה')); return; }
       const bin = atob(data.dataBase64);
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -113,17 +117,7 @@
       a.href = url; a.download = data.filename; a.click();
       URL.revokeObjectURL(url);
     }
-    (async () => {
-      if (!token) {
-        root.innerHTML = '<div class="app"><header><h1>תיק משותף</h1></header><p class="err">חסר קישור.</p></div>';
-        return;
-      }
-      const r = await fetch('/api/care/share?t=' + encodeURIComponent(token), { cache: 'no-store' });
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        root.innerHTML = '<div class="app"><header><h1>תיק משותף</h1></header><p class="err">הקישור אינו תקף, פג או בוטל.</p></div>';
-        return;
-      }
+    function renderFile(data) {
       let html = '<div class="app"><header><h1>תיק משותף</h1><p>קריאה בלבד. זה אינו תיק רפואי רשמי ואינו מיועד למצב חירום (1201 / 101).</p></header>';
       if (data.encounters) {
         html += section('ציר זמן', data.encounters.map(function (it) {
@@ -224,7 +218,75 @@
       root.querySelectorAll('[data-doc]').forEach(function (btn) {
         btn.addEventListener('click', function () { downloadDoc(btn.getAttribute('data-doc')); });
       });
-    })();
+    }
+    function gateError(data) {
+      const map = {
+        'Too many attempts': 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות',
+        'Invalid code': 'קוד שגוי או שפג תוקפו',
+        'Email could not be sent': 'לא הצלחנו לשלוח מייל',
+        'Forbidden': 'הקישור אינו תקף, פג או בוטל.'
+      };
+      return map[data && data.error] || 'הפעולה נכשלה';
+    }
+    function showInvalid() {
+      root.innerHTML = '<div class="app"><header><h1>תיק משותף</h1></header><p class="err">הקישור אינו תקף, פג או בוטל.</p></div>';
+    }
+    function showGate(emailHint) {
+      const hint = esc(emailHint || '');
+      root.innerHTML = '<div class="app"><header><h1>תיק משותף</h1><p>קריאה בלבד. זה אינו תיק רפואי רשמי ואינו מיועד למצב חירום (1201 / 101).</p></header>'
+        + '<div class="card"><p>כדי לראות את התיק, בקשו קוד בן 6 ספרות. הוא יישלח אל <strong>' + hint + '</strong>. המייל לא כולל את הקישור. הקוד תקף ל־10 דקות.</p>'
+        + '<p class="muted">To see the file, request a 6-digit code. It is sent to this address and does not include the link. The code lasts 10 minutes.</p>'
+        + '<div class="row"><button class="btn" id="send-code" type="button">שליחת קוד</button></div>'
+        + '<p class="ok" id="sent-note" hidden>הקוד נשלח. בדקו את תיבת הדואר.</p>'
+        + '<form id="code-form" hidden><label for="code">קוד בן 6 ספרות</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>'
+        + '<div class="row"><button class="btn" type="submit">כניסה</button></div></form>'
+        + '<p class="err" id="gate-err"></p></div></div>';
+      const err = document.getElementById('gate-err');
+      const sendBtn = document.getElementById('send-code');
+      const form = document.getElementById('code-form');
+      sendBtn.addEventListener('click', async function () {
+        sendBtn.disabled = true;
+        err.textContent = '';
+        const r = await fetch('/api/care/share-otp-request', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ t: token })
+        });
+        const data = await r.json().catch(() => ({}));
+        sendBtn.disabled = false;
+        if (!r.ok) { err.textContent = gateError(data); return; }
+        form.hidden = false;
+        document.getElementById('sent-note').hidden = false;
+        document.getElementById('code').focus();
+      });
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        err.textContent = '';
+        const code = document.getElementById('code').value.replace(/\s/g, '');
+        const r = await fetch('/api/care/share-otp-verify', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ t: token, code: code })
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) { err.textContent = gateError(data); return; }
+        load();
+      });
+    }
+    async function load() {
+      if (!token) {
+        root.innerHTML = '<div class="app"><header><h1>תיק משותף</h1></header><p class="err">חסר קישור.</p></div>';
+        return;
+      }
+      const r = await fetch('/api/care/share?t=' + encodeURIComponent(token), { credentials: 'include', cache: 'no-store' });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) { showInvalid(); return; }
+      if (data.needsCode) { showGate(data.emailHint || ''); return; }
+      renderFile(data);
+    }
+    load();
   </script>
 </body>
 </html>

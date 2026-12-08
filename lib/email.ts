@@ -305,6 +305,17 @@ export async function enqueueCareOtpEmail(
   );
 }
 
+export async function enqueueCareShareOtpEmail(
+  client: Client,
+  opts: { ownerUserId: string; to: string; code: string }
+): Promise<void> {
+  await client.query(
+    `INSERT INTO email_outbox (user_id, kind, payload)
+     VALUES ($1, 'care_share_otp', $2::jsonb)`,
+    [opts.ownerUserId, JSON.stringify({ to: opts.to, code: opts.code })]
+  );
+}
+
 export async function enqueueCareGrantInvite(
   client: Client,
   opts: { ownerEmail: string; granteeEmail: string; granteeUserId: string | null; acceptUrl: string; kind: string }
@@ -438,6 +449,7 @@ type OutboxKind =
   | 'care_grant_accepted'
   | 'care_grant_revoked'
   | 'care_committee_reminder'
+  | 'care_share_otp'
   | 'reset';
 
 type OutboxRow = {
@@ -487,6 +499,16 @@ async function renderOutbox(
     const text = `קוד הכניסה לתיק שלכם: ${code}\n\nהקוד תקף ל־10 דקות. אם לא ביקשתם אותו, התעלמו מהודעה זו.`;
     const html = wrapHtml(
       `<p>קוד הכניסה לתיק שלכם:</p><p style="font-size:1.6rem;font-weight:700;letter-spacing:0.12em">${escapeHtml(code)}</p><p>הקוד תקף ל־10 דקות. אם לא ביקשתם אותו, התעלמו מהודעה זו.</p>`
+    );
+    return { to, subject, text, html };
+  }
+
+  if (row.kind === 'care_share_otp') {
+    const code = String(row.payload.code || '');
+    const subject = 'קוד לצפייה בתיק — מדריך נפש';
+    const text = `קוד לצפייה בתיק ששותף איתכם ממדריך נפש: ${code}\n\nהקוד תקף ל־10 דקות. אם לא ציפיתם להודעה זו, התעלמו ממנה.`;
+    const html = wrapHtml(
+      `<p>קוד לצפייה בתיק ששותף איתכם ממדריך נפש:</p><p style="font-size:1.6rem;font-weight:700;letter-spacing:0.12em">${escapeHtml(code)}</p><p>הקוד תקף ל־10 דקות. אם לא ציפיתם להודעה זו, התעלמו ממנה.</p>`
     );
     return { to, subject, text, html };
   }

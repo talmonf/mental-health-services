@@ -165,6 +165,7 @@ export type CareActor = {
   actorKind: 'owner' | 'grantee' | 'share_link';
   grantId: string | null;
   linkId: string | null;
+  recipientEmail: string | null;
   sections: CareSection[];
   canWrite: boolean;
 };
@@ -322,6 +323,7 @@ export async function resolveFileAccess(
       actorKind: 'owner',
       grantId: null,
       linkId: null,
+      recipientEmail: null,
       sections: [...CARE_SECTIONS],
       canWrite: true,
     };
@@ -349,15 +351,18 @@ export async function resolveFileAccess(
     actorKind: 'grantee',
     grantId: g.id,
     linkId: null,
+    recipientEmail: null,
     sections,
     canWrite: Boolean(g.can_write),
   };
 }
 
+const SHARE_OTP_TTL_MS = 10 * 60 * 1000;
+
 export async function resolveShareAccess(client: Client, rawToken: string): Promise<CareActor | null> {
   const hash = hashToken(rawToken);
   const { rows } = await client.query(
-    `SELECT l.id::text, l.file_id::text, l.sections, f.owner_id::text, u.email AS owner_email
+    `SELECT l.id::text, l.file_id::text, l.sections, l.recipient_email, f.owner_id::text, u.email AS owner_email
        FROM care_share_links l
        JOIN care_files f ON f.id = l.file_id
        JOIN users u ON u.id = f.owner_id
@@ -369,9 +374,10 @@ export async function resolveShareAccess(client: Client, rawToken: string): Prom
   );
   const row = rows[0];
   if (!row) return null;
+  const recipientEmail = typeof row.recipient_email === 'string' ? row.recipient_email : '';
+  if (!recipientEmail) return null;
   const sections = parseSections(row.sections);
   if (!sections) return null;
-  await client.query(`UPDATE care_share_links SET last_viewed_at = now() WHERE id = $1`, [row.id]);
   return {
     fileId: row.file_id,
     ownerId: row.owner_id,
@@ -380,9 +386,46 @@ export async function resolveShareAccess(client: Client, rawToken: string): Prom
     actorKind: 'share_link',
     grantId: null,
     linkId: row.id,
+    recipientEmail,
     sections,
     canWrite: false,
   };
+}
+
+export async function markShareViewed(client: Client, linkId: string): Promise<void> {
+  await client.query(`UPDATE care_share_links SET last_viewed_at = now() WHERE id = $1`, [linkId]);
+}
+
+export async function insertShareOtpCode(client: Client, linkId: string, code: string): Promise<void> {
+  await client.query(
+    `UPDATE care_share_otps SET consumed_at = now()
+      WHERE link_id = $1 AND consumed_at IS NULL`,
+    [linkId]
+  );
+  await client.query(
+    `INSERT INTO care_share_otps (link_id, code_hash, expires_at)
+     VALUES ($1, $2, now() + ($3 || ' milliseconds')::interval)`,
+    [linkId, hashToken(`${linkId}:${code}`), String(SHARE_OTP_TTL_MS)]
+  );
+}
+
+export async function consumeShareOtpCode(client: Client, linkId: string, code: string): Promise<boolean> {
+  const { rows } = await client.query(
+    `SELECT id::text
+       FROM care_share_otps
+      WHERE link_id = $1
+        AND code_hash = $2
+        AND expires_at > now()
+        AND consumed_at IS NULL
+      LIMIT 1`,
+    [linkId, hashToken(`${linkId}:${code}`)]
+  );
+  if (!rows[0]) return false;
+  const updated = await client.query(
+    `UPDATE care_share_otps SET consumed_at = now() WHERE id = $1 AND consumed_at IS NULL`,
+    [rows[0].id]
+  );
+  return (updated.rowCount ?? 0) > 0;
 }
 
 export function canReadSection(actor: CareActor, section: CareSection): boolean {

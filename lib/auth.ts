@@ -15,6 +15,7 @@ import { SignJWT, jwtVerify, type JWTPayload } from 'jose';
 export const SESSION_MAX_AGE_SEC = 2 * 60 * 60;
 export const SESSION_UPDATE_AGE_SEC = 30 * 60;
 export const CARE_STEPUP_MAX_AGE_SEC = 30 * 60;
+export const CARE_SHARE_MAX_AGE_SEC = 30 * 60;
 const BCRYPT_ROUNDS = 12;
 
 export type JwtUser = {
@@ -34,6 +35,10 @@ export function authCookieName(): string {
 
 export function careCookieName(): string {
   return isProduction() ? '__Host-mh-care' : 'mh-care';
+}
+
+export function careShareCookieName(): string {
+  return isProduction() ? '__Host-mh-care-share' : 'mh-care-share';
 }
 
 function secretKey(): Uint8Array {
@@ -278,6 +283,44 @@ export function setCareStepupCookie(res: VercelResponse, token: string): void {
 
 export function clearCareStepupCookie(res: VercelResponse): void {
   appendCookie(res, clearCareCookieHeader());
+}
+
+function careShareCookieHeader(token: string): string {
+  const parts = [
+    `${careShareCookieName()}=${token}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${CARE_SHARE_MAX_AGE_SEC}`,
+  ];
+  if (isProduction()) parts.push('Secure');
+  return parts.join('; ');
+}
+
+export async function signCareShare(linkId: string): Promise<string> {
+  return new SignJWT({ purpose: 'care_share' })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setSubject(linkId)
+    .setIssuedAt()
+    .setExpirationTime(`${CARE_SHARE_MAX_AGE_SEC}s`)
+    .sign(secretKey());
+}
+
+export async function getCareShareFromRequest(req: VercelRequest): Promise<{ id: string } | null> {
+  const named = readCookie(req, careShareCookieName());
+  if (!named) return null;
+  try {
+    const { payload } = await jwtVerify(named, secretKey());
+    const id = typeof payload.sub === 'string' ? payload.sub : '';
+    if (!id || payload.purpose !== 'care_share') return null;
+    return { id };
+  } catch {
+    return null;
+  }
+}
+
+export function setCareShareCookie(res: VercelResponse, token: string): void {
+  appendCookie(res, careShareCookieHeader(token));
 }
 
 export const RESET_COOKIE_MAX_AGE_SEC = 15 * 60;

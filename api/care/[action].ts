@@ -8,13 +8,16 @@ import type { Client } from 'pg';
 import {
   clientKey,
   getAuthFromRequest,
+  getCareShareFromRequest,
   getCareStepupFromRequest,
   normalizeEmail,
   originAllowed,
   parseJsonBody,
   rateLimit,
   setAuthCors,
+  setCareShareCookie,
   setCareStepupCookie,
+  signCareShare,
   signCareStepup,
   type JwtUser,
 } from '../../lib/auth';
@@ -46,6 +49,9 @@ import {
   MAX_FILE_BYTES,
   MED_STATUSES,
   ORG_TYPES,
+  consumeShareOtpCode,
+  insertShareOtpCode,
+  markShareViewed,
   parseSections,
   QUALIFICATIONS,
   resolveFileAccess,
@@ -65,6 +71,7 @@ import {
   enqueueCareGrantInvite,
   enqueueCareGrantRevoked,
   enqueueCareOtpEmail,
+  enqueueCareShareOtpEmail,
   processOutbox,
 } from '../../lib/email';
 import { consumeOtpCode, insertOtpCode, newOtpCode, newRawToken, hashToken } from '../../lib/tokens';
@@ -1764,13 +1771,14 @@ async function handleLinks(req: VercelRequest, res: VercelResponse, client: Clie
 
   if (req.method === 'GET') {
     const { rows } = await client.query(
-      `SELECT id::text, sections, expires_at, revoked_at, created_at, last_viewed_at
+      `SELECT id::text, recipient_email, sections, expires_at, revoked_at, created_at, last_viewed_at
          FROM care_share_links WHERE file_id = $1 ORDER BY created_at DESC`,
       [actor.fileId]
     );
     return res.status(200).json({
       items: rows.map((r) => ({
         id: r.id,
+        recipientEmail: r.recipient_email || '',
         sections: r.sections,
         expiresAt: isoTs(r.expires_at),
         revokedAt: isoTs(r.revoked_at),
@@ -1786,21 +1794,23 @@ async function handleLinks(req: VercelRequest, res: VercelResponse, client: Clie
   if (!rateLimit(`care-link:${jwtUser.id}`, 20, 60 * 60 * 1000)) {
     return jsonError(res, 429, 'Too many attempts');
   }
+  const email = normalizeEmail(body!.email);
   const sections = parseSections(body!.sections);
   const hours = Number(body!.hours);
-  if (!sections || ![24, 24 * 7, 24 * 30].includes(hours)) return jsonError(res, 400, 'Invalid link');
+  if (!email || !sections || ![24, 24 * 7, 24 * 30].includes(hours)) return jsonError(res, 400, 'Invalid link');
   const raw = newRawToken();
   const expiresAt = new Date(Date.now() + hours * 3600 * 1000).toISOString();
   const { rows } = await client.query(
-    `INSERT INTO care_share_links (file_id, token_hash, sections, expires_at, created_by_user_id)
-     VALUES ($1,$2,$3,$4,$5)
-     RETURNING id::text, sections, expires_at, created_at`,
-    [actor.fileId, hashToken(raw), sections, expiresAt, jwtUser.id]
+    `INSERT INTO care_share_links (file_id, token_hash, recipient_email, sections, expires_at, created_by_user_id)
+     VALUES ($1,$2,$3,$4,$5,$6)
+     RETURNING id::text, recipient_email, sections, expires_at, created_at`,
+    [actor.fileId, hashToken(raw), email, sections, expiresAt, jwtUser.id]
   );
   await writeAudit(client, actor, 'link_create', null, rows[0].id);
   return res.status(201).json({
     item: {
       id: rows[0].id,
+      recipientEmail: rows[0].recipient_email,
       sections: rows[0].sections,
       expiresAt: isoTs(rows[0].expires_at),
       createdAt: isoTs(rows[0].created_at),
@@ -2019,6 +2029,23 @@ async function loadSharePayload(client: Client, actor: CareActor) {
   return out;
 }
 
+function maskEmail(email: string): string {
+  const at = email.indexOf('@');
+  if (at <= 0) return '•••';
+  return `${email.slice(0, 1)}•••@${email.slice(at + 1)}`;
+}
+
+function shareTokenFrom(req: VercelRequest, body: Record<string, unknown> | null): string {
+  const fromBody = body && typeof body.t === 'string' ? body.t : '';
+  return fromBody || q(req, 't');
+}
+
+async function shareCookieMatches(req: VercelRequest, linkId: string | null): Promise<boolean> {
+  if (!linkId) return false;
+  const step = await getCareShareFromRequest(req);
+  return Boolean(step && step.id === linkId);
+}
+
 async function handleShare(req: VercelRequest, res: VercelResponse, client: Client) {
   if (req.method !== 'GET') return jsonError(res, 405, 'Method not allowed');
   const ip = clientKey(req);
@@ -2028,10 +2055,67 @@ async function handleShare(req: VercelRequest, res: VercelResponse, client: Clie
   const token = q(req, 't');
   if (!token || token.length < 16) return jsonError(res, 400, 'Invalid link');
   const actor = await resolveShareAccess(client, token);
-  if (!actor) return jsonError(res, 403, 'Forbidden');
+  if (!actor || !actor.linkId || !actor.recipientEmail) return jsonError(res, 403, 'Forbidden');
+  if (!(await shareCookieMatches(req, actor.linkId))) {
+    return res.status(200).json({ needsCode: true, emailHint: maskEmail(actor.recipientEmail) });
+  }
   const payload = await loadSharePayload(client, actor);
+  await markShareViewed(client, actor.linkId);
   await writeAudit(client, actor, 'link_view', null, actor.linkId);
   return res.status(200).json(payload);
+}
+
+async function handleShareOtpRequest(req: VercelRequest, res: VercelResponse, client: Client) {
+  if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed');
+  if (!originAllowed(req)) return jsonError(res, 403, 'Forbidden');
+  const body = parseJsonBody(req);
+  if (!body) return jsonError(res, 400, 'Invalid JSON');
+  const token = shareTokenFrom(req, body);
+  if (!token || token.length < 16) return jsonError(res, 400, 'Invalid link');
+  const ip = clientKey(req);
+  if (!rateLimit(`care-share-otp-ip:${ip}`, 20, 60 * 60 * 1000)) {
+    return jsonError(res, 429, 'Too many attempts');
+  }
+  const actor = await resolveShareAccess(client, token);
+  if (!actor || !actor.linkId || !actor.recipientEmail) return jsonError(res, 403, 'Forbidden');
+  if (!rateLimit(`care-share-otp:${actor.linkId}`, 5, 60 * 60 * 1000)) {
+    return jsonError(res, 429, 'Too many attempts');
+  }
+  const code = newOtpCode();
+  await insertShareOtpCode(client, actor.linkId, code);
+  await enqueueCareShareOtpEmail(client, {
+    ownerUserId: actor.ownerId,
+    to: actor.recipientEmail,
+    code,
+  });
+  const send = await processOutbox(client, 10, { userId: actor.ownerId, kind: 'care_share_otp' });
+  if (!send.sent) return jsonError(res, 503, 'Email could not be sent');
+  return res.status(200).json({ ok: true });
+}
+
+async function handleShareOtpVerify(req: VercelRequest, res: VercelResponse, client: Client) {
+  if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed');
+  if (!originAllowed(req)) return jsonError(res, 403, 'Forbidden');
+  const body = parseJsonBody(req);
+  if (!body) return jsonError(res, 400, 'Invalid JSON');
+  const token = shareTokenFrom(req, body);
+  if (!token || token.length < 16) return jsonError(res, 400, 'Invalid link');
+  const code = typeof body.code === 'string' ? body.code.replace(/\s/g, '') : '';
+  if (!/^\d{6}$/.test(code)) return jsonError(res, 400, 'Invalid code');
+  const ip = clientKey(req);
+  if (!rateLimit(`care-share-otp-verify-ip:${ip}`, 10, 15 * 60 * 1000)) {
+    return jsonError(res, 429, 'Too many attempts');
+  }
+  const actor = await resolveShareAccess(client, token);
+  if (!actor || !actor.linkId) return jsonError(res, 403, 'Forbidden');
+  if (!rateLimit(`care-share-otp-verify:${actor.linkId}`, 10, 15 * 60 * 1000)) {
+    return jsonError(res, 429, 'Too many attempts');
+  }
+  const ok = await consumeShareOtpCode(client, actor.linkId, code);
+  if (!ok) return jsonError(res, 401, 'Invalid code');
+  const cookie = await signCareShare(actor.linkId);
+  setCareShareCookie(res, cookie);
+  return res.status(200).json({ ok: true });
 }
 
 async function handleShareDocument(req: VercelRequest, res: VercelResponse, client: Client) {
@@ -2045,7 +2129,8 @@ async function handleShareDocument(req: VercelRequest, res: VercelResponse, clie
   if (!token || !isUuid(id)) return jsonError(res, 400, 'Invalid link');
   if (!fileEncryptionConfigured()) return jsonError(res, 500, 'Server misconfiguration');
   const actor = await resolveShareAccess(client, token);
-  if (!actor) return jsonError(res, 403, 'Forbidden');
+  if (!actor || !actor.linkId) return jsonError(res, 403, 'Forbidden');
+  if (!(await shareCookieMatches(req, actor.linkId))) return jsonError(res, 403, 'Forbidden');
   const { rows } = await client.query(
     `SELECT original_filename, content_type, ciphertext, nonce, storage_key, kind
        FROM care_documents WHERE id = $1 AND file_id = $2`,
@@ -2058,6 +2143,7 @@ async function handleShareDocument(req: VercelRequest, res: VercelResponse, clie
   const nonce = asBuffer(rows[0].nonce);
   if (!ciphertext || !nonce) return jsonError(res, 500, 'Failed');
   const plain = decryptFile(ciphertext, nonce);
+  await markShareViewed(client, actor.linkId);
   await writeAudit(client, actor, 'download', rows[0].kind === 'lab' ? 'labs' : 'documents', id);
   return res.status(200).json({
     filename: rows[0].original_filename,
@@ -2154,8 +2240,91 @@ async function handleExport(req: VercelRequest, res: VercelResponse, client: Cli
   return res.status(200).json(payload);
 }
 
+function countNum(row: Record<string, unknown>, key: string): number {
+  const n = Number(row[key]);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.floor(n);
+}
+
+async function handleCounts(req: VercelRequest, res: VercelResponse, client: Client, jwtUser: JwtUser) {
+  if (req.method !== 'GET') return jsonError(res, 405, 'Method not allowed');
+  const actor = await requireActor(req, res, client, jwtUser, {}, null, false);
+  if (!actor) return null;
+  // One row per saved item the section lists. A filled details or intake sheet counts as one.
+  // Blood tests add measurements, test sets, and uploaded files. Rights add claims and committees.
+  // Current lab values are the latest measurement per marker, so they are not counted again.
+  // This read is not written to the access log.
+  const { rows } = await client.query(
+    `SELECT
+       (SELECT count(*)::int FROM care_encounters WHERE file_id = $1) AS timeline,
+       (SELECT count(*)::int FROM care_documents WHERE file_id = $1 AND kind = 'other') AS documents,
+       (SELECT count(*)::int FROM care_medications WHERE file_id = $1) AS medications,
+       (
+         (SELECT count(*)::int FROM care_lab_results WHERE file_id = $1)
+         + (SELECT count(*)::int FROM care_lab_panels WHERE file_id = $1)
+         + (SELECT count(*)::int FROM care_documents WHERE file_id = $1 AND kind = 'lab')
+       ) AS labs,
+       (
+         (SELECT count(*)::int FROM care_rights WHERE file_id = $1)
+         + (SELECT count(*)::int FROM care_committees WHERE file_id = $1)
+       ) AS rights,
+       (
+         (SELECT CASE WHEN EXISTS (
+            SELECT 1 FROM care_profile
+             WHERE file_id = $1
+               AND (
+                 btrim(full_name) <> '' OR btrim(national_id) <> '' OR birth_on IS NOT NULL
+                 OR btrim(gender) <> '' OR btrim(marital_status) <> '' OR btrim(children_count) <> ''
+                 OR btrim(phone) <> '' OR btrim(address) <> '' OR btrim(city) <> ''
+                 OR btrim(country_of_birth) <> '' OR btrim(aliyah_year) <> '' OR btrim(languages) <> ''
+                 OR btrim(education) <> '' OR btrim(employment) <> '' OR btrim(military) <> ''
+                 OR btrim(housing) <> '' OR btrim(hmo) <> '' OR hmo_member_since IS NOT NULL
+                 OR btrim(clinic_name) <> '' OR btrim(allergies) <> ''
+                 OR btrim(emergency_name) <> '' OR btrim(emergency_phone) <> '' OR btrim(emergency_relation) <> ''
+                 OR btrim(btl_user_code) <> '' OR btrim(btl_password) <> ''
+               )
+          ) THEN 1 ELSE 0 END)
+         + (SELECT count(*)::int FROM care_hmo_history WHERE file_id = $1)
+       ) AS profile,
+       (SELECT count(*)::int FROM care_family WHERE file_id = $1) AS family,
+       (SELECT count(*)::int FROM care_diagnoses WHERE file_id = $1) AS diagnoses,
+       (SELECT count(*)::int FROM care_therapy WHERE file_id = $1) AS therapy,
+       (SELECT count(*)::int FROM care_activities WHERE file_id = $1) AS activity,
+       (SELECT CASE WHEN EXISTS (
+          SELECT 1 FROM care_intake
+           WHERE file_id = $1
+             AND (
+               btrim(presenting_problem) <> '' OR btrim(psychiatric_history) <> ''
+               OR btrim(medical_history) <> '' OR btrim(substance_use) <> ''
+               OR btrim(self_harm_history) <> '' OR btrim(legal_issues) <> ''
+               OR btrim(supports) <> '' OR btrim(sleep_appetite) <> '' OR btrim(other) <> ''
+             )
+        ) THEN 1 ELSE 0 END) AS intake,
+       (SELECT count(*)::int FROM care_contacts WHERE file_id = $1) AS contacts,
+       (SELECT count(*)::int FROM care_notes WHERE file_id = $1) AS notes,
+       (
+         (SELECT count(*)::int FROM care_grants WHERE file_id = $1)
+         + (SELECT count(*)::int FROM care_share_links WHERE file_id = $1)
+       ) AS sharing,
+       (SELECT count(*)::int FROM care_audit_events WHERE file_id = $1) AS audit`,
+    [actor.fileId]
+  );
+  const row = (rows[0] || {}) as Record<string, unknown>;
+  const counts: Record<string, number> = {};
+  for (const section of CARE_SECTIONS) {
+    if (!canReadSection(actor, section)) continue;
+    counts[section] = countNum(row, section);
+  }
+  if (actor.actorKind === 'owner') {
+    counts.sharing = countNum(row, 'sharing');
+    counts.audit = countNum(row, 'audit');
+  }
+  return res.status(200).json({ counts });
+}
+
 const STEPUP_ACTIONS = new Set([
   'bootstrap',
+  'counts',
   'encounters',
   'documents',
   'document-download',
@@ -2188,7 +2357,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   const action = actionName(req);
-  const publicAction = action === 'share' || action === 'share-document';
+  const publicAction =
+    action === 'share' ||
+    action === 'share-document' ||
+    action === 'share-otp-request' ||
+    action === 'share-otp-verify';
   if (!publicAction) {
     setAuthCors(req, res);
     if (req.method === 'OPTIONS') return res.status(204).end();
@@ -2202,6 +2375,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (action === 'share') return await handleShare(req, res, client);
     if (action === 'share-document') return await handleShareDocument(req, res, client);
+    if (action === 'share-otp-request') return await handleShareOtpRequest(req, res, client);
+    if (action === 'share-otp-verify') return await handleShareOtpVerify(req, res, client);
 
     const jwtUser = await requireUser(req, res, client);
     if (!jwtUser) return;
@@ -2216,6 +2391,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     switch (action) {
       case 'bootstrap':
         return await handleBootstrap(req, res, client, jwtUser);
+      case 'counts':
+        return await handleCounts(req, res, client, jwtUser);
       case 'encounters':
         if (!(await requireStepup(req, res, jwtUser))) return;
         return await handleEncounters(req, res, client, jwtUser);

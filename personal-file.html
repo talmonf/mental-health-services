@@ -91,6 +91,7 @@
     .nav-btn.active { background: var(--primary); color: #fff; font-weight: 600; }
     .nav-btn:hover:not(.active) { background: rgba(45, 90, 123, 0.08); }
     .nav-btn:focus { outline: 2px solid var(--primary); outline-offset: -2px; }
+    .nav-count { font-variant-numeric: tabular-nums; }
     .gate { max-width: 520px; }
     .item { border-bottom: 1px solid var(--border); padding: 12px 0; }
     .item:last-child { border-bottom: none; }
@@ -129,7 +130,7 @@
 <body>
   <div id="root"></div>
   <script type="text/babel">
-    const { useState, useEffect, useCallback } = React;
+    const { useState, useEffect, useCallback, useRef } = React;
 
     let LANG = document.documentElement.lang === 'en' ? 'en' : 'he';
     const readLang = () => {
@@ -325,6 +326,7 @@
         'File too large': tr('הקובץ גדול מ־2MB', 'The file is larger than 2MB'),
         'Cannot share with yourself': tr('לא ניתן לשתף עם עצמכם', 'You cannot share with yourself'),
         'Invalid grant': tr('בדקו אימייל, סעיפים ומשך', 'Check the email, sections, and duration'),
+        'Invalid link': tr('בדקו את האימייל, הסעיפים ומשך הקישור', 'Check the email, the sections, and how long the link lasts'),
         'Invalid duration': tr('בחרו משך תקף', 'Choose a valid duration'),
         'Expired': tr('ההרשאה פגה', 'The permission has expired'),
         'Care file is not available yet': tr('התיק עדיין לא זמין בשרת. יש להריץ את המיגרציה.', 'The file is not available on the server yet.'),
@@ -508,6 +510,9 @@ ${body}
       };
       const [busy, setBusy] = useState(false);
       const [items, setItems] = useState([]);
+      const [counts, setCounts] = useState({});
+      const countsGen = useRef(0);
+      const countsFile = useRef(null);
       const [extra, setExtra] = useState([]);
       const [files, setFiles] = useState([]);
       const [sheet, setSheet] = useState(null);
@@ -706,7 +711,28 @@ ${body}
         setItems(data.items || []);
       }, [fileId, tab, boot, role]);
 
-      useEffect(() => { loadTab(); }, [loadTab]);
+      const careReady = Boolean(boot && boot.careReady);
+      const loadCounts = useCallback(async () => {
+        if (!fileId || !careReady) return null;
+        const { ok, data } = await api(`/api/care/counts?fileId=${encodeURIComponent(fileId)}`);
+        if (!ok || !data || !data.counts) return null;
+        return data.counts;
+      }, [fileId, careReady]);
+
+      const refreshOpen = useCallback(async () => {
+        const gen = ++countsGen.current;
+        if (countsFile.current !== fileId) {
+          countsFile.current = fileId;
+          setCounts({});
+        }
+        await loadTab();
+        if (gen !== countsGen.current) return;
+        const next = await loadCounts();
+        if (gen !== countsGen.current || !next) return;
+        setCounts(next);
+      }, [loadTab, loadCounts, fileId]);
+
+      useEffect(() => { refreshOpen(); }, [refreshOpen]);
 
       const mutate = async (path, method, payload) => {
         setBusy(true); setError('');
@@ -719,7 +745,7 @@ ${body}
         const { ok, data } = await api(url, opts);
         setBusy(false);
         if (!ok) { setError(errHe(data, tr('הפעולה נכשלה', 'The action failed'))); return false; }
-        await loadTab();
+        await refreshOpen();
         return true;
       };
 
@@ -772,7 +798,9 @@ ${body}
         });
         setBusy(false);
         if (!ok) { setError(errHe(data, tr('מחיקת התיק נכשלה', 'The file could not be deleted'))); return; }
-        setItems([]); setExtra([]); setFiles([]); setGrants([]); setLinks([]); setSheet(null);
+        setItems([]); setExtra([]); setFiles([]); setGrants([]); setLinks([]); setSheet(null); setCounts({});
+        countsGen.current += 1;
+        countsFile.current = null;
         setFileWipeOpen(false); setFileWipeAck(false);
         setNotice(tr('התיק האישי נמחק. נפתח תיק ריק חדש.', 'The personal file was deleted. A new empty file is open.'));
         await loadBoot(true);
@@ -862,7 +890,7 @@ ${body}
       if (!boot.careReady) {
         return (
           <div className="app">
-            {gateBar(tr('קוד במייל לפני פתיחת התיק', 'An email code before the file opens'))}
+            {gateBar(null)}
             <div className="gate card">
               {error && <p className="err">{error}</p>}
               {!otpSent ? (
@@ -925,9 +953,16 @@ ${body}
             {navGroups.map((g) => (
               <div key={g.id}>
                 <div className="nav-label">{tr(g.he, g.en)}</div>
-                {g.ids.map((id) => (
-                  <button key={id} className={'nav-btn' + (tab === id ? ' active' : '')} type="button" onClick={() => setTab(id)}>{sectionLabel(id)}</button>
-                ))}
+                {g.ids.map((id) => {
+                  const n = Number(counts[id]);
+                  const showCount = Number.isFinite(n) && n > 0;
+                  return (
+                    <button key={id} className={'nav-btn' + (tab === id ? ' active' : '')} type="button" onClick={() => setTab(id)}>
+                      {sectionLabel(id)}
+                      {showCount ? <span className="nav-count">{' '}<bdi dir="ltr">{`(${Math.floor(n)})`}</bdi></span> : null}
+                    </button>
+                  );
+                })}
               </div>
             ))}
           </nav>
@@ -942,7 +977,7 @@ ${body}
                   <h3>{tr('מה אפשר לשמור', 'What you can keep')}</h3>
                   <p className="muted">{tr('ציר זמן של פגישות ואירועים, מסמכים, תרופות, בדיקות דם ומדדים, מיצוי זכויות וועדות, פרטים אישיים וקופת חולים, משפחה, אבחנות, טיפול, פעילות גופנית, גיליון קבלה, אנשי קשר ופתקים.', 'A timeline of meetings and events, documents, medications, blood tests and measures, rights and committees, personal details and health fund, family, diagnoses, therapy, physical activity, an intake sheet, contacts, and notes.')}</p>
                   <h3>{tr('שיתוף', 'Sharing')}</h3>
-                  <p className="muted">{tr('אפשר להזמין משתמש רשום — לזמן מוגבל או כהרשאת משפחה — או ליצור קישור לקריאה בלי חשבון. בוחרים אילו סעיפים ייפתחו, ואפשר לבטל גישה בכל עת. ביטול לא מוחק את מה שכבר נכתב בתיק.', 'You can invite a registered user, for a limited time or as family access, or create a read-only link that needs no account. You choose which sections open, and you can revoke access at any time. Revoking does not delete what is already in the file.')}</p>
+                  <p className="muted">{tr('אפשר להזמין משתמש רשום — לזמן מוגבל או כהרשאת משפחה — או ליצור קישור לקריאה בלי חשבון. בוחרים אילו סעיפים ייפתחו. הקישור בלי חשבון נפתח רק אחרי קוד שנשלח לאימייל שציינתם. אפשר לבטל גישה בכל עת. ביטול לא מוחק את מה שכבר נכתב בתיק.', 'You can invite a registered user, for a limited time or as family access, or create a read-only link that needs no account. You choose which sections open. A link without an account opens only after a code sent to the email you name. You can revoke access at any time. Revoking does not delete what is already in the file.')}</p>
                   <h3>{tr('הורדה', 'Download')}</h3>
                   <p className="muted">
                     <button className="text-link" type="button" disabled={busy} onClick={exportZip}>{tr('ייצוא ZIP', 'Export ZIP')}</button>
@@ -1036,7 +1071,7 @@ ${body}
                 const { ok, data } = await api('/api/care/links', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileId, ...p }) });
                 if (!ok) { setError(errHe(data, tr('יצירת הקישור נכשלה', 'The link could not be created'))); return; }
                 setNewLinkUrl(data.url);
-                loadTab();
+                await refreshOpen();
               }}
               onRevokeLink={(id) => mutate('/api/care/links-revoke', 'POST', { id })}
             />
@@ -1455,6 +1490,7 @@ ${body}
       const [hours, setHours] = useState(24 * 7);
       const [secs, setSecs] = useState(SHARE_SECTIONS);
       const [linkHours, setLinkHours] = useState(24);
+      const [linkEmail, setLinkEmail] = useState('');
       const toggle = (id) => setSecs((s) => s.includes(id) ? s.filter((x) => x !== id) : [...s, id]);
       return (
         <div>
@@ -1507,7 +1543,8 @@ ${body}
 
           <div className="card">
             <h2>{tr('קישור לרופא (בלי חשבון)', 'Link for a clinician (no account)')}</h2>
-            <p className="muted">{tr('קריאה בלבד. הקישור מוצג פעם אחת — העתיקו אותו עכשיו.', 'Read only. The link is shown once — copy it now.')}</p>
+            <p className="muted">{tr('קריאה בלבד. הקישור מוצג פעם אחת — העתיקו אותו ושלחו אותו בערוץ נפרד. התיק נפתח רק אחרי קוד שנשלח לאימייל הזה, והמייל לא כולל את הקישור. הסעיפים הם אלה שסומנו למעלה.', 'Read only. The link is shown once — copy it and send it by a separate channel. The file opens only after a code sent to this email, and the email does not include the link. The sections are the ones checked above.')}</p>
+            <Field label={tr('אימייל', 'Email')}><input type="email" required value={linkEmail} onChange={(e) => setLinkEmail(e.target.value)} autoComplete="email" /></Field>
             <Field label={tr('תוקף', 'Valid for')}>
               <select value={linkHours} onChange={(e) => setLinkHours(Number(e.target.value))}>
                 <option value={24}>{tr('24 שעות', '24 hours')}</option>
@@ -1515,7 +1552,7 @@ ${body}
                 <option value={720}>{tr('30 יום', '30 days')}</option>
               </select>
             </Field>
-            <button className="btn" disabled={busy} type="button" onClick={() => onCreateLink({ hours: linkHours, sections: secs })}>{tr('יצירת קישור', 'Create a link')}</button>
+            <button className="btn" disabled={busy || !linkEmail.trim()} type="button" onClick={() => onCreateLink({ hours: linkHours, email: linkEmail.trim(), sections: secs })}>{tr('יצירת קישור', 'Create a link')}</button>
             {newLinkUrl && (
               <p className="ok" style={{ wordBreak: 'break-all' }}>{newLinkUrl}<br />
                 <button className="btn secondary" type="button" onClick={() => navigator.clipboard.writeText(newLinkUrl)}>{tr('העתקה', 'Copy')}</button>
@@ -1524,7 +1561,7 @@ ${body}
             {links.map((l) => (
               <div className="item" key={l.id}>
                 <div className="muted">{l.active ? tr('פעיל', 'Active') : tr('לא פעיל', 'Inactive')} · {tr('עד', 'until')} {fmtDate(l.expiresAt)}</div>
-                <div className="tiny">{(l.sections || []).map((s) => sectionLabel(s)).join(' · ')}</div>
+                <div className="tiny">{[l.recipientEmail, (l.sections || []).map((s) => sectionLabel(s)).join(' · ')].filter(Boolean).join(' · ')}</div>
                 {l.active && <button className="btn danger" type="button" onClick={() => onRevokeLink(l.id)}>{tr('ביטול קישור', 'Revoke link')}</button>}
               </div>
             ))}
