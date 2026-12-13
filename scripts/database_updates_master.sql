@@ -1,3 +1,4 @@
+[x] 172_glossary_hospitalization.sql
 [x] 171_tipul_chacham.sql
 [x] 170_yedei_or.sql
 [x] 169_personal_file_stays.sql

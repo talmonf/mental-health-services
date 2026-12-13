@@ -6302,7 +6302,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 });
                 return targets;
             }, [data]);
-            const LAST_UPDATED = "08.12.2026";
+            const LAST_UPDATED = "13.12.2026";
             const dateRank = (value) => {
                 const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(value || '').trim());
                 if (!match) return null;
@@ -6549,19 +6549,19 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 hospitalization: { 
                     title: "אשפוז פסיכיאטרי",
                     aliases: ["אשפוז מלא", "מחלקה פסיכיאטרית", "מחלקות פסיכיאטריות"],
-                    text: "אשפוז בבית חולים פסיכיאטרי או במחלקה פסיכיאטרית בבית חולים כללי. קיימים שני סוגים: אשפוז רצוני (בהסכמת המטופל) ואשפוז כפוי (בכורח, על פי צו פסיכיאטרי כאשר יש סכנה לעצמו או לאחרים).\nבמהלך האשפוז יש זכויות: הגנה משפטית, טיפול הולם, קשר עם העולם החיצון, וזכות לערער על האשפוז. קיימות חלופות לאשפוז מלא: אשפוז יום, אשפוז בית, ובתים מאזנים.",
+                    text: "אשפוז בבית חולים פסיכיאטרי או במחלקה פסיכיאטרית בבית חולים כללי. יש שני סוגים: [אשפוז רצוני](https://nefesh-il.org/glossary?term=voluntary_hosp) ו[אשפוז כפוי](https://nefesh-il.org/glossary?term=involuntary_hosp).\nקיימות גם חלופות לאשפוז מלא, כמו אשפוז יום, אשפוז בית ובתים מאזנים.",
                     category: "hospitalization",
                     related: ["voluntary_hosp", "involuntary_hosp", "psychiatric_order", "day_hosp", "home_hosp", "balancing_homes"]
                 },
                 voluntary_hosp: {
                     title: "אשפוז רצוני",
-                    text: "אשפוז פסיכיאטרי המתבצע בהסכמת המטופל. המטופל חותם על טופס הסכמה לאשפוז ומסכים להישאר בבית החולים לטיפול.\nבאשפוז רצוני יש למטופל יותר זכויות ושליטה על התהליך. ניתן לבקש שחרור בכל עת, אם כי הצוות הרפואי יכול להמליץ על המשך אשפוז.",
+                    text: "אשפוז פסיכיאטרי בהסכמת האדם. הוא חותם על הסכמה לאשפוז ולטיפול, ומאושפז רק אחרי בדיקה שנמצא בה צורך רפואי. במהלך האשפוז נדרשת הסכמתו לכל טיפול.\nמתמודד נפש שאושפז מרצונו וביקש להשתחרר, ישוחרר תוך 48 שעות, אלא אם הפסיכיאטר המחוזי הורה על אשפוז בכפייה.\nמקורות: [כל-זכות](https://www.kolzchut.org.il/he/אשפוז_מרצון_של_מתמודדי_נפש), [חוק טיפול בחולי נפש](https://www.nevo.co.il/law_html/law00/70314.htm).",
                     category: "hospitalization",
                     related: ["hospitalization", "involuntary_hosp"]
                 },
                 involuntary_hosp: {
                     title: "אשפוז כפוי",
-                    text: "אשפוז פסיכיאטרי המתבצע בכורח, ללא הסכמת המטופל, על פי צו פסיכיאטרי. מתבצע כאשר יש סכנה מיידית לעצמו או לאחרים, והמטופל מסרב לאשפוז מרצון.\nהצו ניתן על ידי פסיכיאטר מחוזי או רופא בחדר מיון. למטופל יש זכויות: הגנה משפטית, עורך דין, וערעור על הצו.\nהאשפוז הכפוי מוגבל בזמן ודורש חידוש תקופתי.",
+                    text: "אשפוז פסיכיאטרי בלי הסכמת האדם, לפי חוק טיפול בחולי נפש. בבדיקה כפויה דחופה פסיכיאטר מחוזי רשאי להורות בכתב שאדם יובא בדחיפות לבדיקה פסיכיאטרית, אם יש ראיות לכאורה שהוא חולה וכתוצאה מכך כושר השיפוט או הביקורת על המציאות שלו פגומים במידה ניכרת, שהוא עלול לסכן את עצמו או אחרים סיכון פיזי מיידי, ושהוא סירב להיבדק אצל פסיכיאטר.\nאם הבדיקה מאשרת את שני התנאים הראשונים ויש ביניהם קשר סיבתי, הפסיכיאטר המחוזי רשאי להורות על אשפוז דחוף. מנהל בית החולים רשאי גם לקבל לאשפוז דחוף בלי הוראת אשפוז, עד 48 שעות. על הוראת האשפוז אפשר להגיש ערר לוועדה הפסיכיאטרית.\nמקור: [חוק טיפול בחולי נפש](https://www.nevo.co.il/law_html/law00/70314.htm).",
                     category: "hospitalization",
                     related: ["hospitalization", "psychiatric_order", "voluntary_hosp"]
                 },
@@ -6703,7 +6703,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 },
                 cptsd: { 
                     title: "C-PTSD - פוסט טראומה מורכבת", 
-                    text: "הפרעה נפשית המתפתחת אחרי חשיפה ממושכת לטראומה (התעללות, אלימות במשפחה, הזנחה). בנוסף לתסמיני PTSD קלאסיים כוללת: קשיים בוויסות רגשי, ערך עצמי פגוע, קשיים ביחסים בינאישיים, וקושי בתחושת זהות.\nדורש טיפול מתמשך ומקיף יותר מ-PTSD. הטיפול כולל: טיפול ארוך טווח, טיפול סומטי, EMDR, ותמיכה קבוצתית.",
+                    text: "הפרעה נפשית המתפתחת אחרי חשיפה ממושכת לטראומה (התעללות, אלימות במשפחה, הזנחה). בנוסף לתסמיני PTSD קלאסיים כוללת: קשיים בוויסות רגשי, ערך עצמי פגוע, קשיים ביחסים בין-אישיים, וקושי בתחושת זהות.\nדורש טיפול מתמשך ומקיף יותר מ-PTSD. הטיפול כולל: טיפול ארוך טווח, טיפול סומטי, EMDR, ותמיכה קבוצתית.",
                     category: "conditions",
                     related: ["ptsd", "trauma", "somatic", "emdr"]
                 },
@@ -7146,17 +7146,17 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 hospitalization: {
                     title: "Psychiatric hospitalization",
                     aliases: ["psychiatric ward", "inpatient psychiatry", "full hospitalization"],
-                    text: "A stay in a psychiatric hospital or in a psychiatric ward of a general hospital. There are two kinds: voluntary hospitalization (with the person's agreement) and involuntary hospitalization (under a psychiatric order, when there is danger to the person or to others).\nDuring a stay there are rights: legal protection, appropriate treatment, contact with the outside world, and the right to appeal the hospitalization. Alternatives to a full stay include day hospitalization, home hospitalization, and balancing homes."
+                    text: "A stay in a psychiatric hospital or in a psychiatric ward of a general hospital. There are two kinds: [voluntary hospitalization](https://nefesh-il.org/glossary?term=voluntary_hosp&lang=en) and [involuntary hospitalization](https://nefesh-il.org/glossary?term=involuntary_hosp&lang=en).\nThere are also alternatives to a full stay, such as day hospitalization, home hospitalization, and balancing homes."
                 },
                 voluntary_hosp: {
                     title: "Voluntary hospitalization",
                     aliases: ["voluntary admission"],
-                    text: "A psychiatric hospital stay with the person's agreement. The person signs a consent form and agrees to remain in the hospital for treatment.\nIn a voluntary stay the person has more rights and more control over the process. Discharge can be requested at any time, although the medical team can recommend staying longer."
+                    text: "A psychiatric hospital stay with the person's agreement. The person signs consent to hospitalization and to treatment, and is admitted only after an examination finds a medical need. During the stay, their consent is required for each treatment.\nSomeone who was hospitalized voluntarily and asked to be released will be released within 48 hours, unless the district psychiatrist has ordered an involuntary hospitalization.\nSources: [Kol Zchut](https://www.kolzchut.org.il/he/אשפוז_מרצון_של_מתמודדי_נפש), [Treatment of the Mentally Ill Law](https://www.nevo.co.il/law_html/law00/70314.htm)."
                 },
                 involuntary_hosp: {
                     title: "Involuntary hospitalization",
                     aliases: ["compulsory admission", "forced hospitalization"],
-                    text: "A psychiatric hospital stay without the person's agreement, under a psychiatric order. It is used when there is immediate danger to the person or to others, and the person refuses a voluntary stay.\nThe order is issued by a district psychiatrist or by a doctor in the emergency department. The person has rights: legal protection, a lawyer, and an appeal against the order.\nAn involuntary stay is time-limited and has to be renewed."
+                    text: "A psychiatric hospital stay without the person's agreement, under the Treatment of the Mentally Ill Law. In an urgent compulsory examination, a district psychiatrist may order in writing that a person be brought urgently for a psychiatric examination, when there is prima facie evidence that they are ill and as a result their judgment or reality testing is substantially impaired, that they may pose an immediate physical danger to themselves or to others, and that they have refused to be examined by a psychiatrist.\nIf the examination confirms the first two conditions and there is a causal link between them, the district psychiatrist may order an urgent hospitalization. The hospital director may also admit the person for urgent hospitalization without such an order, for up to 48 hours. An appeal against the hospitalization order can be filed with the psychiatric committee.\nSource: [Treatment of the Mentally Ill Law](https://www.nevo.co.il/law_html/law00/70314.htm)."
                 },
                 psychiatric_order: {
                     title: "Psychiatric order",
