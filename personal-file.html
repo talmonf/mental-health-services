@@ -85,8 +85,13 @@
     .field { margin-bottom: 12px; }
     .workspace { display: grid; gap: var(--space-xl); align-items: start; }
     .sidenav { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px; box-shadow: var(--shadow-card); }
-    .nav-label { margin: 14px 10px 4px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 0.82rem; font-weight: 800; color: var(--primary-dark); }
-    .nav-label:first-child { margin-top: 8px; }
+    .nav-group { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 4px; }
+    .nav-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin: 0; padding: 8px 10px; border: none; border-radius: 8px; background: transparent; font: inherit; font-size: 0.82rem; font-weight: 800; color: var(--primary-dark); cursor: pointer; text-align: start; min-height: 40px; }
+    .nav-label:hover { background: rgba(45, 90, 123, 0.08); }
+    .nav-label:focus { outline: 2px solid var(--primary); outline-offset: -2px; }
+    .nav-group.has-current:not(.is-open) > .nav-label { background: rgba(45, 90, 123, 0.1); }
+    .nav-chevron { flex: none; width: 0.45em; height: 0.45em; margin-top: -0.2em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+    .nav-group.is-open .nav-chevron { margin-top: 0.15em; transform: rotate(-135deg); }
     .log-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
     .log-table th, .log-table td { text-align: start; padding: 4px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
     .log-table th { font-size: 0.75rem; color: var(--text-muted); font-weight: 700; }
@@ -624,6 +629,7 @@ ${body}
       const [boot, setBoot] = useState(null);
       const [error, setError] = useState('');
       const [tab, setTab] = useState('summary');
+      const [openGroups, setOpenGroups] = useState({});
       const [fileId, setFileId] = useState(null);
       const [role, setRole] = useState('owner');
       const [allowed, setAllowed] = useState(SHARE_SECTIONS);
@@ -724,6 +730,12 @@ ${body}
           }
         })();
       }, [boot && boot.careReady, grantParam]);
+
+      useEffect(() => {
+        const g = NAV_GROUPS.find((group) => group.ids.includes(tab));
+        if (!g) return;
+        setOpenGroups((prev) => (prev[g.id] ? prev : { ...prev, [g.id]: true }));
+      }, [tab]);
 
       const submitLogin = async (e) => {
         e.preventDefault();
@@ -1150,21 +1162,32 @@ ${body}
             <button className={'nav-btn' + (tab === 'summary' ? ' active' : '')} type="button" onClick={() => setTab('summary')}>
               {sectionLabel('summary')}
             </button>
-            {navGroups.map((g) => (
-              <div key={g.id}>
-                <div className="nav-label">{tr(g.he, g.en)}</div>
-                {g.ids.map((id) => {
-                  const n = Number(counts[id]);
-                  const showCount = id !== 'audit' && Number.isFinite(n) && n > 0;
-                  return (
-                    <button key={id} className={'nav-btn' + (tab === id ? ' active' : '')} type="button" onClick={() => setTab(id)}>
-                      {sectionLabel(id)}
-                      {showCount ? <span className="nav-count">{' '}<bdi dir="ltr">{`(${Math.floor(n)})`}</bdi></span> : null}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
+            {navGroups.map((g) => {
+              const open = !!openGroups[g.id];
+              return (
+                <div key={g.id} className={'nav-group' + (open ? ' is-open' : '') + (g.ids.includes(tab) ? ' has-current' : '')}>
+                  <button
+                    className="nav-label"
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpenGroups((prev) => ({ ...prev, [g.id]: !prev[g.id] }))}
+                  >
+                    <span>{tr(g.he, g.en)}</span>
+                    <span className="nav-chevron" aria-hidden="true" />
+                  </button>
+                  {open ? g.ids.map((id) => {
+                    const n = Number(counts[id]);
+                    const showCount = id !== 'audit' && Number.isFinite(n) && n > 0;
+                    return (
+                      <button key={id} className={'nav-btn' + (tab === id ? ' active' : '')} type="button" onClick={() => setTab(id)}>
+                        {sectionLabel(id)}
+                        {showCount ? <span className="nav-count">{' '}<bdi dir="ltr">{`(${Math.floor(n)})`}</bdi></span> : null}
+                      </button>
+                    );
+                  }) : null}
+                </div>
+              );
+            })}
           </nav>
           <div className="maincol">
 
