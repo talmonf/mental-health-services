@@ -10,7 +10,17 @@ function sqlStr(value, max) {
   return `'${s.replace(/'/g, "''")}'`;
 }
 
-function housingType(text) {
+const HOUSING_BY_ORG = {
+  'אנוש': 'hostel',
+  'ידיד נפש': 'protected',
+  'אור לנפש': 'protected',
+  'חברת נתן': 'protected',
+  'האגודה לבריאות הציבור': 'supportive_community',
+  'עמותת גוונים': 'supportive_community',
+};
+
+function housingType(text, org) {
+  if (HOUSING_BY_ORG[org]) return HOUSING_BY_ORG[org];
   if (/הוסטל/.test(text)) return 'hostel';
   if (/דיור מוגן/.test(text)) return 'protected';
   if (/קהילה תומכת/.test(text)) return 'supportive_community';
@@ -64,8 +74,9 @@ function main() {
     } else if (cats.includes('hospitalization')) {
       kind = 'hospital';
     } else if ((cats.includes('rehabilitation') || cats.includes('moh')) && HOUSING_RE.test(text)) {
+      if (entry.org === 'משרד הבריאות') continue;
       kind = 'housing';
-      housing = housingType(text);
+      housing = housingType(text, entry.org);
     }
     if (!kind) continue;
     push({
@@ -100,7 +111,7 @@ function main() {
       const name = label ? (org ? `${org} — ${label}` : label) : org;
       push({
         kind: 'housing',
-        housingType: housingType(blob),
+        housingType: housingType(blob, org),
         alternativeType: '',
         nameHe: name,
         nameEn: '',

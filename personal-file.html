@@ -339,7 +339,8 @@
       hostel: bi('הוסטל', 'Hostel'),
       protected: bi('דיור מוגן', 'Protected housing'),
       supportive_community: bi('קהילה תומכת', 'Supportive community'),
-      independent: bi('דיור עצמאי', 'Independent housing')
+      independent: bi('דיור עצמאי', 'Independent housing'),
+      other: bi('אחר', 'Other')
     };
     const DISABILITY_BODY_HE = {
       btl: bi('ביטוח לאומי', 'National Insurance'),
@@ -2339,7 +2340,7 @@ ${body}
       return [f.nameHe, f.region].filter(Boolean).join(' · ');
     }
 
-    function PlaceField({ facilities, facilityId, freeName, onChange, groupKey }) {
+    function PlaceField({ facilities, facilityId, freeName, onChange, groupKey, disabled }) {
       const rootRef = useRef(null);
       const optionRefs = useRef([]);
       const listId = useId();
@@ -2440,18 +2441,19 @@ ${body}
                 aria-activedescendant={open ? `${listId}-opt-${safeActive}` : undefined}
                 aria-label={tr('מקום', 'Place')}
                 autoComplete="off"
-                placeholder={tr('חיפוש', 'Search')}
+                placeholder={disabled ? tr('קודם בוחרים סוג', 'Choose a type first') : tr('חיפוש', 'Search')}
                 value={open ? query : closedLabel}
+                disabled={!!disabled}
                 onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
-                onMouseDown={() => { if (!open) { setOpen(true); setQuery(''); } }}
-                onFocus={() => { setOpen(true); setQuery(''); }}
+                onMouseDown={() => { if (disabled || open) return; setOpen(true); setQuery(''); }}
+                onFocus={() => { if (disabled) return; setOpen(true); setQuery(''); }}
                 onKeyDown={onKeyDown}
               />
-              {open && (
+              {open && !disabled && (
                 <div className="place-list" id={listId} role="listbox" aria-label={tr('מקום', 'Place')}>
                   {rows.map((g) => (
                     <div key={g.key || 'none'}>
-                      <div className="place-group">{groupName(g.key)}</div>
+                      {rows.length > 1 && <div className="place-group">{groupName(g.key)}</div>}
                       {g.items.map(({ facility, index }) => (
                         <button
                           type="button"
@@ -2483,10 +2485,9 @@ ${body}
               )}
             </div>
           </Field>
-          {other && (
+          {!disabled && other && (
             <Field label={tr('פרטים', 'Details')}>
               <input className="place-details" value={freeName || ''} onChange={(e) => onChange({ facilityId: '', freeName: e.target.value, picked: null })} />
-              <p className="tiny">{tr('השם נשלח כדי שנוכל להוסיף אותו לרשימה.', 'The name is sent so it can be added to the list.')}</p>
             </Field>
           )}
         </div>
@@ -2527,7 +2528,7 @@ ${body}
       const hospital = mode === 'hospital';
       const empty = hospital
         ? { stayKind: 'inpatient', alternativeType: '', facilityId: '', freeName: '', startedOn: '', endedOn: '', notes: '', contactIds: [] }
-        : { housingType: 'hostel', facilityId: '', freeName: '', startedOn: '', endedOn: '', notes: '', contactIds: [] };
+        : { housingType: '', facilityId: '', freeName: '', startedOn: '', endedOn: '', notes: '', contactIds: [] };
       const [form, setForm] = useState(empty);
       const [open, setOpen] = useState(false);
       const list = hospital
@@ -2542,7 +2543,7 @@ ${body}
           id: it.id,
           stayKind: it.stayKind || 'inpatient',
           alternativeType: it.alternativeType || '',
-          housingType: it.housingType || 'hostel',
+          housingType: it.housingType || '',
           facilityId: it.facilityId || '',
           freeName: it.freeName || '',
           startedOn: toDateInput(it.startedOn),
@@ -2592,7 +2593,16 @@ ${body}
                 ) : (
                   <div className="stay-row">
                     <Field label={tr('סוג', 'Type')}>
-                      <select className="fit" value={form.housingType} onChange={(e) => setForm({ ...form, housingType: e.target.value })}>
+                      <select className="fit" required value={form.housingType} onChange={(e) => {
+                        const housingType = e.target.value;
+                        setForm({
+                          ...form,
+                          housingType,
+                          facilityId: '',
+                          freeName: form.facilityId ? '' : form.freeName
+                        });
+                      }}>
+                        <option value="">{tr('בחירה', 'Choose')}</option>
                         {optPairs(HOUSING_TYPE_HE).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
                       </select>
                     </Field>
@@ -2601,7 +2611,8 @@ ${body}
                   </div>
                 )}
                 <PlaceField
-                  facilities={list}
+                  facilities={hospital || form.housingType ? list.filter((f) => hospital || f.housingType === form.housingType) : []}
+                  disabled={!hospital && !form.housingType}
                   facilityId={form.facilityId}
                   freeName={form.freeName}
                   groupKey={(f) => hospital ? f.kind : (f.housingType || '')}

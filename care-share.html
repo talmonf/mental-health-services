@@ -126,7 +126,7 @@
         }).join('') || '<p class="muted">אין רשומות.</p>');
       }
       if (data.housingStays) {
-        var housingType = { hostel: 'הוסטל', protected: 'דיור מוגן', supportive_community: 'קהילה תומכת', independent: 'דיור עצמאי' };
+        var housingType = { hostel: 'הוסטל', protected: 'דיור מוגן', supportive_community: 'קהילה תומכת', independent: 'דיור עצמאי', other: 'אחר' };
         html += section('דיור', data.housingStays.map(function (it) {
           return '<div class="item"><strong>' + esc(it.placeName) + '</strong><div class="muted">' + esc((housingType[it.housingType] || '') + ' · ' + fmt(it.startedOn) + (it.endedOn ? '–' + fmt(it.endedOn) : ' · נמשך')) + '</div></div>';
         }).join('') || '<p class="muted">אין רשומות.</p>');
