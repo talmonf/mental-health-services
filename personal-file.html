@@ -131,12 +131,51 @@
     .btn.ghost.is-on { background: rgba(255,255,255,0.22); }
     .profile-block { margin: 4px 0 14px; }
     .profile-block h3 { margin: 0 0 8px; font-size: 1rem; color: var(--primary); }
+    .place-combo { position: relative; width: 100%; max-width: 28rem; }
+    .place-combo input { width: 100%; }
+    .place-details { width: 100%; max-width: 28rem; display: block; }
+    .place-list {
+      position: absolute;
+      z-index: 20;
+      inset-inline: 0;
+      top: calc(100% + 4px);
+      max-height: 240px;
+      overflow: auto;
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+    }
+    .place-group { padding: 8px 10px 2px; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); }
+    .place-opt {
+      display: block;
+      width: 100%;
+      text-align: start;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      min-height: 40px;
+      padding: 8px 10px;
+      font: inherit;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .place-opt.is-on,
+    .place-opt:hover { background: rgba(45, 90, 123, 0.08); }
+    .place-opt.other { position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--border); font-weight: 600; }
+    .place-field .tiny { margin: 4px 0 0; }
+    .stay-form .stay-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; margin-bottom: 8px; }
+    .stay-form .field { margin-bottom: 8px; }
+    .stay-form .stay-row .field { margin-bottom: 0; }
+    .stay-form select.fit { width: auto; min-width: 12rem; }
+    .stay-form input[type="date"] { width: 11em; max-width: 100%; }
+    .stay-form textarea.short { min-height: 0; }
   </style>
 </head>
 <body>
   <div id="root"></div>
   <script type="text/babel">
-    const { useState, useEffect, useCallback, useRef } = React;
+    const { useState, useEffect, useCallback, useRef, useId } = React;
 
     let LANG = document.documentElement.lang === 'en' ? 'en' : 'he';
     const readLang = () => {
@@ -2301,7 +2340,15 @@ ${body}
     }
 
     function PlaceField({ facilities, facilityId, freeName, onChange, groupKey }) {
+      const rootRef = useRef(null);
+      const optionRefs = useRef([]);
+      const listId = useId();
+      const [open, setOpen] = useState(false);
       const [query, setQuery] = useState('');
+      const [active, setActive] = useState(0);
+      const [otherOn, setOtherOn] = useState(false);
+      const picked = facilities.find((f) => f.id === facilityId) || null;
+      const other = !facilityId && (otherOn || !!freeName);
       const q = query.trim().toLowerCase();
       const shown = facilities.filter((f) => !q || facilityLabel(f).toLowerCase().includes(q) || String(f.nameEn || '').toLowerCase().includes(q));
       const groups = [];
@@ -2314,26 +2361,131 @@ ${body}
         }
         group.items.push(f);
       });
+      const options = [];
+      const rows = [];
+      groups.forEach((g) => {
+        const items = g.items.map((f) => {
+          const index = options.length;
+          options.push(f);
+          return { facility: f, index };
+        });
+        rows.push({ key: g.key, items });
+      });
+      const otherIndex = options.length;
+      const count = otherIndex + 1;
+      const safeActive = active >= count ? 0 : active;
+      const groupName = (key) => (HOUSING_TYPE_HE[key] ? L(HOUSING_TYPE_HE, key) : (FACILITY_KIND_HE[key] ? L(FACILITY_KIND_HE, key) : tr('אחר', 'Other')));
+      useEffect(() => {
+        if (facilityId) setOtherOn(false);
+        else if (freeName) setOtherOn(true);
+      }, [facilityId, freeName]);
+      useEffect(() => {
+        if (!open) return undefined;
+        const onDoc = (e) => {
+          if (rootRef.current && !rootRef.current.contains(e.target)) {
+            setOpen(false);
+            setQuery('');
+          }
+        };
+        document.addEventListener('mousedown', onDoc);
+        return () => document.removeEventListener('mousedown', onDoc);
+      }, [open]);
+      useEffect(() => { setActive(0); }, [query]);
+      useEffect(() => {
+        if (!open) return;
+        const el = optionRefs.current[safeActive];
+        if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+      }, [open, safeActive, query]);
+      const chooseFacility = (f) => {
+        setOtherOn(false);
+        setQuery('');
+        setOpen(false);
+        onChange({ facilityId: f.id, freeName: '', picked: f });
+      };
+      const chooseOther = () => {
+        setOtherOn(true);
+        setQuery('');
+        setOpen(false);
+        onChange({ facilityId: '', freeName: freeName || '', picked: null });
+      };
+      const onKeyDown = (e) => {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (!open) { setOpen(true); setQuery(''); return; }
+          setActive((i) => Math.min(count - 1, (i >= count ? 0 : i) + 1));
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (!open) return;
+          setActive((i) => Math.max(0, (i >= count ? 0 : i) - 1));
+        } else if (e.key === 'Enter' && open) {
+          e.preventDefault();
+          if (safeActive === otherIndex) chooseOther();
+          else if (options[safeActive]) chooseFacility(options[safeActive]);
+        } else if (e.key === 'Escape' && open) {
+          e.preventDefault();
+          setOpen(false);
+          setQuery('');
+        }
+      };
+      const closedLabel = picked ? facilityLabel(picked) : (other ? tr('אחר', 'Other') : '');
       return (
-        <div>
-          <Field label={tr('חיפוש ברשימה', 'Search the list')}><input value={query} onChange={(e) => setQuery(e.target.value)} /></Field>
-          <Field label={tr('מהרשימה', 'From the list')}>
-            <select value={facilityId || ''} onChange={(e) => {
-              const id = e.target.value;
-              const picked = facilities.find((f) => f.id === id) || null;
-              onChange({ facilityId: id, freeName: id ? '' : freeName, picked });
-            }}>
-              <option value="">{tr('לא ברשימה', 'Not on the list')}</option>
-              {groups.map((g) => (
-                <optgroup key={g.key || 'none'} label={HOUSING_TYPE_HE[g.key] ? L(HOUSING_TYPE_HE, g.key) : (FACILITY_KIND_HE[g.key] ? L(FACILITY_KIND_HE, g.key) : tr('אחר', 'Other'))}>
-                  {g.items.map((f) => <option key={f.id} value={f.id}>{facilityLabel(f)}</option>)}
-                </optgroup>
-              ))}
-            </select>
+        <div className="place-field" ref={rootRef}>
+          <Field label={tr('מקום', 'Place')}>
+            <div className="place-combo">
+              <input
+                role="combobox"
+                aria-expanded={open}
+                aria-controls={listId}
+                aria-autocomplete="list"
+                aria-activedescendant={open ? `${listId}-opt-${safeActive}` : undefined}
+                aria-label={tr('מקום', 'Place')}
+                autoComplete="off"
+                placeholder={tr('חיפוש', 'Search')}
+                value={open ? query : closedLabel}
+                onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
+                onMouseDown={() => { if (!open) { setOpen(true); setQuery(''); } }}
+                onFocus={() => { setOpen(true); setQuery(''); }}
+                onKeyDown={onKeyDown}
+              />
+              {open && (
+                <div className="place-list" id={listId} role="listbox" aria-label={tr('מקום', 'Place')}>
+                  {rows.map((g) => (
+                    <div key={g.key || 'none'}>
+                      <div className="place-group">{groupName(g.key)}</div>
+                      {g.items.map(({ facility, index }) => (
+                        <button
+                          type="button"
+                          key={facility.id}
+                          id={`${listId}-opt-${index}`}
+                          role="option"
+                          ref={(el) => { optionRefs.current[index] = el; }}
+                          className={'place-opt' + (safeActive === index ? ' is-on' : '')}
+                          aria-selected={facility.id === facilityId}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onMouseEnter={() => setActive(index)}
+                          onClick={() => chooseFacility(facility)}
+                        >{facilityLabel(facility)}</button>
+                      ))}
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    id={`${listId}-opt-${otherIndex}`}
+                    role="option"
+                    ref={(el) => { optionRefs.current[otherIndex] = el; }}
+                    className={'place-opt other' + (safeActive === otherIndex ? ' is-on' : '')}
+                    aria-selected={other}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onMouseEnter={() => setActive(otherIndex)}
+                    onClick={chooseOther}
+                  >{tr('אחר', 'Other')}</button>
+                </div>
+              )}
+            </div>
           </Field>
-          {!facilityId && (
-            <Field label={tr('שם שאינו ברשימה', 'Name not on the list')}>
-              <input value={freeName || ''} onChange={(e) => onChange({ facilityId: '', freeName: e.target.value, picked: null })} />
+          {other && (
+            <Field label={tr('פרטים', 'Details')}>
+              <input className="place-details" value={freeName || ''} onChange={(e) => onChange({ facilityId: '', freeName: e.target.value, picked: null })} />
               <p className="tiny">{tr('השם נשלח כדי שנוכל להוסיף אותו לרשימה.', 'The name is sent so it can be added to the list.')}</p>
             </Field>
           )}
@@ -2411,7 +2563,7 @@ ${body}
           <div className="card">
             <h2>{hospital ? tr('אשפוז, אשפוז יום או חלופת אשפוז', 'Hospital stay, day hospital, or alternative') : tr('דיור', 'Housing')}</h2>
             {!open ? <button className="btn" type="button" onClick={() => { setForm(empty); setOpen(true); }}>{tr('הוספה', 'Add')}</button> : (
-              <form onSubmit={async (e) => {
+              <form className={hospital ? undefined : 'stay-form'} onSubmit={async (e) => {
                 e.preventDefault();
                 const payload = {
                   ...form,
@@ -2438,11 +2590,15 @@ ${body}
                     )}
                   </div>
                 ) : (
-                  <Field label={tr('סוג', 'Type')}>
-                    <select value={form.housingType} onChange={(e) => setForm({ ...form, housingType: e.target.value })}>
-                      {optPairs(HOUSING_TYPE_HE).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-                    </select>
-                  </Field>
+                  <div className="stay-row">
+                    <Field label={tr('סוג', 'Type')}>
+                      <select className="fit" value={form.housingType} onChange={(e) => setForm({ ...form, housingType: e.target.value })}>
+                        {optPairs(HOUSING_TYPE_HE).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+                      </select>
+                    </Field>
+                    <Field label={tr('מתאריך', 'From')}><input type="date" required value={form.startedOn} onChange={(e) => setForm({ ...form, startedOn: e.target.value })} /></Field>
+                    <Field label={tr('עד תאריך (ריק אם נמשך)', 'To (empty if current)')}><input type="date" value={form.endedOn} onChange={(e) => setForm({ ...form, endedOn: e.target.value })} /></Field>
+                  </div>
                 )}
                 <PlaceField
                   facilities={list}
@@ -2459,10 +2615,12 @@ ${body}
                     setForm(next);
                   }}
                 />
-                <div className="form-grid two">
-                  <Field label={tr('מתאריך', 'From')}><input type="date" required value={form.startedOn} onChange={(e) => setForm({ ...form, startedOn: e.target.value })} /></Field>
-                  <Field label={tr('עד תאריך (ריק אם נמשך)', 'To (empty if current)')}><input type="date" value={form.endedOn} onChange={(e) => setForm({ ...form, endedOn: e.target.value })} /></Field>
-                </div>
+                {hospital && (
+                  <div className="form-grid two">
+                    <Field label={tr('מתאריך', 'From')}><input type="date" required value={form.startedOn} onChange={(e) => setForm({ ...form, startedOn: e.target.value })} /></Field>
+                    <Field label={tr('עד תאריך (ריק אם נמשך)', 'To (empty if current)')}><input type="date" value={form.endedOn} onChange={(e) => setForm({ ...form, endedOn: e.target.value })} /></Field>
+                  </div>
+                )}
                 {(contacts || []).length > 0 && (
                   <Field label={tr('אנשי קשר', 'Contacts')}>
                     <div className="checks">
@@ -2472,7 +2630,7 @@ ${body}
                     </div>
                   </Field>
                 )}
-                <Field label={tr('הערות', 'Notes')}><textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
+                <Field label={tr('הערות', 'Notes')}><textarea className={hospital ? undefined : 'short'} rows={hospital ? undefined : 2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
                 <div className="row">
                   <button className="btn" disabled={busy} type="submit">{tr('שמירה', 'Save')}</button>
                   <button className="btn secondary" type="button" onClick={() => setOpen(false)}>{tr('ביטול', 'Cancel')}</button>
