@@ -6,6 +6,7 @@ import {
   ALTERNATIVE_TYPES,
   BASKET_SERVICE_STATUSES,
   BASKET_SERVICE_TYPES,
+  CLAIM_KINDS,
   canAddToSection,
   canMutateRow,
   canReadSection,
@@ -211,7 +212,7 @@ function mapDoc(row: Record<string, unknown>, jwtUserId: string, isOwner: boolea
 
 async function docsByParent(
   client: Client,
-  column: 'hospitalization_id' | 'housing_stay_id' | 'disability_id' | 'basket_id',
+  column: 'hospitalization_id' | 'housing_stay_id' | 'disability_id' | 'basket_id' | 'claim_id',
   ids: string[],
   jwtUserId: string,
   isOwner: boolean
@@ -697,6 +698,104 @@ async function listBaskets(client: Client, fileId: string, jwtUserId: string, is
   }));
 }
 
+const MIGRATED_RIGHTS = [
+  'disability_mental',
+  'disability_general',
+  'work_incapacity',
+  'rehab_basket',
+  'special_services',
+  'hostile_actions',
+];
+
+function mapClaim(row: Record<string, unknown>, jwtUserId: string, isOwner: boolean, documents: DocRow[]) {
+  return {
+    ...rowMine(row, jwtUserId, isOwner),
+    kind: row.kind,
+    status: row.status,
+    figure: row.figure || '',
+    delivery: row.delivery || '',
+    temporary: Boolean(row.temporary),
+    decisionOn: isoDate(row.decision_on),
+    validUntil: isoDate(row.valid_until),
+    notes: row.notes || '',
+    documents,
+  };
+}
+
+async function listBenefitClaims(client: Client, fileId: string, jwtUserId: string, isOwner: boolean) {
+  const { rows } = await client.query(
+    `SELECT id::text, kind, status, figure, delivery, temporary, decision_on, valid_until, notes,
+            created_by_user_id::text, created_at, updated_at
+       FROM care_benefit_claims WHERE file_id = $1 ORDER BY created_at DESC`,
+    [fileId]
+  );
+  const ids = rows.map((r) => String(r.id));
+  const documents = await docsByParent(client, 'claim_id', ids, jwtUserId, isOwner);
+  return rows.map((r) => mapClaim(r, jwtUserId, isOwner, documents.get(String(r.id)) || []));
+}
+
+export async function handleBenefitClaims(req: VercelRequest, res: VercelResponse, client: Client, jwtUser: JwtUser) {
+  const body = req.method === 'GET' ? {} : parseJsonBody(req);
+  if (req.method !== 'GET' && !body) return jsonError(res, 400, 'Invalid JSON');
+  const actor = await actorFor(req, res, client, jwtUser, body, 'rights', req.method === 'POST');
+  if (!actor) return null;
+  if (req.method === 'GET') {
+    return res.status(200).json({
+      items: await listBenefitClaims(client, actor.fileId, jwtUser.id, actor.actorKind === 'owner'),
+    });
+  }
+  const id = itemIdFrom(req, body);
+  if (req.method === 'DELETE') {
+    if (!id) return jsonError(res, 400, 'id is required');
+    const existing = await client.query(
+      `SELECT created_by_user_id::text FROM care_benefit_claims WHERE id = $1 AND file_id = $2`,
+      [id, actor.fileId]
+    );
+    if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
+    if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+    await client.query(`DELETE FROM care_benefit_claims WHERE id = $1`, [id]);
+    await writeAudit(client, actor, 'delete', 'rights', id);
+    return res.status(200).json({ ok: true });
+  }
+  if (req.method !== 'POST' && req.method !== 'PATCH') return jsonError(res, 405, 'Method not allowed');
+  const kind = isOneOf(body!.kind, CLAIM_KINDS) ? body!.kind : null;
+  const status = isOneOf(body!.status, RIGHTS_STATUSES) ? body!.status : null;
+  if (!kind || !status) return jsonError(res, 400, 'Invalid item');
+  const figure = text(body!, 'figure', 20) || '';
+  const temporary = typeof body!.temporary === 'boolean' ? body!.temporary : false;
+  const decisionOn = dateField(body!, 'decisionOn');
+  const validUntil = dateField(body!, 'validUntil');
+  const notes = text(body!, 'notes', 2000) || '';
+  if (req.method === 'POST') {
+    const { rows } = await client.query(
+      `INSERT INTO care_benefit_claims
+         (file_id, created_by_user_id, kind, status, figure, delivery, temporary, decision_on, valid_until, notes)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id::text`,
+      [actor.fileId, jwtUser.id, kind, status, figure, '', temporary, decisionOn ?? null, validUntil ?? null, notes]
+    );
+    await writeAudit(client, actor, 'create', 'rights', String(rows[0].id));
+    const items = await listBenefitClaims(client, actor.fileId, jwtUser.id, true);
+    return res.status(201).json({ item: items.find((it) => it.id === String(rows[0].id)) });
+  }
+  if (!id) return jsonError(res, 400, 'id is required');
+  const existing = await client.query(
+    `SELECT created_by_user_id::text, kind FROM care_benefit_claims WHERE id = $1 AND file_id = $2`,
+    [id, actor.fileId]
+  );
+  if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
+  if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+  if (existing.rows[0].kind !== kind) return jsonError(res, 400, 'Invalid item');
+  await client.query(
+    `UPDATE care_benefit_claims SET
+       status = $3, figure = $4, delivery = $5, temporary = $6, decision_on = $7, valid_until = $8, notes = $9, updated_at = now()
+     WHERE id = $1 AND file_id = $2`,
+    [id, actor.fileId, status, figure, '', temporary, decisionOn ?? null, validUntil ?? null, notes]
+  );
+  await writeAudit(client, actor, 'update', 'rights', id);
+  const items = await listBenefitClaims(client, actor.fileId, jwtUser.id, true);
+  return res.status(200).json({ item: items.find((it) => it.id === id) });
+}
+
 export async function handleBaskets(req: VercelRequest, res: VercelResponse, client: Client, jwtUser: JwtUser) {
   const body = req.method === 'GET' ? {} : parseJsonBody(req);
   if (req.method !== 'GET' && !body) return jsonError(res, 400, 'Invalid JSON');
@@ -708,13 +807,14 @@ export async function handleBaskets(req: VercelRequest, res: VercelResponse, cli
       `SELECT id::text, kind, status, percent_a, percent_b, valid_until, summary, notes, created_by_user_id::text, created_at
          FROM care_rights
         WHERE file_id = $1
-          AND kind NOT IN ('disability_mental', 'disability_general', 'work_incapacity', 'rehab_basket')
+          AND NOT (kind = ANY($2::text[]))
         ORDER BY created_at DESC`,
-      [actor.fileId]
+      [actor.fileId, MIGRATED_RIGHTS]
     );
     return res.status(200).json({
       disabilities: await listDisabilities(client, actor.fileId, jwtUser.id, actor.actorKind === 'owner'),
       baskets: await listBaskets(client, actor.fileId, jwtUser.id, actor.actorKind === 'owner'),
+      claims: await listBenefitClaims(client, actor.fileId, jwtUser.id, actor.actorKind === 'owner'),
       legacy: legacy.rows.map((r) => ({
         id: String(r.id),
         kind: r.kind,
@@ -966,5 +1066,6 @@ export async function fillStayShare(client: Client, actor: CareActor, out: Recor
   if (canReadSection(actor, 'rights')) {
     out.disabilities = await listDisabilities(client, actor.fileId, '', false);
     out.baskets = await listBaskets(client, actor.fileId, '', false);
+    out.claims = await listBenefitClaims(client, actor.fileId, '', false);
   }
 }

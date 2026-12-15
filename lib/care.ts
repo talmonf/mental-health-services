@@ -149,8 +149,10 @@ export const COMMITTEE_BODIES = [
   'hostile_actions',
   'rehab',
   'special_services',
+  'nursing',
   'other',
 ] as const;
+export const CLAIM_KINDS = ['disability', 'special_services', 'basket', 'hostility', 'nursing'] as const;
 export const COMMITTEE_STATUSES = ['upcoming', 'held', 'cancelled'] as const;
 export const FACILITY_KINDS = ['hospital', 'day_hospital', 'alternative', 'housing'] as const;
 export const HOUSING_TYPES = ['hostel', 'protected', 'supportive_community', 'independent'] as const;

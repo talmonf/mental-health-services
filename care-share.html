@@ -59,7 +59,7 @@
       committee_held: 'היתה ועדה', approved: 'אושר', rejected: 'נדחה',
       appeal_planned: 'מתכוונים להגיש ערעור', appeal_filed: 'הוגש ערעור', temporary: 'זמני', closed: 'סגור'
     };
-    const COMMITTEE_BODY = { btl: 'ביטוח לאומי', disability_general: 'ועדת נכות כללית', hostile_actions: 'פעולות איבה', rehab: 'סל שיקום', special_services: 'שירותים מיוחדים', other: 'אחר' };
+    const COMMITTEE_BODY = { btl: 'ביטוח לאומי', disability_general: 'ועדת נכות כללית', hostile_actions: 'פעולות איבה', rehab: 'סל שיקום', special_services: 'שירותים מיוחדים', nursing: 'סיעוד', other: 'אחר' };
     const ORG_TYPE = {
       rehab_provider: 'ספק סל שיקום', hospital: 'בית חולים', clinic: 'מרפאה', hmo: 'קופת חולים',
       btl: 'ביטוח לאומי', municipality: 'רשות מקומית', ngo: 'עמותה', housing: 'דיור',
@@ -147,27 +147,54 @@
           return '<div class="item"><strong>' + esc(medLine(it)) + '</strong>' + (it.notes ? '<p class="muted">' + esc(it.notes) + '</p>' : '') + '</div>';
         }).join('') || '<p class="muted">אין תרופות.</p>');
       }
-      if (data.disabilities || data.baskets) {
+      var claimTitle = [
+        ['disability', 'נכות'],
+        ['special_services', 'שירותים מיוחדים (שר״מ)'],
+        ['basket', 'סל שיקום'],
+        ['hostility', 'איבה'],
+        ['nursing', 'סיעוד']
+      ];
+      var claimSeen = {};
+      claimTitle.forEach(function (pair) {
+        var kind = pair[0];
+        var rows = (data.claims || []).filter(function (it) { return it.kind === kind; });
+        if (!rows.length) return;
+        claimSeen[kind] = 1;
+        var inner = rows.map(function (it) {
+          var bits = [RIGHTS_STATUS[it.status] || it.status];
+          if (it.figure) bits.push(it.figure + '%');
+          if (it.temporary) bits.push('זמני');
+          if (it.validUntil) bits.push('עד ' + fmt(it.validUntil));
+          return '<div class="item"><strong>' + esc(bits.filter(Boolean).join(' · ')) + '</strong>' + (it.notes ? '<p class="muted">' + esc(it.notes) + '</p>' : '') + '</div>';
+        }).join('');
+        html += section(pair[1], inner);
+      });
+      if ((data.disabilities || []).length && !claimSeen.disability || (data.baskets || []).length && !claimSeen.basket) {
         var bodyName = { btl: 'ביטוח לאומי', personal_track: 'מסלול אישי', mod: 'משרד הביטחון', other: 'אחר' };
         var serviceName = { housing: 'דיור', employment: 'תעסוקה', education: 'השכלה', leisure: 'פנאי וחברה', mentoring: 'חונכות', support: 'סומכות', coordination: 'תיאום טיפול', other: 'אחר' };
         var serviceStatus = { past: 'עבר', current: 'נוכחי', waiting: 'רשימת המתנה' };
-        var disHtml = (data.disabilities || []).map(function (it) {
-          var bits = [bodyName[it.body] || it.body];
-          if (it.mentalPercent) bits.push('נפשית ' + it.mentalPercent + '%');
-          if (it.generalPercent) bits.push('כללית ' + it.generalPercent + '%');
-          if (it.incapacityPercent) bits.push('אי־כושר ' + it.incapacityPercent + '%');
-          return '<div class="item"><strong>' + esc(bits.join(' · ')) + '</strong></div>';
-        }).join('');
-        var basketHtml = (data.baskets || []).map(function (it) {
-          var services = (it.services || []).map(function (s) {
-            return esc((serviceName[s.serviceType] || s.serviceType) + ' · ' + (serviceStatus[s.status] || s.status) + (s.placeName ? ' · ' + s.placeName : ''));
-          }).join('<br>');
-          return '<div class="item"><strong>' + esc(RIGHTS_STATUS[it.status] || it.status) + '</strong>' + (services ? '<div class="muted">' + services + '</div>' : '') + '</div>';
-        }).join('');
-        html += section('נכות וסל שיקום', (disHtml + basketHtml) || '<p class="muted">אין רשומות.</p>');
+        if (!claimSeen.disability) {
+          var disHtml = (data.disabilities || []).map(function (it) {
+            var bits = [bodyName[it.body] || it.body];
+            if (it.mentalPercent) bits.push('נפשית ' + it.mentalPercent + '%');
+            if (it.generalPercent) bits.push('כללית ' + it.generalPercent + '%');
+            if (it.incapacityPercent) bits.push('אי־כושר ' + it.incapacityPercent + '%');
+            return '<div class="item"><strong>' + esc(bits.join(' · ')) + '</strong></div>';
+          }).join('');
+          if (disHtml) html += section('נכות', disHtml);
+        }
+        if (!claimSeen.basket) {
+          var basketHtml = (data.baskets || []).map(function (it) {
+            var services = (it.services || []).map(function (s) {
+              return esc((serviceName[s.serviceType] || s.serviceType) + ' · ' + (serviceStatus[s.status] || s.status) + (s.placeName ? ' · ' + s.placeName : ''));
+            }).join('<br>');
+            return '<div class="item"><strong>' + esc(RIGHTS_STATUS[it.status] || it.status) + '</strong>' + (services ? '<div class="muted">' + services + '</div>' : '') + '</div>';
+          }).join('');
+          if (basketHtml) html += section('סל שיקום', basketHtml);
+        }
       }
       if (data.rights || data.committees) {
-        var kept = { disability_mental: 1, disability_general: 1, work_incapacity: 1, rehab_basket: 1 };
+        var kept = { disability_mental: 1, disability_general: 1, work_incapacity: 1, rehab_basket: 1, special_services: 1, hostile_actions: 1 };
         var rightsHtml = (data.rights || []).filter(function (it) { return !kept[it.kind]; }).map(function (it) {
           return '<div class="item"><strong>' + esc(rightsLine(it)) + '</strong>' + (it.notes ? '<p class="muted">' + esc(it.notes) + '</p>' : '') + '</div>';
         }).join('');
@@ -241,9 +268,9 @@
         }).join('') || '<p class="muted">אין אנשי קשר.</p>');
       }
       if (data.notes) {
-        html += section('פתקים', data.notes.map(function (it) {
+        html += section('מחברת', data.notes.map(function (it) {
           return '<div class="item"><p style="white-space:pre-wrap">' + esc(it.body) + '</p></div>';
-        }).join('') || '<p class="muted">אין פתקים.</p>');
+        }).join('') || '<p class="muted">אין רשומות.</p>');
       }
       html += '</div>';
       root.innerHTML = html;

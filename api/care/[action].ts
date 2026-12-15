@@ -79,6 +79,7 @@ import {
   fillStayShare,
   handleBasketServices,
   handleBaskets,
+  handleBenefitClaims,
   handleDisabilities,
   handleFacilities,
   handleHospitalizations,
@@ -411,6 +412,7 @@ function mapDocument(row: Record<string, unknown>, jwtUserId: string, isOwner: b
     housingStayId: row.housing_stay_id ? String(row.housing_stay_id) : null,
     disabilityId: row.disability_id ? String(row.disability_id) : null,
     basketId: row.basket_id ? String(row.basket_id) : null,
+    claimId: row.claim_id ? String(row.claim_id) : null,
     docRole: typeof row.doc_role === 'string' ? row.doc_role : '',
     placeLabel: typeof row.place_label === 'string' ? row.place_label : '',
     kind: row.kind === 'lab' ? 'lab' : 'other',
@@ -423,7 +425,7 @@ function mapDocument(row: Record<string, unknown>, jwtUserId: string, isOwner: b
 function linkedDocSection(row: Record<string, unknown>): CareSection | null {
   if (row.hospitalization_id) return 'hospitalizations';
   if (row.housing_stay_id) return 'housing';
-  if (row.disability_id || row.basket_id) return 'rights';
+  if (row.disability_id || row.basket_id || row.claim_id) return 'rights';
   return null;
 }
 
@@ -466,7 +468,7 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
     const fileId = fileIdFrom(req, body);
     if (!id || !fileId) return jsonError(res, 400, 'id is required');
     const existing = await client.query(
-      `SELECT created_by_user_id::text, kind, storage_key, hospitalization_id, housing_stay_id, disability_id, basket_id
+      `SELECT created_by_user_id::text, kind, storage_key, hospitalization_id, housing_stay_id, disability_id, basket_id, claim_id
          FROM care_documents WHERE id = $1 AND file_id = $2`,
       [id, fileId]
     );
@@ -489,7 +491,8 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
   const housingStayId = body && isUuid(body.housingStayId) ? body.housingStayId : null;
   const disabilityId = body && isUuid(body.disabilityId) ? body.disabilityId : null;
   const basketId = body && isUuid(body.basketId) ? body.basketId : null;
-  const parentCount = [hospitalizationId, housingStayId, disabilityId, basketId].filter(Boolean).length;
+  const claimId = body && isUuid(body.claimId) ? body.claimId : null;
+  const parentCount = [hospitalizationId, housingStayId, disabilityId, basketId, claimId].filter(Boolean).length;
   if (parentCount > 1) return jsonError(res, 400, 'Invalid document');
   const docRole =
     body && (body.docRole === '' || body.docRole == null)
@@ -506,7 +509,7 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
       ? 'hospitalizations'
       : housingStayId
         ? 'housing'
-        : disabilityId || basketId
+        : disabilityId || basketId || claimId
           ? 'rights'
           : 'documents';
   const write = req.method === 'POST';
@@ -516,7 +519,7 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
   if (req.method === 'GET') {
     const { rows } = await client.query(
       `SELECT d.id::text, d.original_filename, d.content_type, d.byte_size, d.encounter_id::text, d.lab_panel_id::text,
-              d.hospitalization_id::text, d.housing_stay_id::text, d.disability_id::text, d.basket_id::text, d.doc_role,
+              d.hospitalization_id::text, d.housing_stay_id::text, d.disability_id::text, d.basket_id::text, d.claim_id::text, d.doc_role,
               d.kind, d.created_by_user_id::text, d.created_at,
               COALESCE(hf.name_he, h.free_name, sf.name_he, hs.free_name, '') AS place_label
          FROM care_documents d
@@ -577,10 +580,10 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
       ({ rows } = await client.query(
         `INSERT INTO care_documents
            (id, file_id, created_by_user_id, encounter_id, lab_panel_id, hospitalization_id, housing_stay_id,
-            disability_id, basket_id, doc_role, kind, original_filename, content_type, byte_size, ciphertext, nonce, storage_key)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,NULL,$15,$16)
+            disability_id, basket_id, claim_id, doc_role, kind, original_filename, content_type, byte_size, ciphertext, nonce, storage_key)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NULL,$16,$17)
          RETURNING id::text, original_filename, content_type, byte_size, encounter_id::text, lab_panel_id::text,
-                   hospitalization_id::text, housing_stay_id::text, disability_id::text, basket_id::text, doc_role,
+                   hospitalization_id::text, housing_stay_id::text, disability_id::text, basket_id::text, claim_id::text, doc_role,
                    kind, created_by_user_id::text, created_at`,
         [
           id,
@@ -592,6 +595,7 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
           housingStayId,
           disabilityId,
           basketId,
+          claimId,
           docRole,
           kind,
           filename,
@@ -626,7 +630,7 @@ async function handleDocumentDownload(req: VercelRequest, res: VercelResponse, c
   if (!fileId) return jsonError(res, 400, 'fileId is required');
   if (!fileEncryptionConfigured()) return jsonError(res, 500, 'Server misconfiguration');
   const meta = await client.query(
-    `SELECT kind, hospitalization_id, housing_stay_id, disability_id, basket_id
+    `SELECT kind, hospitalization_id, housing_stay_id, disability_id, basket_id, claim_id
        FROM care_documents WHERE id = $1 AND file_id = $2`,
     [id, fileId]
   );
@@ -1240,13 +1244,14 @@ async function handleCommittees(req: VercelRequest, res: VercelResponse, client:
     section: 'rights',
     table: 'care_committees',
     select:
-      'id::text, rights_id::text, disability_id::text, basket_id::text, body, title, scheduled_on, scheduled_time, place, status, remind, last_reminded_on, notes, created_by_user_id::text, created_at, updated_at',
+      'id::text, rights_id::text, disability_id::text, basket_id::text, claim_id::text, body, title, scheduled_on, scheduled_time, place, status, remind, last_reminded_on, notes, created_by_user_id::text, created_at, updated_at',
     order: 'scheduled_on ASC',
     map: (row, jwtId, owner) => ({
       ...rowMeta(row, jwtId, owner),
       rightsId: row.rights_id ? String(row.rights_id) : null,
       disabilityId: row.disability_id ? String(row.disability_id) : null,
       basketId: row.basket_id ? String(row.basket_id) : null,
+      claimId: row.claim_id ? String(row.claim_id) : null,
       body: row.body,
       title: row.title,
       scheduledOn: isoDate(row.scheduled_on),
@@ -1268,6 +1273,7 @@ async function handleCommittees(req: VercelRequest, res: VercelResponse, client:
         rights_id: isUuid(body.rightsId) ? body.rightsId : body.rightsId === null ? null : undefined,
         disability_id: isUuid(body.disabilityId) ? body.disabilityId : body.disabilityId === null || body.disabilityId === '' ? null : undefined,
         basket_id: isUuid(body.basketId) ? body.basketId : body.basketId === null || body.basketId === '' ? null : undefined,
+        claim_id: isUuid(body.claimId) ? body.claimId : body.claimId === null || body.claimId === '' ? null : undefined,
         body: committeeBody,
         title,
         scheduled_on: scheduledOn,
@@ -2001,7 +2007,7 @@ async function loadSharePayload(client: Client, actor: CareActor) {
   if (canReadSection(actor, 'documents')) {
     const { rows } = await client.query(
       `SELECT d.id::text, d.original_filename, d.content_type, d.byte_size, d.encounter_id::text, d.lab_panel_id::text,
-              d.hospitalization_id::text, d.housing_stay_id::text, d.disability_id::text, d.basket_id::text, d.doc_role,
+              d.hospitalization_id::text, d.housing_stay_id::text, d.disability_id::text, d.basket_id::text, d.claim_id::text, d.doc_role,
               d.kind, d.created_at,
               COALESCE(hf.name_he, h.free_name, sf.name_he, hs.free_name, '') AS place_label
          FROM care_documents d
@@ -2279,7 +2285,7 @@ async function handleShareDocument(req: VercelRequest, res: VercelResponse, clie
   if (!(await shareCookieMatches(req, actor.linkId))) return jsonError(res, 403, 'Forbidden');
   const { rows } = await client.query(
     `SELECT original_filename, content_type, ciphertext, nonce, storage_key, kind,
-            hospitalization_id, housing_stay_id, disability_id, basket_id
+            hospitalization_id, housing_stay_id, disability_id, basket_id, claim_id
        FROM care_documents WHERE id = $1 AND file_id = $2`,
     [id, actor.fileId]
   );
@@ -2398,7 +2404,7 @@ async function handleCounts(req: VercelRequest, res: VercelResponse, client: Cli
   const actor = await requireActor(req, res, client, jwtUser, {}, null, false);
   if (!actor) return null;
   // One row per saved item the section lists. A filled details or intake sheet counts as one.
-  // Blood tests add measurements, test sets, and uploaded files. Rights add claims and committees.
+  // Blood tests add measurements, test sets, and uploaded files. Rights add decisions, claims, and committees.
   // Current lab values are the latest measurement per marker, so they are not counted again.
   // This read is not written to the access log.
   const { rows } = await client.query(
@@ -2412,14 +2418,34 @@ async function handleCounts(req: VercelRequest, res: VercelResponse, client: Cli
          + (SELECT count(*)::int FROM care_documents WHERE file_id = $1 AND kind = 'lab')
        ) AS labs,
        (
-         (SELECT count(*)::int FROM care_disabilities WHERE file_id = $1)
-         + (SELECT count(*)::int FROM care_baskets WHERE file_id = $1)
-         + (SELECT count(*)::int FROM care_basket_services WHERE file_id = $1)
+         (SELECT count(*)::int FROM care_benefit_claims WHERE file_id = $1)
          + (SELECT count(*)::int FROM care_committees WHERE file_id = $1)
          + (SELECT count(*)::int FROM care_rights WHERE file_id = $1 AND kind NOT IN (
-              'disability_mental', 'disability_general', 'work_incapacity', 'rehab_basket'
+              'disability_mental', 'disability_general', 'work_incapacity', 'rehab_basket',
+              'special_services', 'hostile_actions'
             ))
        ) AS rights,
+       (
+         (SELECT count(*)::int FROM care_benefit_claims WHERE file_id = $1 AND kind = 'disability')
+         + (SELECT count(*)::int FROM care_committees WHERE file_id = $1 AND body IN ('btl', 'disability_general', 'other'))
+         + (SELECT count(*)::int FROM care_rights WHERE file_id = $1 AND kind IN ('income_support', 'housing', 'other'))
+       ) AS disability,
+       (
+         (SELECT count(*)::int FROM care_benefit_claims WHERE file_id = $1 AND kind = 'special_services')
+         + (SELECT count(*)::int FROM care_committees WHERE file_id = $1 AND body = 'special_services')
+       ) AS special_services,
+       (
+         (SELECT count(*)::int FROM care_benefit_claims WHERE file_id = $1 AND kind = 'basket')
+         + (SELECT count(*)::int FROM care_committees WHERE file_id = $1 AND body = 'rehab')
+       ) AS basket,
+       (
+         (SELECT count(*)::int FROM care_benefit_claims WHERE file_id = $1 AND kind = 'hostility')
+         + (SELECT count(*)::int FROM care_committees WHERE file_id = $1 AND body = 'hostile_actions')
+       ) AS hostility,
+       (
+         (SELECT count(*)::int FROM care_benefit_claims WHERE file_id = $1 AND kind = 'nursing')
+         + (SELECT count(*)::int FROM care_committees WHERE file_id = $1 AND body = 'nursing')
+       ) AS nursing,
        (SELECT count(*)::int FROM care_hospitalizations WHERE file_id = $1) AS hospitalizations,
        (SELECT count(*)::int FROM care_housing_stays WHERE file_id = $1) AS housing,
        (
@@ -2473,6 +2499,13 @@ async function handleCounts(req: VercelRequest, res: VercelResponse, client: Cli
     counts.sharing = countNum(row, 'sharing');
     counts.audit = countNum(row, 'audit');
   }
+  if (canReadSection(actor, 'rights')) {
+    counts.disability = countNum(row, 'disability');
+    counts.special_services = countNum(row, 'special_services');
+    counts.basket = countNum(row, 'basket');
+    counts.hostility = countNum(row, 'hostility');
+    counts.nursing = countNum(row, 'nursing');
+  }
   return res.status(200).json({ counts });
 }
 
@@ -2501,6 +2534,7 @@ const STEPUP_ACTIONS = new Set([
   'housing',
   'disabilities',
   'baskets',
+  'benefit-claims',
   'basket-services',
   'grants',
   'grants-accept',
@@ -2596,6 +2630,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return await handleHousing(req, res, client, jwtUser);
       case 'disabilities':
         return await handleDisabilities(req, res, client, jwtUser);
+      case 'benefit-claims':
+        return await handleBenefitClaims(req, res, client, jwtUser);
       case 'baskets':
         return await handleBaskets(req, res, client, jwtUser);
       case 'basket-services':

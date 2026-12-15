@@ -183,7 +183,11 @@
       { id: 'labs', he: 'בדיקות דם', en: 'Blood tests' },
       { id: 'hospitalizations', he: 'אשפוזים', en: 'Hospitalizations' },
       { id: 'housing', he: 'דיור', en: 'Housing' },
-      { id: 'rights', he: 'נכות וסל שיקום', en: 'Disability and rehabilitation basket' },
+      { id: 'disability', he: 'נכות', en: 'Disability' },
+      { id: 'special_services', he: 'שירותים מיוחדים (שר״מ)', en: 'Special services' },
+      { id: 'basket', he: 'סל שיקום', en: 'Rehabilitation basket' },
+      { id: 'hostility', he: 'איבה', en: 'Hostilities' },
+      { id: 'nursing', he: 'סיעוד', en: 'Long-term care' },
       { id: 'profile', he: 'פרטים אישיים', en: 'Personal details' },
       { id: 'family', he: 'משפחה', en: 'Family' },
       { id: 'diagnoses', he: 'אבחנות', en: 'Diagnoses' },
@@ -191,19 +195,21 @@
       { id: 'activity', he: 'פעילות גופנית', en: 'Physical activity' },
       { id: 'intake', he: 'קבלה', en: 'Intake' },
       { id: 'contacts', he: 'אנשי קשר', en: 'Contacts' },
-      { id: 'notes', he: 'פתקים', en: 'Notes' },
+      { id: 'notes', he: 'מחברת', en: 'Notebook' },
       { id: 'sharing', he: 'שיתוף', en: 'Sharing' },
       { id: 'audit', he: 'הגדרות', en: 'Settings' }
     ];
     const NAV_GROUPS = [
+      { id: 'personal', he: 'אישי', en: 'Personal', ids: ['profile', 'family', 'contacts', 'notes', 'activity'] },
       { id: 'clinical', he: 'רפואי', en: 'Clinical', ids: ['timeline', 'diagnoses', 'therapy', 'medications', 'labs', 'hospitalizations', 'documents', 'intake'] },
       { id: 'living', he: 'מגורים', en: 'Living', ids: ['housing'] },
-      { id: 'personal', he: 'אישי', en: 'Personal', ids: ['profile', 'family', 'contacts', 'notes', 'activity'] },
-      { id: 'rights', he: 'זכויות', en: 'Benefits', ids: ['rights'] },
+      { id: 'rights', he: 'זכויות', en: 'Benefits', ids: ['disability', 'special_services', 'basket', 'hostility', 'nursing'] },
       { id: 'access', he: 'גישה', en: 'Access', ids: ['sharing', 'audit'] }
     ];
+    const BENEFIT_NAV = ['disability', 'special_services', 'basket', 'hostility', 'nursing'];
+    const EXTRA_LABELS = { rights: { he: 'זכויות', en: 'Benefits' } };
     const sectionLabel = (id) => {
-      const s = SECTIONS.find((x) => x.id === id);
+      const s = SECTIONS.find((x) => x.id === id) || EXTRA_LABELS[id];
       return s ? (LANG === 'en' ? s.en : s.he) : (id || '');
     };
     const SHARE_SECTIONS = ['timeline','documents','medications','contacts','notes','rights','profile','family','diagnoses','therapy','activity','intake','labs','hospitalizations','housing'];
@@ -260,7 +266,15 @@
       hostile_actions: bi('פעולות איבה', 'Hostile actions'),
       rehab: bi('סל שיקום', 'Rehabilitation basket'),
       special_services: bi('שירותים מיוחדים', 'Special services'),
+      nursing: bi('סיעוד', 'Long-term care'),
       other: bi('אחר', 'Other')
+    };
+    const BENEFIT_COMMITTEES = {
+      disability: ['btl', 'disability_general', 'other'],
+      special_services: ['special_services'],
+      basket: ['rehab'],
+      hostility: ['hostile_actions'],
+      nursing: ['nursing']
     };
     const COMMITTEE_STATUS_HE = {
       upcoming: bi('קרובה', 'Upcoming'), held: bi('התקיימה', 'Held'), cancelled: bi('בוטלה', 'Cancelled')
@@ -486,12 +500,15 @@
         htmlSection(tr('מסמכי בדיקות', 'Test documents'), htmlItems(data.labFiles, (it) => escHtml(it.originalFilename) + ' · ' + escHtml(fmtDate(it.createdAt)))),
         htmlSection(tr('אשפוזים', 'Hospitalizations'), htmlItems(data.hospitalizations, (it) => `${escHtml(it.placeName)} · ${escHtml(L(STAY_KIND_HE, it.stayKind) || '')} · ${escHtml(fmtDate(it.startedOn))}${it.endedOn ? '–' + escHtml(fmtDate(it.endedOn)) : ''}`)),
         htmlSection(tr('דיור', 'Housing'), htmlItems(data.housingStays, (it) => `${escHtml(it.placeName)} · ${escHtml(L(HOUSING_TYPE_HE, it.housingType) || '')} · ${escHtml(fmtDate(it.startedOn))}${it.endedOn ? '–' + escHtml(fmtDate(it.endedOn)) : ''}`)),
-        htmlSection(tr('נכות', 'Disability'), htmlItems(data.disabilities, (it) => escHtml([L(DISABILITY_BODY_HE, it.body), it.mentalPercent && (tr('נפשית ', 'mental ') + it.mentalPercent + '%'), it.generalPercent && (tr('כללית ', 'general ') + it.generalPercent + '%'), it.incapacityPercent && (tr('אי־כושר ', 'incapacity ') + it.incapacityPercent + '%'), it.validUntil && fmtDate(it.validUntil)].filter(Boolean).join(' · ')))),
-        htmlSection(tr('סל שיקום', 'Rehabilitation basket'), htmlItems(data.baskets, (it) => {
+        htmlSection(tr('נכות', 'Disability'), htmlItems((data.claims || []).filter((it) => it.kind === 'disability'), claimExportLine) || htmlItems(data.disabilities, (it) => escHtml([L(DISABILITY_BODY_HE, it.body), it.mentalPercent && (tr('נפשית ', 'mental ') + it.mentalPercent + '%'), it.generalPercent && (tr('כללית ', 'general ') + it.generalPercent + '%'), it.incapacityPercent && (tr('אי־כושר ', 'incapacity ') + it.incapacityPercent + '%'), it.validUntil && fmtDate(it.validUntil)].filter(Boolean).join(' · ')))),
+        htmlSection(tr('שירותים מיוחדים (שר״מ)', 'Special services'), htmlItems((data.claims || []).filter((it) => it.kind === 'special_services'), claimExportLine)),
+        htmlSection(tr('סל שיקום', 'Rehabilitation basket'), htmlItems((data.claims || []).filter((it) => it.kind === 'basket'), claimExportLine) || htmlItems(data.baskets, (it) => {
           const services = (it.services || []).map((s) => escHtml([L(SERVICE_TYPE_HE, s.serviceType) || s.serviceType, L(SERVICE_STATUS_HE, s.status) || s.status, s.placeName].filter(Boolean).join(' · '))).join('<br>');
           return `${escHtml(L(RIGHTS_STATUS_HE, it.status) || it.status)}${services ? '<br>' + services : ''}`;
         })),
-        htmlSection(tr('רשומות קודמות', 'Earlier records'), htmlItems((data.rights || []).filter((it) => !['disability_mental', 'disability_general', 'work_incapacity', 'rehab_basket'].includes(it.kind)), (it) => escHtml(rightsLine(it)) + (it.notes ? '<br>' + escHtml(it.notes) : ''))),
+        htmlSection(tr('איבה', 'Hostilities'), htmlItems((data.claims || []).filter((it) => it.kind === 'hostility'), claimExportLine)),
+        htmlSection(tr('סיעוד', 'Long-term care'), htmlItems((data.claims || []).filter((it) => it.kind === 'nursing'), claimExportLine)),
+        htmlSection(tr('רשומות קודמות', 'Earlier records'), htmlItems((data.rights || []).filter((it) => !['disability_mental', 'disability_general', 'work_incapacity', 'rehab_basket', 'special_services', 'hostile_actions'].includes(it.kind)), (it) => escHtml(rightsLine(it)) + (it.notes ? '<br>' + escHtml(it.notes) : ''))),
         htmlSection(tr('ועדות', 'Committees'), htmlItems(data.committees, (it) => `${escHtml(it.title)} · ${escHtml(fmtDate(it.scheduledOn))} · ${escHtml(L(COMMITTEE_BODY_HE, it.body) || it.body)}`)),
         htmlSection(tr('אבחנות', 'Diagnoses'), htmlItems(data.diagnoses, (it) => `${escHtml(it.name)}${it.code ? ' (' + escHtml(it.code) + ')' : ''} · ${escHtml(L(DX_STATUS_HE, it.status) || it.status)} ${escHtml(fmtDate(it.diagnosedOn))}`)),
         htmlSection(tr('טיפול', 'Therapy'), htmlItems(data.therapy, (it) => `${escHtml(it.therapistName)}${it.modality ? ' · ' + escHtml(it.modality) : ''} · ${escHtml(fmtDate(it.startedOn))}`)),
@@ -499,7 +516,7 @@
         htmlSection(tr('משפחה', 'Family'), htmlItems(data.family, (it) => `${escHtml(it.name)}${it.relation ? ' · ' + escHtml(it.relation) : ''} ${escHtml([it.phone, it.email].filter(Boolean).join(' · '))}`)),
         htmlSection(tr('אנשי קשר', 'Contacts'), htmlItems(data.contacts, (it) => `${escHtml(it.name)}${it.kind === 'org' ? ' · ' + escHtml(L(ORG_TYPE_HE, it.orgType) || '') : (it.role ? ' · ' + escHtml(it.role) : '')} ${escHtml([it.phone, it.email, it.website].filter(Boolean).join(' · '))}`)),
         htmlSection(tr('קבלה', 'Intake'), intakeHtml),
-        htmlSection(tr('פתקים', 'Notes'), htmlItems(data.notes, (it) => escHtml(it.body))),
+        htmlSection(tr('מחברת', 'Notebook'), htmlItems(data.notes, (it) => escHtml(it.body))),
         htmlSection(tr('מסמכים', 'Documents'), htmlItems(data.documents, (it) => escHtml(it.originalFilename) + ' · ' + escHtml(fmtDate(it.createdAt)) + (it.placeLabel ? ' · ' + escHtml(it.placeLabel) : '')))
       ].join('');
       const pageLang = LANG === 'en' ? 'en' : 'he';
@@ -531,6 +548,17 @@ ${body}
       else if (it.percentB) mid = ` — ${it.percentB}`;
       const until = it.validUntil ? tr(` עד ${fmtDate(it.validUntil)}`, ` until ${fmtDate(it.validUntil)}`) : '';
       return `${kind}${mid}, ${status}${until}`;
+    }
+
+    function claimExportLine(it) {
+      const status = L(RIGHTS_STATUS_HE, it.status) || it.status || '';
+      const bits = [
+        status,
+        it.figure && (it.figure + '%'),
+        it.temporary ? tr('זמני', 'Temporary') : '',
+        it.validUntil && (tr('עד ', 'until ') + fmtDate(it.validUntil))
+      ];
+      return escHtml(bits.filter(Boolean).join(' · ')) + (it.notes ? '<br>' + escHtml(it.notes) : '');
     }
 
     function Field({ label, children }) {
@@ -739,7 +767,7 @@ ${body}
             medications: (medications && medications.items) || [],
             hospitalizations: (hospitalizations && hospitalizations.items) || [],
             housing: (housing && housing.items) || [],
-            benefits: benefits || { disabilities: [], baskets: [] },
+            benefits: benefits || { disabilities: [], baskets: [], claims: [] },
             can
           });
           return;
@@ -761,7 +789,7 @@ ${body}
           });
           return;
         }
-        if (tab === 'rights') {
+        if (BENEFIT_NAV.includes(tab)) {
           const [r, c, facs, housing] = await Promise.all([
             api(`/api/care/baskets?fileId=${fileId}`),
             api(`/api/care/committees?fileId=${fileId}`),
@@ -772,6 +800,7 @@ ${body}
           setSheet({
             disabilities: r.data.disabilities || [],
             baskets: r.data.baskets || [],
+            claims: r.data.claims || [],
             legacy: r.data.legacy || [],
             facilities: facs.ok ? (facs.data.items || []) : [],
             housing: housing.ok ? (housing.data.items || []) : []
@@ -949,6 +978,7 @@ ${body}
       const visibleTabs = SECTIONS.filter((s) => {
         if (s.id === 'summary') return true;
         if (s.id === 'sharing' || s.id === 'audit') return role === 'owner';
+        if (BENEFIT_NAV.includes(s.id)) return role === 'owner' || allowed.includes('rights');
         return allowed.includes(s.id);
       });
 
@@ -989,7 +1019,7 @@ ${body}
       if (!user) {
         return (
           <div className="app">
-            {gateBar(tr('סיכום, אשפוזים, דיור, נכות וסל שיקום', 'Summary, stays, housing, disability, and the rehabilitation basket'))}
+            {gateBar(tr('סיכום, אשפוזים, דיור וזכויות', 'Summary, stays, housing, and benefits'))}
             <div className="gate card">
               <h2>{tr('כניסה', 'Sign in')}</h2>
               <p className="muted">{tr('התיק זמין למשתמשים רשומים בלבד.', 'The file is available to registered users.')}</p>
@@ -1105,7 +1135,7 @@ ${body}
                 <summary>{tr('מה יש בתיק ומה האפשרויות', 'What the file holds')}</summary>
                 <div className="welcome-body">
                   <h3>{tr('מה אפשר לשמור', 'What you can keep')}</h3>
-                  <p className="muted">{tr('סיכום שנפתח מיד, ציר זמן של פגישות ואירועים, מסמכים, תרופות, בדיקות דם ומדדים, אשפוזים ודיור, נכות וסל שיקום, פרטים אישיים וקופת חולים, משפחה, אבחנות, טיפול, פעילות גופנית, גיליון קבלה, אנשי קשר ופתקים.', 'A summary that opens first, a timeline of meetings and events, documents, medications, blood tests and measures, hospital stays and housing, disability and the rehabilitation basket, personal details and health fund, family, diagnoses, therapy, physical activity, an intake sheet, contacts, and notes.')}</p>
+                  <p className="muted">{tr('סיכום שנפתח מיד, ציר זמן של פגישות ואירועים, מסמכים, תרופות, בדיקות דם ומדדים, אשפוזים ודיור, נכות, שירותים מיוחדים (שר״מ), סל שיקום, איבה וסיעוד, פרטים אישיים וקופת חולים, משפחה, אבחנות, טיפול, פעילות גופנית, גיליון קבלה, אנשי קשר ומחברת.', 'A summary that opens first, a timeline of meetings and events, documents, medications, blood tests and measures, hospital stays and housing, disability, special services, the rehabilitation basket, hostilities, and long-term care, personal details and health fund, family, diagnoses, therapy, physical activity, an intake sheet, contacts, and a notebook.')}</p>
                   <h3>{tr('שיתוף', 'Sharing')}</h3>
                   <p className="muted">{tr('אפשר להזמין משתמש רשום — לזמן מוגבל או כהרשאת משפחה — או ליצור קישור לקריאה בלי חשבון. בוחרים אילו סעיפים ייפתחו. הקישור בלי חשבון נפתח רק אחרי קוד שנשלח לאימייל שציינתם. אפשר לבטל גישה בכל עת. ביטול לא מוחק את מה שכבר נכתב בתיק.', 'You can invite a registered user, for a limited time or as family access, or create a read-only link that needs no account. You choose which sections open. A link without an account opens only after a code sent to the email you name. You can revoke access at any time. Revoking does not delete what is already in the file.')}</p>
                   <h3>{tr('הורדה', 'Download')}</h3>
@@ -1225,17 +1255,15 @@ ${body}
               else setError(errHe(data, tr('ההורדה נכשלה', 'Download failed')));
             }}
           />}
-          {tab === 'rights' && (
+          {BENEFIT_NAV.includes(tab) && (
             <Benefits
+              key={tab}
+              screen={tab}
               sheet={sheet}
               committees={extra}
               busy={busy}
-              onSaveDisability={(p) => mutate('/api/care/disabilities', p.id ? 'PATCH' : 'POST', p)}
-              onDeleteDisability={(id) => mutate('/api/care/disabilities', 'DELETE', { id })}
-              onSaveBasket={(p) => mutate('/api/care/baskets', p.id ? 'PATCH' : 'POST', p)}
-              onDeleteBasket={(id) => mutate('/api/care/baskets', 'DELETE', { id })}
-              onSaveService={(p) => mutate('/api/care/basket-services', p.id ? 'PATCH' : 'POST', p)}
-              onDeleteService={(id) => mutate('/api/care/basket-services', 'DELETE', { id })}
+              onSaveClaim={(p) => mutate('/api/care/benefit-claims', p.id ? 'PATCH' : 'POST', p)}
+              onDeleteClaim={(id) => mutate('/api/care/benefit-claims', 'DELETE', { id })}
               onSaveCommittee={(p) => mutate('/api/care/committees', p.id ? 'PATCH' : 'POST', p)}
               onDeleteCommittee={(id) => mutate('/api/care/committees', 'DELETE', { id })}
               onDeleteLegacy={(id) => mutate('/api/care/rights', 'DELETE', { id })}
@@ -1725,8 +1753,9 @@ ${body}
       const [body, setBody] = useState('');
       return (
         <div className="card">
+          <h2>{tr('מחברת', 'Notebook')}</h2>
           <form onSubmit={async (e) => { e.preventDefault(); if (await onSave({ body })) setBody(''); }}>
-            <Field label={tr('פתק אישי', 'Personal note')}><textarea required value={body} onChange={(e) => setBody(e.target.value)} /></Field>
+            <Field label={tr('רשומה', 'Entry')}><textarea required value={body} onChange={(e) => setBody(e.target.value)} /></Field>
             <button className="btn" disabled={busy} type="submit">{tr('הוספה', 'Add')}</button>
           </form>
           {items.map((it) => (
@@ -2202,36 +2231,60 @@ ${body}
       if (can('profile')) {
         const age = ageYears(profile.birthOn);
         const who = [profile.fullName, age && tr('גיל ' + age, 'age ' + age), profile.hmo && (L(HMO_HE, profile.hmo) || profile.hmo)].filter(Boolean).join(' · ');
-        lines.push({ tab: 'profile', text: who || tr('פרטים אישיים', 'Personal details') });
+        if (who) lines.push({ tab: 'profile', text: who });
       }
       if (can('diagnoses')) {
         const active = (data.diagnoses || []).filter((d) => d.status === 'active').map((d) => d.name);
-        lines.push({ tab: 'diagnoses', text: active.length ? active.join(', ') : tr('אין אבחנה פעילה', 'No active diagnosis') });
+        if (active.length) lines.push({ tab: 'diagnoses', text: active.join(', ') });
       }
       if (can('medications')) {
         const current = (data.medications || []).filter((m) => (m.status || 'current') === 'current').map((m) => m.name);
-        lines.push({ tab: 'medications', text: current.length ? current.join(', ') : tr('אין תרופה נוכחית', 'No current medication') });
+        if (current.length) lines.push({ tab: 'medications', text: current.join(', ') });
       }
       if (can('hospitalizations')) {
         const open = (data.hospitalizations || []).filter((s) => !s.endedOn);
-        lines.push({ tab: 'hospitalizations', text: open.length ? open.map((s) => `${s.placeName} · ${L(STAY_KIND_HE, s.stayKind) || ''}`).join(' · ') : tr('אין אשפוז פתוח', 'No open hospitalization') });
+        if (open.length) lines.push({ tab: 'hospitalizations', text: open.map((s) => `${s.placeName} · ${L(STAY_KIND_HE, s.stayKind) || ''}`).join(' · ') });
       }
       if (can('housing')) {
         const open = (data.housing || []).filter((s) => !s.endedOn);
-        lines.push({ tab: 'housing', text: open.length ? open.map((s) => `${s.placeName} · ${L(HOUSING_TYPE_HE, s.housingType) || ''}`).join(' · ') : tr('אין דיור נוכחי', 'No current housing') });
+        if (open.length) lines.push({ tab: 'housing', text: open.map((s) => `${s.placeName} · ${L(HOUSING_TYPE_HE, s.housingType) || ''}`).join(' · ') });
       }
       if (can('rights')) {
-        const latest = (data.benefits && data.benefits.disabilities || [])[0];
-        const bits = latest ? [L(DISABILITY_BODY_HE, latest.body), latest.mentalPercent && (tr('נפשית ', 'mental ') + latest.mentalPercent + '%'), latest.generalPercent && (tr('כללית ', 'general ') + latest.generalPercent + '%'), latest.incapacityPercent && (tr('אי־כושר ', 'incapacity ') + latest.incapacityPercent + '%'), latest.validUntil && fmtDate(latest.validUntil)].filter(Boolean) : [];
-        lines.push({ tab: 'rights', text: bits.length ? bits.join(' · ') : tr('אין רישום נכות', 'No disability record') });
-        const services = (data.benefits && data.benefits.baskets || []).flatMap((b) => b.services || []);
-        const current = services.filter((s) => s.status === 'current').map((s) => L(SERVICE_TYPE_HE, s.serviceType) || s.serviceType);
-        const waiting = services.filter((s) => s.status === 'waiting').map((s) => L(SERVICE_TYPE_HE, s.serviceType) || s.serviceType);
-        const basketText = [
-          current.length ? tr('נוכחי: ', 'Current: ') + current.join(', ') : '',
-          waiting.length ? tr('המתנה: ', 'Waiting: ') + waiting.join(', ') : ''
+        const claims = (data.benefits && data.benefits.claims) || [];
+        const claimText = (it) => [
+          L(RIGHTS_STATUS_HE, it.status) || '',
+          it.figure && (it.figure + '%'),
+          it.temporary ? tr('זמני', 'Temporary') : '',
+          it.validUntil && fmtDate(it.validUntil)
         ].filter(Boolean).join(' · ');
-        lines.push({ tab: 'rights', text: basketText || tr('אין שירות בסל', 'No basket service') });
+        [
+          ['disability', tr('נכות', 'Disability')],
+          ['special_services', tr('שר״מ', 'Special services')],
+          ['basket', tr('סל שיקום', 'Rehabilitation basket')],
+          ['hostility', tr('איבה', 'Hostilities')],
+          ['nursing', tr('סיעוד', 'Long-term care')]
+        ].forEach(([kind, label]) => {
+          const row = claims.find((c) => c.kind === kind);
+          const text = row ? claimText(row) : '';
+          if (text) lines.push({ tab: kind, text: label + ' · ' + text });
+        });
+        if (!claims.some((c) => c.kind === 'disability')) {
+          const latest = ((data.benefits && data.benefits.disabilities) || [])[0];
+          const bits = latest ? [L(DISABILITY_BODY_HE, latest.body), latest.mentalPercent && (latest.mentalPercent + '%'), latest.generalPercent && (tr('כללית ', 'general ') + latest.generalPercent + '%'), latest.incapacityPercent && (tr('אי־כושר ', 'incapacity ') + latest.incapacityPercent + '%'), latest.temporary ? tr('זמני', 'Temporary') : '', latest.validUntil && fmtDate(latest.validUntil)].filter(Boolean) : [];
+          if (bits.length) lines.push({ tab: 'disability', text: tr('נכות', 'Disability') + ' · ' + bits.join(' · ') });
+        }
+        if (!claims.some((c) => c.kind === 'basket')) {
+          const baskets = (data.benefits && data.benefits.baskets) || [];
+          const services = baskets.flatMap((b) => b.services || []);
+          const current = services.filter((s) => s.status === 'current').map((s) => L(SERVICE_TYPE_HE, s.serviceType) || s.serviceType);
+          const waiting = services.filter((s) => s.status === 'waiting').map((s) => L(SERVICE_TYPE_HE, s.serviceType) || s.serviceType);
+          const basketText = [
+            baskets[0] ? (L(RIGHTS_STATUS_HE, baskets[0].status) || '') : '',
+            current.length ? tr('נוכחי: ', 'Current: ') + current.join(', ') : '',
+            waiting.length ? tr('המתנה: ', 'Waiting: ') + waiting.join(', ') : ''
+          ].filter(Boolean).join(' · ');
+          if (basketText) lines.push({ tab: 'basket', text: tr('סל שיקום', 'Rehabilitation basket') + ' · ' + basketText });
+        }
       }
       return (
         <div className="card">
@@ -2452,98 +2505,51 @@ ${body}
       );
     }
 
-    function Benefits({ sheet, committees, busy, onSaveDisability, onDeleteDisability, onSaveBasket, onDeleteBasket, onSaveService, onDeleteService, onSaveCommittee, onDeleteCommittee, onDeleteLegacy, onUpload, onDownload }) {
+    function Benefits({ screen, sheet, committees, busy, onSaveClaim, onDeleteClaim, onSaveCommittee, onDeleteCommittee, onDeleteLegacy, onUpload, onDownload }) {
       const data = sheet || {};
-      const disabilities = data.disabilities || [];
-      const baskets = data.baskets || [];
+      const claims = (data.claims || []).filter((c) => c.kind === screen);
       const legacy = data.legacy || [];
-      const facilities = data.facilities || [];
-      const housing = data.housing || [];
-      const emptyD = { body: 'btl', mentalPercent: '', generalPercent: '', incapacityPercent: '', temporary: false, decisionOn: '', validUntil: '', notes: '' };
-      const emptyB = { status: 'not_started', decisionOn: '', validUntil: '', notes: '' };
-      const emptyS = { basketId: '', serviceType: 'housing', status: 'current', facilityId: '', freeName: '', housingStayId: '', startedOn: '', endedOn: '', notes: '' };
-      const emptyC = { title: '', body: 'btl', scheduledOn: '', scheduledTime: '', place: '', status: 'upcoming', remind: true, notes: '', disabilityId: '', basketId: '' };
-      const [dform, setDform] = useState(emptyD);
-      const [bform, setBform] = useState(emptyB);
-      const [sform, setSform] = useState(emptyS);
+      const committeeBodies = BENEFIT_COMMITTEES[screen] || [];
+      const emptyK = { kind: screen, status: 'not_started', figure: '', temporary: false, decisionOn: '', validUntil: '', notes: '' };
+      const emptyC = { title: '', body: committeeBodies[0] || 'other', scheduledOn: '', scheduledTime: '', place: '', status: 'upcoming', remind: true, notes: '', disabilityId: '', basketId: '', claimId: '' };
+      const [kform, setKform] = useState(emptyK);
       const [cform, setCform] = useState(emptyC);
       const [open, setOpen] = useState('');
-      const upcoming = (committees || []).filter((c) => c.status === 'upcoming');
-      const pastC = (committees || []).filter((c) => c.status !== 'upcoming');
+      const shownCommittees = (committees || []).filter((c) => committeeBodies.includes(c.body));
+      const upcoming = shownCommittees.filter((c) => c.status === 'upcoming');
+      const pastC = shownCommittees.filter((c) => c.status !== 'upcoming');
+      const headings = {
+        disability: tr('נכות', 'Disability'),
+        special_services: tr('שירותים מיוחדים (שר״מ)', 'Special services'),
+        basket: tr('סל שיקום', 'Rehabilitation basket'),
+        hostility: tr('איבה', 'Hostilities'),
+        nursing: tr('סיעוד', 'Long-term care')
+      };
+      const claimHeading = headings[screen] || headings.disability;
       return (
         <div>
           <div className="card">
-            <h2>{tr('נכות', 'Disability')}</h2>
-            {open !== 'd' ? <button className="btn" type="button" onClick={() => { setDform(emptyD); setOpen('d'); }}>{tr('הוספת החלטה', 'Add a decision')}</button> : (
-              <form onSubmit={async (e) => { e.preventDefault(); if (await onSaveDisability({ ...dform, decisionOn: dform.decisionOn || null, validUntil: dform.validUntil || null })) { setDform(emptyD); setOpen(''); } }}>
-                <Field label={tr('גוף', 'Body')}><select value={dform.body} onChange={(e) => setDform({ ...dform, body: e.target.value })}>{optPairs(DISABILITY_BODY_HE).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></Field>
+            <h2>{claimHeading}</h2>
+            {open !== 'k' ? <button className="btn" type="button" onClick={() => { setKform(emptyK); setOpen('k'); }}>{tr('הוספת החלטה', 'Add a decision')}</button> : (
+              <form onSubmit={async (e) => { e.preventDefault(); if (await onSaveClaim({ ...kform, kind: screen, decisionOn: kform.decisionOn || null, validUntil: kform.validUntil || null })) { setKform(emptyK); setOpen(''); } }}>
+                <Field label={tr('סטטוס', 'Status')}><select value={kform.status} onChange={(e) => setKform({ ...kform, status: e.target.value })}>{optPairs(RIGHTS_STATUS_HE).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></Field>
                 <div className="form-grid two">
-                  <Field label={tr('% נכות נפשית', 'Mental disability %')}><input value={dform.mentalPercent} onChange={(e) => setDform({ ...dform, mentalPercent: e.target.value })} /></Field>
-                  <Field label={tr('% נכות כללית', 'General disability %')}><input value={dform.generalPercent} onChange={(e) => setDform({ ...dform, generalPercent: e.target.value })} /></Field>
-                  <Field label={tr('% אי־כושר', 'Incapacity %')}><input value={dform.incapacityPercent} onChange={(e) => setDform({ ...dform, incapacityPercent: e.target.value })} /></Field>
-                  <Field label={tr('תאריך החלטה', 'Decision date')}><input type="date" value={dform.decisionOn} onChange={(e) => setDform({ ...dform, decisionOn: e.target.value })} /></Field>
-                  <Field label={tr('בתוקף עד', 'Valid until')}><input type="date" value={dform.validUntil} onChange={(e) => setDform({ ...dform, validUntil: e.target.value })} /></Field>
+                  <Field label={tr('אחוז', 'Percent')}><input value={kform.figure} onChange={(e) => setKform({ ...kform, figure: e.target.value })} /></Field>
+                  <Field label={tr('תאריך החלטה', 'Decision date')}><input type="date" value={kform.decisionOn} onChange={(e) => setKform({ ...kform, decisionOn: e.target.value })} /></Field>
+                  <Field label={tr('בתוקף עד', 'Valid until')}><input type="date" value={kform.validUntil} onChange={(e) => setKform({ ...kform, validUntil: e.target.value })} /></Field>
                 </div>
-                <label className="row"><input type="checkbox" checked={dform.temporary} onChange={(e) => setDform({ ...dform, temporary: e.target.checked })} />{tr('זמני', 'Temporary')}</label>
-                <Field label={tr('הערות', 'Notes')}><textarea value={dform.notes} onChange={(e) => setDform({ ...dform, notes: e.target.value })} /></Field>
-                <div className="row"><button className="btn" disabled={busy} type="submit">{tr('שמירה', 'Save')}</button><button className="btn secondary" type="button" onClick={() => setOpen('')} >{tr('ביטול', 'Cancel')}</button></div>
-              </form>
-            )}
-            {disabilities.map((it) => (
-              <div className="item" key={it.id}>
-                <h3>{[L(DISABILITY_BODY_HE, it.body), it.mentalPercent && (tr('נפשית ', 'mental ') + it.mentalPercent + '%'), it.generalPercent && (tr('כללית ', 'general ') + it.generalPercent + '%'), it.incapacityPercent && (tr('אי־כושר ', 'incapacity ') + it.incapacityPercent + '%')].filter(Boolean).join(' · ')}</h3>
-                <div className="tiny">{it.temporary ? tr('זמני', 'Temporary') : tr('קבוע', 'Permanent')}{it.decisionOn ? ` · ${fmtDate(it.decisionOn)}` : ''}{it.validUntil ? ` · ${tr('עד ', 'until ')}${fmtDate(it.validUntil)}` : ''}</div>
-                {it.notes && <p className="muted">{it.notes}</p>}
-                <DocButtons documents={it.documents} busy={busy} onDownload={onDownload} defaultRole="decision" onUpload={(file, role) => onUpload({ disabilityId: it.id }, file, role || 'decision')} />
-                {it.mine && <button className="btn danger" type="button" onClick={() => onDeleteDisability(it.id)}>{tr('מחיקה', 'Delete')}</button>}
-              </div>
-            ))}
-          </div>
-          <div className="card">
-            <h2>{tr('סל שיקום', 'Rehabilitation basket')}</h2>
-            {open !== 'b' ? <button className="btn" type="button" onClick={() => { setBform(emptyB); setOpen('b'); }}>{tr('הוספת זכאות', 'Add eligibility')}</button> : (
-              <form onSubmit={async (e) => { e.preventDefault(); if (await onSaveBasket({ ...bform, decisionOn: bform.decisionOn || null, validUntil: bform.validUntil || null })) { setOpen(''); } }}>
-                <Field label={tr('סטטוס', 'Status')}><select value={bform.status} onChange={(e) => setBform({ ...bform, status: e.target.value })}>{optPairs(RIGHTS_STATUS_HE).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></Field>
-                <div className="form-grid two">
-                  <Field label={tr('תאריך החלטה', 'Decision date')}><input type="date" value={bform.decisionOn} onChange={(e) => setBform({ ...bform, decisionOn: e.target.value })} /></Field>
-                  <Field label={tr('בתוקף עד', 'Valid until')}><input type="date" value={bform.validUntil} onChange={(e) => setBform({ ...bform, validUntil: e.target.value })} /></Field>
-                </div>
-                <Field label={tr('הערות', 'Notes')}><textarea value={bform.notes} onChange={(e) => setBform({ ...bform, notes: e.target.value })} /></Field>
+                <label className="row"><input type="checkbox" checked={kform.temporary} onChange={(e) => setKform({ ...kform, temporary: e.target.checked })} />{tr('זמני', 'Temporary')}</label>
+                <Field label={tr('הערות', 'Notes')}><textarea value={kform.notes} onChange={(e) => setKform({ ...kform, notes: e.target.value })} /></Field>
                 <div className="row"><button className="btn" disabled={busy} type="submit">{tr('שמירה', 'Save')}</button><button className="btn secondary" type="button" onClick={() => setOpen('')}>{tr('ביטול', 'Cancel')}</button></div>
               </form>
             )}
-            {baskets.map((basket) => (
-              <div className="item" key={basket.id}>
-                <h3>{L(RIGHTS_STATUS_HE, basket.status) || basket.status}</h3>
-                <div className="tiny">{basket.decisionOn ? fmtDate(basket.decisionOn) : ''}{basket.validUntil ? ` · ${tr('עד ', 'until ')}${fmtDate(basket.validUntil)}` : ''}</div>
-                {(basket.services || []).map((s) => (
-                  <div key={s.id} className="tiny">{L(SERVICE_TYPE_HE, s.serviceType)} · {L(SERVICE_STATUS_HE, s.status)}{s.placeName ? ` · ${s.placeName}` : ''}{s.mine ? ' ' : ''}
-                    {s.mine && <button className="text-link" type="button" onClick={() => onDeleteService(s.id)}>{tr('מחיקה', 'Delete')}</button>}
-                  </div>
-                ))}
-                <DocButtons documents={basket.documents} busy={busy} onDownload={onDownload} defaultRole="decision" onUpload={(file, role) => onUpload({ basketId: basket.id }, file, role || 'decision')} />
-                {open !== basket.id ? <button className="btn secondary" type="button" onClick={() => { setSform({ ...emptyS, basketId: basket.id }); setOpen(basket.id); }}>{tr('הוספת שירות', 'Add a service')}</button> : (
-                  <form onSubmit={async (e) => { e.preventDefault(); if (await onSaveService({ ...sform, basketId: basket.id, facilityId: sform.facilityId || null, housingStayId: sform.serviceType === 'housing' ? (sform.housingStayId || null) : null, startedOn: sform.startedOn || null, endedOn: sform.endedOn || null })) setOpen(''); }}>
-                    <Field label={tr('שירות', 'Service')}><select value={sform.serviceType} onChange={(e) => setSform({ ...sform, serviceType: e.target.value })}>{optPairs(SERVICE_TYPE_HE).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></Field>
-                    <Field label={tr('מצב', 'Status')}><select value={sform.status} onChange={(e) => setSform({ ...sform, status: e.target.value })}>{optPairs(SERVICE_STATUS_HE).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></Field>
-                    <PlaceField facilities={facilities} facilityId={sform.facilityId} freeName={sform.freeName} groupKey={(f) => f.kind} onChange={({ facilityId, freeName }) => setSform({ ...sform, facilityId, freeName })} />
-                    {sform.serviceType === 'housing' && housing.length > 0 && (
-                      <Field label={tr('קישור לדיור שנרשם', 'Link to a recorded home')}>
-                        <select value={sform.housingStayId} onChange={(e) => setSform({ ...sform, housingStayId: e.target.value })}>
-                          <option value="">{tr('ללא', 'None')}</option>
-                          {housing.map((h) => <option key={h.id} value={h.id}>{h.placeName} · {fmtDate(h.startedOn)}</option>)}
-                        </select>
-                      </Field>
-                    )}
-                    <div className="form-grid two">
-                      <Field label={tr('מתאריך', 'From')}><input type="date" value={sform.startedOn} onChange={(e) => setSform({ ...sform, startedOn: e.target.value })} /></Field>
-                      <Field label={tr('עד', 'To')}><input type="date" value={sform.endedOn} onChange={(e) => setSform({ ...sform, endedOn: e.target.value })} /></Field>
-                    </div>
-                    <Field label={tr('הערות', 'Notes')}><textarea value={sform.notes} onChange={(e) => setSform({ ...sform, notes: e.target.value })} /></Field>
-                    <div className="row"><button className="btn" disabled={busy} type="submit">{tr('שמירה', 'Save')}</button><button className="btn secondary" type="button" onClick={() => setOpen('')}>{tr('ביטול', 'Cancel')}</button></div>
-                  </form>
-                )}
-                {basket.mine && <button className="btn danger" type="button" onClick={() => onDeleteBasket(basket.id)}>{tr('מחיקת הזכאות', 'Delete eligibility')}</button>}
+            {claims.map((it) => (
+              <div className="item" key={it.id}>
+                <h3>{[L(RIGHTS_STATUS_HE, it.status), it.figure && (it.figure + '%'), it.temporary ? tr('זמני', 'Temporary') : ''].filter(Boolean).join(' · ')}</h3>
+                <div className="tiny">{it.decisionOn ? fmtDate(it.decisionOn) : ''}{it.validUntil ? `${it.decisionOn ? ' · ' : ''}${tr('עד ', 'until ')}${fmtDate(it.validUntil)}` : ''}</div>
+                {it.notes && <p className="muted">{it.notes}</p>}
+                <DocButtons documents={it.documents} busy={busy} onDownload={onDownload} defaultRole="decision" onUpload={(file, role) => onUpload({ claimId: it.id }, file, role || 'decision')} />
+                {it.mine && <button className="btn danger" type="button" onClick={() => onDeleteClaim(it.id)}>{tr('מחיקה', 'Delete')}</button>}
               </div>
             ))}
           </div>
@@ -2551,22 +2557,26 @@ ${body}
             <h2>{tr('ועדות', 'Committees')}</h2>
             <p className="muted">{tr('תזכורת במייל 7, 3 ויום לפני ועדה שסומנה.', 'An email reminder 7 days, 3 days, and 1 day before a marked committee.')}</p>
             {open !== 'c' ? <button className="btn" type="button" onClick={() => { setCform(emptyC); setOpen('c'); }}>{tr('הוספת ועדה', 'Add a committee')}</button> : (
-              <form onSubmit={async (e) => { e.preventDefault(); if (await onSaveCommittee({ ...cform, disabilityId: cform.disabilityId || null, basketId: cform.basketId || null })) { setOpen(''); } }}>
+              <form onSubmit={async (e) => { e.preventDefault(); if (await onSaveCommittee({ ...cform, disabilityId: cform.disabilityId || null, basketId: cform.basketId || null, claimId: cform.claimId || null })) { setOpen(''); } }}>
                 <Field label={tr('כותרת', 'Title')}><input required value={cform.title} onChange={(e) => setCform({ ...cform, title: e.target.value })} /></Field>
                 <div className="form-grid two">
-                  <Field label={tr('גוף', 'Body')}><select value={cform.body} onChange={(e) => setCform({ ...cform, body: e.target.value })}>{optPairs(COMMITTEE_BODY_HE).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></Field>
+                  <Field label={tr('גוף', 'Body')}><select value={cform.body} onChange={(e) => setCform({ ...cform, body: e.target.value })}>{optPairs(COMMITTEE_BODY_HE).filter((o) => committeeBodies.includes(o.id)).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></Field>
                   <Field label={tr('תאריך', 'Date')}><input type="date" required value={cform.scheduledOn} onChange={(e) => setCform({ ...cform, scheduledOn: e.target.value })} /></Field>
                   <Field label={tr('שעה', 'Time')}><input value={cform.scheduledTime} onChange={(e) => setCform({ ...cform, scheduledTime: e.target.value })} /></Field>
                   <Field label={tr('מקום', 'Place')}><input value={cform.place} onChange={(e) => setCform({ ...cform, place: e.target.value })} /></Field>
                 </div>
                 <Field label={tr('קשור אל', 'Linked to')}>
-                  <select value={cform.disabilityId ? `d:${cform.disabilityId}` : cform.basketId ? `b:${cform.basketId}` : ''} onChange={(e) => {
+                  <select value={cform.disabilityId ? `d:${cform.disabilityId}` : cform.basketId ? `b:${cform.basketId}` : cform.claimId ? `k:${cform.claimId}` : ''} onChange={(e) => {
                     const v = e.target.value;
-                    setCform({ ...cform, disabilityId: v.indexOf('d:') === 0 ? v.slice(2) : '', basketId: v.indexOf('b:') === 0 ? v.slice(2) : '' });
+                    setCform({
+                      ...cform,
+                      disabilityId: v.indexOf('d:') === 0 ? v.slice(2) : '',
+                      basketId: v.indexOf('b:') === 0 ? v.slice(2) : '',
+                      claimId: v.indexOf('k:') === 0 ? v.slice(2) : ''
+                    });
                   }}>
                     <option value="">{tr('ללא', 'None')}</option>
-                    {disabilities.map((d) => <option key={d.id} value={`d:${d.id}`}>{tr('נכות', 'Disability')} · {L(DISABILITY_BODY_HE, d.body)}</option>)}
-                    {baskets.map((b) => <option key={b.id} value={`b:${b.id}`}>{tr('סל שיקום', 'Basket')}</option>)}
+                    {claims.map((c) => <option key={c.id} value={`k:${c.id}`}>{[claimHeading, L(RIGHTS_STATUS_HE, c.status), c.figure && (c.figure + '%')].filter(Boolean).join(' · ')}</option>)}
                   </select>
                 </Field>
                 <label className="row"><input type="checkbox" checked={cform.remind} onChange={(e) => setCform({ ...cform, remind: e.target.checked })} />{tr('לשלוח תזכורת במייל', 'Send an email reminder')}</label>
@@ -2588,7 +2598,7 @@ ${body}
               </div>
             ))}
           </div>
-          {legacy.length > 0 && (
+          {screen === 'disability' && legacy.length > 0 && (
             <div className="card">
               <h2>{tr('רשומות קודמות', 'Earlier records')}</h2>
               {legacy.map((it) => (

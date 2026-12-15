@@ -1,3 +1,5 @@
+[x] 174_personal_file_benefit_form.sql
+[x] 173_personal_file_benefits.sql
 [x] 172_glossary_hospitalization.sql
 [x] 171_tipul_chacham.sql
 [x] 170_yedei_or.sql
