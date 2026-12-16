@@ -118,6 +118,8 @@
     input[type="checkbox"] { width: auto; min-height: 22px; }
     .empty { text-align: center; padding: 24px 8px; }
     .banner { background: #fdf3e7; color: #5c3d12; border: 1px solid #e6c48a; border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 12px; }
+    .stepup-banner p { margin: 0 0 12px; }
+    .stepup-banner .field { max-width: 16rem; margin-bottom: 12px; }
     .ok { color: #1e7a4a; }
     .tiny { font-size: 0.8rem; color: var(--text-muted); }
     .form-grid { display: grid; gap: 12px; }
@@ -1016,6 +1018,24 @@ ${body}
       const [login, setLogin] = useState({ email: '', password: '' });
       const [otp, setOtp] = useState('');
       const [otpSent, setOtpSent] = useState(false);
+      const [needsStepup, setNeedsStepup] = useState(false);
+      const needsStepupRef = useRef(false);
+      const markStepup = useCallback((data) => {
+        if (!data || data.error !== 'Care verification required') return false;
+        if (!needsStepupRef.current) {
+          needsStepupRef.current = true;
+          setOtpSent(false);
+          setOtp('');
+          setError('');
+        }
+        setNeedsStepup(true);
+        return true;
+      }, []);
+      const noteFailure = useCallback((data, fallback) => {
+        if (markStepup(data)) return;
+        const message = errHe(data, fallback);
+        setError(message);
+      }, [markStepup]);
       const [lang, setLang] = useState(LANG);
       LANG = lang;
       const chooseLang = (code) => {
@@ -1061,7 +1081,7 @@ ${body}
 
       const loadBoot = async (resetOwn = false) => {
         const { ok, data } = await api('/api/care/bootstrap');
-        if (!ok) { setError(errHe(data, tr('טעינה נכשלה', 'Loading failed'))); return data; }
+        if (!ok) { noteFailure(data, tr('טעינה נכשלה', 'Loading failed')); return data; }
         setBoot(data);
         setError('');
         if (data.file && (!fileId || resetOwn)) {
@@ -1159,7 +1179,7 @@ ${body}
           body: JSON.stringify(login)
         });
         setBusy(false);
-        if (!ok) { setError(errHe(data, tr('הכניסה נכשלה', 'Sign-in failed'))); return; }
+        if (!ok) { noteFailure(data, tr('הכניסה נכשלה', 'Sign-in failed')); return; }
         setUser(data.user);
       };
 
@@ -1167,7 +1187,7 @@ ${body}
         setBusy(true); setError('');
         const { ok, data } = await api('/api/care/otp-request', { method: 'POST' });
         setBusy(false);
-        if (!ok) setError(errHe(data, tr('שליחת הקוד נכשלה', 'The code could not be sent')));
+        if (!ok) noteFailure(data, tr('שליחת הקוד נכשלה', 'The code could not be sent'));
         else { setError(''); setOtpSent(true); }
         return ok;
       };
@@ -1180,7 +1200,11 @@ ${body}
           body: JSON.stringify({ code: otp })
         });
         setBusy(false);
-        if (!ok) { setError(errHe(data, tr('הקוד שגוי', 'The code is wrong'))); return; }
+        if (!ok) { noteFailure(data, tr('הקוד שגוי', 'The code is wrong')); return; }
+        needsStepupRef.current = false;
+        setNeedsStepup(false);
+        setOtp('');
+        setOtpSent(false);
         await loadBoot();
       };
 
@@ -1206,6 +1230,10 @@ ${body}
             api(`/api/care/links?fileId=${fileId}`),
             api('/api/care/inbox')
           ]);
+          if (!g.ok || !l.ok || !i.ok) {
+            noteFailure((!g.ok ? g : !l.ok ? l : i).data, tr('טעינה נכשלה', 'Loading failed'));
+            return;
+          }
           setGrants(g.data.items || []);
           setLinks(l.data.items || []);
           setInbox(i.data.items || []);
@@ -1213,9 +1241,11 @@ ${body}
         }
         if (tab === 'summary') {
           const can = (section) => role === 'owner' || allowed.includes(section);
+          let blocked = false;
           const grab = async (section, path) => {
             if (!can(section)) return null;
             const res = await api(path);
+            if (markStepup(res.data)) { blocked = true; return null; }
             return res.ok ? res.data : null;
           };
           const [profile, diagnoses, medications, hospitalizations, housing, benefits, encounters, contacts] = await Promise.all([
@@ -1228,6 +1258,7 @@ ${body}
             grab('timeline', `/api/care/encounters?fileId=${fileId}`),
             can('timeline') && can('contacts') ? grab('contacts', `/api/care/contacts?fileId=${fileId}`) : Promise.resolve(null)
           ]);
+          if (blocked) return;
           setSheet({
             profile: profile && profile.item,
             diagnoses: (diagnoses && diagnoses.items) || [],
@@ -1249,7 +1280,7 @@ ${body}
             api(`/api/care/facilities?fileId=${fileId}`),
             tab === 'housing' && (role === 'owner' || allowed.includes('profile')) ? api(`/api/care/profile?fileId=${fileId}`) : Promise.resolve({ ok: false, data: {} })
           ]);
-          if (!stays.ok) { setError(errHe(stays.data, 'טעינה נכשלה')); return; }
+          if (!stays.ok) { noteFailure(stays.data, tr('טעינה נכשלה', 'Loading failed')); return; }
           setItems(stays.data.items || []);
           setExtra(contacts.ok ? (contacts.data.items || []) : []);
           setSheet({
@@ -1265,7 +1296,7 @@ ${body}
             api(`/api/care/facilities?fileId=${fileId}`),
             (role === 'owner' || allowed.includes('housing')) ? api(`/api/care/housing?fileId=${fileId}`) : Promise.resolve({ ok: false, data: {} })
           ]);
-          if (!r.ok) { setError(errHe(r.data, 'טעינה נכשלה')); return; }
+          if (!r.ok) { noteFailure(r.data, tr('טעינה נכשלה', 'Loading failed')); return; }
           setSheet({
             disabilities: r.data.disabilities || [],
             baskets: r.data.baskets || [],
@@ -1282,14 +1313,14 @@ ${body}
             api(`/api/care/profile?fileId=${fileId}`),
             api(`/api/care/hmo-history?fileId=${fileId}`)
           ]);
-          if (!p.ok) { setError(errHe(p.data, 'טעינה נכשלה')); return; }
+          if (!p.ok) { noteFailure(p.data, tr('טעינה נכשלה', 'Loading failed')); return; }
           setSheet(p.data.item || null);
           setExtra(h.data.items || []);
           return;
         }
         if (tab === 'intake') {
           const { ok, data } = await api(`/api/care/intake?fileId=${fileId}`);
-          if (!ok) { setError(errHe(data, tr('טעינה נכשלה', 'Loading failed'))); return; }
+          if (!ok) { noteFailure(data, tr('טעינה נכשלה', 'Loading failed')); return; }
           setSheet(data.item || null);
           return;
         }
@@ -1299,7 +1330,7 @@ ${body}
             (role === 'owner' || allowed.includes('hospitalizations')) ? api(`/api/care/hospitalizations?fileId=${fileId}`) : Promise.resolve({ ok: false, data: {} }),
             (role === 'owner' || allowed.includes('housing')) ? api(`/api/care/housing?fileId=${fileId}`) : Promise.resolve({ ok: false, data: {} })
           ]);
-          if (!c.ok) { setError(errHe(c.data, 'טעינה נכשלה')); return; }
+          if (!c.ok) { noteFailure(c.data, tr('טעינה נכשלה', 'Loading failed')); return; }
           setItems(c.data.items || []);
           setSheet({
             hospitalizations: h.ok ? (h.data.items || []) : [],
@@ -1313,7 +1344,7 @@ ${body}
             api(`/api/care/lab-panels?fileId=${fileId}`),
             api(`/api/care/documents?fileId=${fileId}&kind=lab`)
           ]);
-          if (!r.ok) { setError(errHe(r.data, 'טעינה נכשלה')); return; }
+          if (!r.ok) { noteFailure(r.data, tr('טעינה נכשלה', 'Loading failed')); return; }
           setItems(r.data.items || []);
           setSheet({ current: r.data.current || [] });
           setExtra(p.data.items || []);
@@ -1321,9 +1352,9 @@ ${body}
           return;
         }
         const { ok, data } = await api(map[tab]);
-        if (!ok) { setError(errHe(data, tr('טעינה נכשלה', 'Loading failed'))); return; }
+        if (!ok) { noteFailure(data, tr('טעינה נכשלה', 'Loading failed')); return; }
         setItems(data.items || []);
-      }, [fileId, tab, boot, role]);
+      }, [fileId, tab, boot, role, markStepup, noteFailure]);
 
       const careReady = Boolean(boot && boot.careReady);
       const loadCounts = useCallback(async () => {
@@ -1358,7 +1389,7 @@ ${body}
           : path;
         const { ok, data } = await api(url, opts);
         setBusy(false);
-        if (!ok) { setError(errHe(data, tr('הפעולה נכשלה', 'The action failed'))); return false; }
+        if (!ok) { noteFailure(data, tr('הפעולה נכשלה', 'The action failed')); return false; }
         await refreshOpen();
         return true;
       };
@@ -1370,7 +1401,7 @@ ${body}
         }
         setBusy(true); setError('');
         const { ok, data } = await api(`/api/care/export?fileId=${encodeURIComponent(fileId)}`);
-        if (!ok) { setBusy(false); setError(errHe(data, tr('הייצוא נכשל', 'Export failed'))); return; }
+        if (!ok) { setBusy(false); noteFailure(data, tr('הייצוא נכשל', 'Export failed')); return; }
         try {
           const zip = new JSZip();
           zip.file('README.txt', tr(
@@ -1411,7 +1442,7 @@ ${body}
           body: JSON.stringify({ fileId, confirm: true })
         });
         setBusy(false);
-        if (!ok) { setError(errHe(data, tr('מחיקת התיק נכשלה', 'The file could not be deleted'))); return; }
+        if (!ok) { noteFailure(data, tr('מחיקת התיק נכשלה', 'The file could not be deleted')); return; }
         setItems([]); setExtra([]); setFiles([]); setGrants([]); setLinks([]); setSheet(null); setCounts({});
         countsGen.current += 1;
         countsFile.current = null;
@@ -1430,7 +1461,7 @@ ${body}
           body: JSON.stringify({ password: accountPassword, confirm: true })
         });
         setBusy(false);
-        if (!ok) { setError(errHe(data, tr('מחיקת החשבון נכשלה', 'The account could not be deleted'))); return; }
+        if (!ok) { noteFailure(data, tr('מחיקת החשבון נכשלה', 'The account could not be deleted')); return; }
         location.href = '/';
       };
 
@@ -1635,6 +1666,33 @@ ${body}
           )}
 
           {notice && <p className="ok">{notice}</p>}
+          {needsStepup && (
+            <div className="banner stepup-banner" role="status">
+              {!otpSent ? (
+                <>
+                  <p>
+                    {tr('האישור לכניסה לתיק פג. כדי להמשיך, שלחו קוד אל ', 'Entry confirmation has expired. To continue, send a code to ')}
+                    <bdi dir="ltr">{user.email}</bdi>
+                    {tr(' והזינו אותו.', ' and enter it.')}
+                  </p>
+                  <button className="btn" type="button" disabled={busy} onClick={requestOtp}>{tr('שליחת קוד', 'Send code')}</button>
+                </>
+              ) : (
+                <form onSubmit={verifyOtp}>
+                  <p>
+                    {tr('הקוד נשלח אל ', 'The code was sent to ')}
+                    <bdi dir="ltr">{user.email}</bdi>
+                    {tr('. הזינו את שש הספרות.', '. Enter the six digits.')}
+                  </p>
+                  <Field label={tr('קוד בן 6 ספרות', 'Six-digit code')}>
+                    <input inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(e) => setOtp(e.target.value)} />
+                  </Field>
+                  <button className="btn" disabled={busy} type="submit">{tr('המשך', 'Continue')}</button>
+                  <p><button className="text-link" type="button" disabled={busy} onClick={requestOtp}>{tr('שליחה מחדש', 'Send again')}</button></p>
+                </form>
+              )}
+            </div>
+          )}
           {error && <p className="err">{error}</p>}
 
           {tab === 'summary' && (
@@ -1670,7 +1728,7 @@ ${body}
               onDownload={async (id) => {
                 const { ok, data } = await api(`/api/care/document-download?fileId=${fileId}&id=${id}`);
                 if (ok) downloadBase64(data.filename, data.contentType, data.dataBase64);
-                else setError(errHe(data, tr('ההורדה נכשלה', 'Download failed')));
+                else noteFailure(data, tr('ההורדה נכשלה', 'Download failed'));
               }}
             />
           )}
@@ -1691,7 +1749,7 @@ ${body}
               onDownload={async (id) => {
                 const { ok, data } = await api(`/api/care/document-download?fileId=${fileId}&id=${id}`);
                 if (ok) downloadBase64(data.filename, data.contentType, data.dataBase64);
-                else setError(errHe(data, tr('ההורדה נכשלה', 'Download failed')));
+                else noteFailure(data, tr('ההורדה נכשלה', 'Download failed'));
               }}
             />
           )}
@@ -1701,7 +1759,7 @@ ${body}
           }} onDelete={(id) => mutate('/api/care/documents', 'DELETE', { id })} onDownload={async (id) => {
             const { ok, data } = await api(`/api/care/document-download?fileId=${fileId}&id=${id}`);
             if (ok) downloadBase64(data.filename, data.contentType, data.dataBase64);
-            else setError(errHe(data, tr('ההורדה נכשלה', 'Download failed')));
+            else noteFailure(data, tr('ההורדה נכשלה', 'Download failed'));
           }} />}
           {tab === 'medications' && <Meds items={items} busy={busy} onSave={(p) => mutate('/api/care/medications', 'POST', p)} onDelete={(id) => mutate('/api/care/medications', 'DELETE', { id })} />}
           {tab === 'labs' && <Labs
@@ -1718,7 +1776,7 @@ ${body}
             onDownload={async (id) => {
               const { ok, data } = await api(`/api/care/document-download?fileId=${fileId}&id=${id}`);
               if (ok) downloadBase64(data.filename, data.contentType, data.dataBase64);
-              else setError(errHe(data, tr('ההורדה נכשלה', 'Download failed')));
+              else noteFailure(data, tr('ההורדה נכשלה', 'Download failed'));
             }}
           />}
           {BENEFIT_NAV.includes(tab) && (
@@ -1740,7 +1798,7 @@ ${body}
               onDownload={async (id) => {
                 const { ok, data } = await api(`/api/care/document-download?fileId=${fileId}&id=${id}`);
                 if (ok) downloadBase64(data.filename, data.contentType, data.dataBase64);
-                else setError(errHe(data, tr('ההורדה נכשלה', 'Download failed')));
+                else noteFailure(data, tr('ההורדה נכשלה', 'Download failed'));
               }}
             />
           )}
@@ -1754,12 +1812,12 @@ ${body}
           {tab === 'notes' && <Notes items={items} busy={busy} onSave={(p) => mutate('/api/care/notes', 'POST', p)} onDelete={(id) => mutate('/api/care/notes', 'DELETE', { id })} />}
           {tab === 'sharing' && role === 'owner' && (
             <Sharing
-              grants={grants} links={links} busy={busy}
+              grants={grants} links={links} busy={busy} quietEmpty={needsStepup}
               onInvite={async (p) => mutate('/api/care/grants', 'POST', p)}
               onRevokeGrant={(id) => mutate('/api/care/grants-revoke', 'POST', { id })}
               onCreateLink={async (p) => {
                 const { ok, data } = await api('/api/care/links', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileId, ...p }) });
-                if (!ok) { setError(errHe(data, tr('יצירת הקישור נכשלה', 'The link could not be created'))); return ''; }
+                if (!ok) { noteFailure(data, tr('יצירת הקישור נכשלה', 'The link could not be created')); return ''; }
                 await refreshOpen();
                 return data.url || '';
               }}
@@ -2275,7 +2333,7 @@ ${body}
       );
     }
 
-    function Sharing({ grants, links, busy, onInvite, onRevokeGrant, onCreateLink, onRevokeLink }) {
+    function Sharing({ grants, links, busy, quietEmpty, onInvite, onRevokeGrant, onCreateLink, onRevokeLink }) {
       const [open, setOpen] = useState(false);
       const [createdUrl, setCreatedUrl] = useState('');
       const [channel, setChannel] = useState('registered');
@@ -2410,7 +2468,7 @@ ${body}
               )}
             </form>
           )}
-          {!open && accessRows.length === 0 && <p className="muted">{tr('עדיין לא שיתפתם עם אף אחד.', 'You have not shared with anyone yet.')}</p>}
+          {!open && accessRows.length === 0 && !quietEmpty && <p className="muted">{tr('עדיין לא שיתפתם עם אף אחד.', 'You have not shared with anyone yet.')}</p>}
           {!open && accessRows.length > 0 && (
             <div className="table-wrap">
               <table className="log-table">
