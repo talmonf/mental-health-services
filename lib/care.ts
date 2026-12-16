@@ -396,13 +396,14 @@ const SHARE_OTP_TTL_MS = 10 * 60 * 1000;
 export async function resolveShareAccess(client: Client, rawToken: string): Promise<CareActor | null> {
   const hash = hashToken(rawToken);
   const { rows } = await client.query(
-    `SELECT l.id::text, l.file_id::text, l.sections, l.recipient_email, f.owner_id::text, u.email AS owner_email
+    `SELECT l.id::text, l.file_id::text, l.sections, l.recipient_email, l.can_write,
+            f.owner_id::text, u.email AS owner_email
        FROM care_share_links l
        JOIN care_files f ON f.id = l.file_id
        JOIN users u ON u.id = f.owner_id
       WHERE l.token_hash = $1
         AND l.revoked_at IS NULL
-        AND l.expires_at > now()
+        AND (l.kind = 'proxy' OR l.expires_at > now())
       LIMIT 1`,
     [hash]
   );
@@ -422,7 +423,7 @@ export async function resolveShareAccess(client: Client, rawToken: string): Prom
     linkId: row.id,
     recipientEmail,
     sections,
-    canWrite: false,
+    canWrite: Boolean(row.can_write),
   };
 }
 
@@ -470,10 +471,36 @@ export function canAddToSection(actor: CareActor, section: CareSection): boolean
   return actor.canWrite && actor.sections.includes(section);
 }
 
-export function canMutateRow(actor: CareActor, createdBy: string | null): boolean {
+export function viewerId(actor: CareActor): string {
+  if (actor.actorKind === 'share_link') return actor.linkId || '';
+  return actor.actorUserId || '';
+}
+
+export function canMutateRow(
+  actor: CareActor,
+  createdBy: string | null,
+  createdByLink?: string | null
+): boolean {
   if (actor.actorKind === 'owner') return true;
-  if (!actor.canWrite || !actor.actorUserId) return false;
+  if (!actor.canWrite) return false;
+  if (actor.actorKind === 'share_link') {
+    return Boolean(actor.linkId) && (createdByLink || null) === actor.linkId;
+  }
+  if (!actor.actorUserId) return false;
   return createdBy === actor.actorUserId;
+}
+
+export async function openShareWriter(
+  client: Client,
+  rawToken: string,
+  cookieLinkId: string | null,
+  fileId: string
+): Promise<CareActor | null> {
+  if (!rawToken || rawToken.length < 16 || !cookieLinkId || !fileId) return null;
+  const actor = await resolveShareAccess(client, rawToken);
+  if (!actor || !actor.canWrite || actor.linkId !== cookieLinkId || actor.fileId !== fileId) return null;
+  await client.query(`SELECT set_config('app.link_id', $1, false)`, [actor.linkId]);
+  return actor;
 }
 
 export async function assertAuthedSession(client: Client, jwtUser: JwtUser): Promise<boolean> {

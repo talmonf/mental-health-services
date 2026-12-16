@@ -96,6 +96,7 @@
     .nav-group.has-current:not(.is-open) > .nav-label { background: rgba(45, 90, 123, 0.1); }
     .nav-chevron { flex: none; width: 0.45em; height: 0.45em; margin-top: -0.2em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
     .nav-group.is-open .nav-chevron { margin-top: 0.15em; transform: rotate(-135deg); }
+    .table-wrap { overflow-x: auto; }
     .log-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
     .log-table th, .log-table td { text-align: start; padding: 4px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
     .log-table th { font-size: 0.75rem; color: var(--text-muted); font-weight: 700; }
@@ -546,7 +547,12 @@
     };
 
     const api = async (path, opts = {}) => {
-      const r = await fetch(path, { credentials: 'include', ...opts });
+      let url = path;
+      if (typeof location !== 'undefined' && path.startsWith('/api/care/')) {
+        const t = new URLSearchParams(location.search).get('t');
+        if (t && !/[?&]t=/.test(url)) url += (url.includes('?') ? '&' : '?') + 't=' + encodeURIComponent(t);
+      }
+      const r = await fetch(url, { credentials: 'include', ...opts });
       const data = await r.json().catch(() => ({}));
       return { ok: r.ok, status: r.status, data };
     };
@@ -1036,15 +1042,38 @@ ${body}
         return data;
       };
 
-      useEffect(() => { loadSession(); }, []);
       useEffect(() => {
-        if (user) loadBoot();
+        const t = new URLSearchParams(location.search).get('t');
+        if (t) {
+          (async () => {
+            const { ok, data } = await api('/api/care/share?t=' + encodeURIComponent(t));
+            if (!ok || !data || data.needsCode || !data.canWrite || !data.fileId) {
+              location.replace('/care-share?t=' + encodeURIComponent(t));
+              return;
+            }
+            setAllowed(Array.isArray(data.sections) ? data.sections : SHARE_SECTIONS);
+            setFileId(data.fileId);
+            setRole('share');
+            setBoot({
+              emailVerified: true,
+              careReady: true,
+              share: true,
+              file: { id: data.fileId, sections: data.sections || [] }
+            });
+            setUser({ id: 'share', email: '' });
+          })();
+          return;
+        }
+        loadSession();
+      }, []);
+      useEffect(() => {
+        if (user && user.id && user.id !== 'share') loadBoot();
       }, [user && user.id]);
 
       useEffect(() => {
-        if (!boot || !boot.careReady) return;
+        if (!boot || !boot.careReady || boot.share) return;
         api('/api/care/inbox').then(({ data }) => { if (data.items) setInbox(data.items); });
-      }, [boot && boot.careReady]);
+      }, [boot]);
 
       const afterReady = async (fid, sections, nextRole) => {
         setFileId(fid);
@@ -1511,7 +1540,7 @@ ${body}
                 </button>
                 {role === 'owner' && <button className="btn ghost" type="button" disabled={busy} onClick={exportZip}>{tr('ייצוא ZIP', 'Export ZIP')}</button>}
                 <a className="btn ghost" href="/">{tr('למדריך', 'To the guide')}</a>
-                <button className="btn ghost" type="button" onClick={async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = '/'; }}>{tr('יציאה', 'Sign out')}</button>
+                {role !== 'share' && <button className="btn ghost" type="button" onClick={async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = '/'; }}>{tr('יציאה', 'Sign out')}</button>}
               </div>
             </div>
           </header>
@@ -1696,13 +1725,14 @@ ${body}
           {tab === 'sharing' && role === 'owner' && (
             <Sharing
               grants={grants} links={links} newLinkUrl={newLinkUrl} busy={busy}
-              onInvite={async (p) => { const ok = await mutate('/api/care/grants', 'POST', p); if (ok) setNewLinkUrl(''); }}
+              onInvite={async (p) => { const ok = await mutate('/api/care/grants', 'POST', p); if (ok) setNewLinkUrl(''); return ok; }}
               onRevokeGrant={(id) => mutate('/api/care/grants-revoke', 'POST', { id })}
               onCreateLink={async (p) => {
                 const { ok, data } = await api('/api/care/links', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileId, ...p }) });
-                if (!ok) { setError(errHe(data, tr('יצירת הקישור נכשלה', 'The link could not be created'))); return; }
+                if (!ok) { setError(errHe(data, tr('יצירת הקישור נכשלה', 'The link could not be created'))); return false; }
                 setNewLinkUrl(data.url);
                 await refreshOpen();
+                return true;
               }}
               onRevokeLink={(id) => mutate('/api/care/links-revoke', 'POST', { id })}
             />
@@ -1810,7 +1840,7 @@ ${body}
                   <h3>{tr('מה אפשר לשמור', 'What you can keep')}</h3>
                   <p className="muted">{tr('סיכום שנפתח מיד, ציר זמן של פגישות ואירועים, מסמכים, תרופות, בדיקות דם ומדדים, אשפוזים ודיור, נכות, שירותים מיוחדים (שר״מ), סל שיקום, איבה וסיעוד, פרטים אישיים וקופת חולים, משפחה, אבחנות, טיפולים, פעילות גופנית, אנשי קשר ומחברת.', 'A summary that opens first, a timeline of meetings and events, documents, medications, blood tests and measures, hospital stays and housing, disability, special services, the rehabilitation basket, hostilities, and long-term care, personal details and health fund, family, diagnoses, treatments, physical activity, contacts, and a notebook.')}</p>
                   <h3>{tr('שיתוף', 'Sharing')}</h3>
-                  <p className="muted">{tr('אפשר להזמין משתמש רשום — לזמן מוגבל או כהרשאת משפחה — או ליצור קישור לקריאה בלי חשבון. בוחרים אילו סעיפים ייפתחו. הקישור בלי חשבון נפתח רק אחרי קוד שנשלח לאימייל שציינתם. אפשר לבטל גישה בכל עת. ביטול לא מוחק את מה שכבר נכתב בתיק.', 'You can invite a registered user, for a limited time or as family access, or create a read-only link that needs no account. You choose which sections open. A link without an account opens only after a code sent to the email you name. You can revoke access at any time. Revoking does not delete what is already in the file.')}</p>
+                  <p className="muted">{tr('אפשר להזמין אדם רשום, או ליצור קישור לאדם בלי חשבון. בשניהם בוחרים אילו סעיפים ייפתחו, קריאה או הוספה ועריכה, ולמשך זמן או עד ביטול. הקישור בלי חשבון מוצג פעם אחת ונפתח רק אחרי קוד שנשלח לאימייל שציינתם. אפשר לבטל גישה בכל עת. ביטול לא מוחק את מה שכבר נכתב בתיק.', 'You can invite a registered person, or create a link for a person without an account. For both, you choose which sections open, read-only or adding and editing, and a time limit or until you revoke it. A link without an account is shown once and opens only after a code sent to the email you name. You can revoke access at any time. Revoking does not delete what is already in the file.')}</p>
                   <h3>{tr('הורדה', 'Download')}</h3>
                   <p className="muted">
                     <button className="text-link" type="button" disabled={busy} onClick={exportZip}>{tr('ייצוא ZIP', 'Export ZIP')}</button>
@@ -2217,88 +2247,147 @@ ${body}
     }
 
     function Sharing({ grants, links, newLinkUrl, busy, onInvite, onRevokeGrant, onCreateLink, onRevokeLink }) {
+      const [open, setOpen] = useState(false);
+      const [channel, setChannel] = useState('registered');
       const [email, setEmail] = useState('');
       const [kind, setKind] = useState('timed');
       const [canWrite, setCanWrite] = useState(false);
       const [hours, setHours] = useState(24 * 7);
       const [secs, setSecs] = useState(SHARE_SECTIONS);
-      const [linkHours, setLinkHours] = useState(24);
-      const [linkEmail, setLinkEmail] = useState('');
       const toggle = (id) => setSecs((s) => s.includes(id) ? s.filter((x) => x !== id) : [...s, id]);
+      const untilLabel = (rowKind, expiresAt) => (
+        rowKind === 'proxy' ? tr('עד ביטול', 'Until revoked') : (expiresAt ? fmtDate(expiresAt) : '')
+      );
+      const accessRows = [
+        ...grants.map((g) => ({
+          key: 'g-' + g.id,
+          who: g.granteeEmail,
+          how: tr('אדם רשום', 'Registered person'),
+          kind: g.kind,
+          canWrite: g.canWrite,
+          until: untilLabel(g.kind, g.expiresAt),
+          sections: g.sections || [],
+          status: g.status,
+          createdAt: g.createdAt || '',
+          canRevoke: g.status === 'pending' || g.status === 'active',
+          revoke: () => onRevokeGrant(g.id)
+        })),
+        ...links.map((l) => {
+          const linkKind = l.kind === 'proxy' ? 'proxy' : 'timed';
+          const status = l.revokedAt ? 'revoked' : l.active ? 'active' : 'expired';
+          return {
+            key: 'l-' + l.id,
+            who: l.recipientEmail,
+            how: tr('בלי חשבון', 'No account'),
+            kind: linkKind,
+            canWrite: l.canWrite,
+            until: untilLabel(linkKind, l.expiresAt),
+            sections: l.sections || [],
+            status,
+            createdAt: l.createdAt || '',
+            canRevoke: Boolean(l.active),
+            revoke: () => onRevokeLink(l.id)
+          };
+        })
+      ].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      const submit = async () => {
+        const payload = { email: email.trim(), kind, canWrite, hours, sections: secs };
+        if (channel === 'link') await onCreateLink(payload);
+        else if (await onInvite(payload)) {
+          setEmail('');
+          setOpen(false);
+        }
+      };
       return (
-        <div>
-          <div className="card">
-            <h2>{tr('הזמנת אדם רשום', 'Invite a registered person')}</h2>
-            <p className="muted">{tr('יצטרכו להיכנס עם אותו אימייל ולאשר. גישת משפחה נשארת עד שתבטלו.', 'They sign in with that email and confirm. Family access stays until you revoke it.')}</p>
-            <Field label={tr('אימייל', 'Email')}><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-            <Field label={tr('סוג', 'Type')}>
-              <select value={kind} onChange={(e) => setKind(e.target.value)}>
-                <option value="timed">{tr('מוגבל בזמן', 'Time limited')}</option>
-                <option value="proxy">{tr('משפחה / ייפוי קבוע', 'Family / ongoing')}</option>
-              </select>
-            </Field>
-            {kind === 'timed' && (
-              <Field label={tr('משך', 'Duration')}>
-                <select value={hours} onChange={(e) => setHours(Number(e.target.value))}>
-                  <option value={24}>{tr('24 שעות', '24 hours')}</option>
-                  <option value={168}>{tr('שבוע', 'A week')}</option>
-                  <option value={720}>{tr('30 יום', '30 days')}</option>
-                  <option value={2160}>{tr('90 יום', '90 days')}</option>
+        <div className="card">
+          <h2>{tr('מי רואה את התיק', 'Who can see the file')}</h2>
+          <button className="btn" type="button" onClick={() => setOpen((v) => !v)}>
+            {open ? tr('ביטול', 'Cancel') : tr('הוספת הרשאה', 'Add a permission')}
+          </button>
+          {open && (
+            <form style={{ marginTop: 16 }} onSubmit={(e) => { e.preventDefault(); submit(); }}>
+              <Field label={tr('איך נותנים גישה', 'How access is given')}>
+                <select value={channel} onChange={(e) => setChannel(e.target.value)}>
+                  <option value="registered">{tr('הזמנת אדם רשום', 'Invite a registered person')}</option>
+                  <option value="link">{tr('קישור לאדם בלי חשבון', 'Link for a person without an account')}</option>
                 </select>
               </Field>
-            )}
-            <Field label={tr('הרשאה', 'Permission')}>
-              <select value={canWrite ? 'write' : 'read'} onChange={(e) => setCanWrite(e.target.value === 'write')}>
-                <option value="read">{tr('קריאה בלבד', 'Read only')}</option>
-                <option value="write">{tr('הוספה ועריכה של מה שהם כותבים', 'Add and edit what they write')}</option>
-              </select>
-            </Field>
-            <div className="checks">
-              {SHARE_SECTIONS.map((id) => (
-                <label key={id}><input type="checkbox" checked={secs.includes(id)} onChange={() => toggle(id)} />{sectionLabel(id)}</label>
-              ))}
+              {channel === 'link' ? (
+                <p className="muted">{tr('הקישור מוצג פעם אחת. התיק נפתח רק אחרי קוד שנשלח לאימייל הזה, והמייל לא כולל את הקישור. גישת משפחה נשארת עד שתבטלו.', 'The link is shown once. The file opens only after a code sent to this email, and the email does not include the link. Family access stays until you revoke it.')}</p>
+              ) : (
+                <p className="muted">{tr('יצטרכו להיכנס עם אותו אימייל ולאשר. גישת משפחה נשארת עד שתבטלו.', 'They sign in with that email and confirm. Family access stays until you revoke it.')}</p>
+              )}
+              <Field label={tr('אימייל', 'Email')}><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></Field>
+              <Field label={tr('סוג', 'Type')}>
+                <select value={kind} onChange={(e) => setKind(e.target.value)}>
+                  <option value="timed">{tr('מוגבל בזמן', 'Time limited')}</option>
+                  <option value="proxy">{tr('משפחה / ייפוי קבוע', 'Family / ongoing')}</option>
+                </select>
+              </Field>
+              {kind === 'timed' && (
+                <Field label={tr('משך', 'Duration')}>
+                  <select value={hours} onChange={(e) => setHours(Number(e.target.value))}>
+                    <option value={24}>{tr('24 שעות', '24 hours')}</option>
+                    <option value={168}>{tr('שבוע', 'A week')}</option>
+                    <option value={720}>{tr('30 יום', '30 days')}</option>
+                    <option value={2160}>{tr('90 יום', '90 days')}</option>
+                  </select>
+                </Field>
+              )}
+              <Field label={tr('הרשאה', 'Permission')}>
+                <select value={canWrite ? 'write' : 'read'} onChange={(e) => setCanWrite(e.target.value === 'write')}>
+                  <option value="read">{tr('קריאה בלבד', 'Read only')}</option>
+                  <option value="write">{tr('הוספה ועריכה של מה שהם כותבים', 'Add and edit what they write')}</option>
+                </select>
+              </Field>
+              <div className="checks">
+                {SHARE_SECTIONS.map((id) => (
+                  <label key={id}><input type="checkbox" checked={secs.includes(id)} onChange={() => toggle(id)} />{sectionLabel(id)}</label>
+                ))}
+              </div>
+              <button className="btn" disabled={busy || !email.trim() || secs.length === 0} type="submit">
+                {channel === 'link' ? tr('יצירת קישור', 'Create a link') : tr('שליחת הזמנה', 'Send invitation')}
+              </button>
+              {channel === 'link' && newLinkUrl && (
+                <p className="ok" style={{ wordBreak: 'break-all' }}>{newLinkUrl}<br />
+                  <button className="btn secondary" type="button" onClick={() => navigator.clipboard.writeText(newLinkUrl)}>{tr('העתקה', 'Copy')}</button>
+                </p>
+              )}
+            </form>
+          )}
+          {accessRows.length === 0 && <p className="muted">{tr('עדיין לא שיתפתם עם אף אחד.', 'You have not shared with anyone yet.')}</p>}
+          {accessRows.length > 0 && (
+            <div className="table-wrap">
+              <table className="log-table">
+                <thead>
+                  <tr>
+                    <th>{tr('מי', 'Who')}</th>
+                    <th>{tr('אופן', 'How')}</th>
+                    <th>{tr('סוג', 'Type')}</th>
+                    <th>{tr('הרשאה', 'Permission')}</th>
+                    <th>{tr('עד', 'Until')}</th>
+                    <th>{tr('סעיפים', 'Sections')}</th>
+                    <th>{tr('סטטוס', 'Status')}</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {accessRows.map((row) => (
+                    <tr key={row.key}>
+                      <td>{row.who}</td>
+                      <td>{row.how}</td>
+                      <td>{row.kind === 'proxy' ? tr('משפחה', 'Family') : tr('מוגבל בזמן', 'Time limited')}</td>
+                      <td>{row.canWrite ? tr('כתיבה', 'Write') : tr('קריאה', 'Read')}</td>
+                      <td>{row.until}</td>
+                      <td>{row.sections.map((s) => sectionLabel(s)).join(' · ')}</td>
+                      <td>{L(GRANT_STATUS, row.status) || row.status}</td>
+                      <td>{row.canRevoke && <button className="btn danger" type="button" onClick={row.revoke}>{tr('ביטול גישה', 'Revoke access')}</button>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <button className="btn" disabled={busy} type="button" onClick={() => onInvite({ email, kind, canWrite, hours, sections: secs })}>{tr('שליחת הזמנה', 'Send invitation')}</button>
-          </div>
-
-          <div className="card">
-            <h2>{tr('מי רואה את התיק', 'Who can see the file')}</h2>
-            {grants.length === 0 && <p className="muted">{tr('עדיין לא שיתפתם עם אף אחד.', 'You have not shared with anyone yet.')}</p>}
-            {grants.map((g) => (
-              <div className="item" key={g.id}>
-                <h3>{g.granteeEmail}</h3>
-                <div className="muted">{g.kind === 'proxy' ? tr('משפחה', 'Family') : tr('מוגבל בזמן', 'Time limited')} · {g.canWrite ? tr('כתיבה', 'Write') : tr('קריאה', 'Read')} · {L(GRANT_STATUS, g.status) || g.status}</div>
-                <div className="tiny">{(g.sections || []).map((s) => sectionLabel(s)).join(' · ')}{g.expiresAt ? ` · ${tr('עד', 'until')} ${fmtDate(g.expiresAt)}` : ''}</div>
-                {g.status !== 'revoked' && <button className="btn danger" type="button" onClick={() => onRevokeGrant(g.id)}>{tr('ביטול גישה', 'Revoke access')}</button>}
-              </div>
-            ))}
-          </div>
-
-          <div className="card">
-            <h2>{tr('קישור לרופא (בלי חשבון)', 'Link for a clinician (no account)')}</h2>
-            <p className="muted">{tr('קריאה בלבד. הקישור מוצג פעם אחת — העתיקו אותו ושלחו אותו בערוץ נפרד. התיק נפתח רק אחרי קוד שנשלח לאימייל הזה, והמייל לא כולל את הקישור. הסעיפים הם אלה שסומנו למעלה.', 'Read only. The link is shown once — copy it and send it by a separate channel. The file opens only after a code sent to this email, and the email does not include the link. The sections are the ones checked above.')}</p>
-            <Field label={tr('אימייל', 'Email')}><input type="email" required value={linkEmail} onChange={(e) => setLinkEmail(e.target.value)} autoComplete="email" /></Field>
-            <Field label={tr('תוקף', 'Valid for')}>
-              <select value={linkHours} onChange={(e) => setLinkHours(Number(e.target.value))}>
-                <option value={24}>{tr('24 שעות', '24 hours')}</option>
-                <option value={168}>{tr('שבוע', 'A week')}</option>
-                <option value={720}>{tr('30 יום', '30 days')}</option>
-              </select>
-            </Field>
-            <button className="btn" disabled={busy || !linkEmail.trim()} type="button" onClick={() => onCreateLink({ hours: linkHours, email: linkEmail.trim(), sections: secs })}>{tr('יצירת קישור', 'Create a link')}</button>
-            {newLinkUrl && (
-              <p className="ok" style={{ wordBreak: 'break-all' }}>{newLinkUrl}<br />
-                <button className="btn secondary" type="button" onClick={() => navigator.clipboard.writeText(newLinkUrl)}>{tr('העתקה', 'Copy')}</button>
-              </p>
-            )}
-            {links.map((l) => (
-              <div className="item" key={l.id}>
-                <div className="muted">{l.active ? tr('פעיל', 'Active') : tr('לא פעיל', 'Inactive')} · {tr('עד', 'until')} {fmtDate(l.expiresAt)}</div>
-                <div className="tiny">{[l.recipientEmail, (l.sections || []).map((s) => sectionLabel(s)).join(' · ')].filter(Boolean).join(' · ')}</div>
-                {l.active && <button className="btn danger" type="button" onClick={() => onRevokeLink(l.id)}>{tr('ביטול קישור', 'Revoke link')}</button>}
-              </div>
-            ))}
-          </div>
+          )}
         </div>
       );
     }

@@ -293,7 +293,7 @@
     }
     function showGate(emailHint) {
       const hint = esc(emailHint || '');
-      root.innerHTML = '<div class="app"><header><h1>תיק משותף</h1><p>קריאה בלבד. זה אינו תיק רפואי רשמי ואינו מיועד למצב חירום (1201 / 101).</p></header>'
+      root.innerHTML = '<div class="app"><header><h1>תיק משותף</h1><p>זה אינו תיק רפואי רשמי ואינו מיועד למצב חירום (1201 / 101).</p></header>'
         + '<div class="card"><p>כדי לראות את התיק, בקשו קוד בן 6 ספרות. הוא יישלח אל <strong>' + hint + '</strong>. המייל לא כולל את הקישור. הקוד תקף ל־10 דקות.</p>'
         + '<p class="muted">To see the file, request a 6-digit code. It is sent to this address and does not include the link. The code lasts 10 minutes.</p>'
         + '<div class="row"><button class="btn" id="send-code" type="button">שליחת קוד</button></div>'
@@ -344,6 +344,10 @@
       const data = await r.json().catch(() => ({}));
       if (!r.ok) { showInvalid(); return; }
       if (data.needsCode) { showGate(data.emailHint || ''); return; }
+      if (data.canWrite && data.fileId) {
+        location.replace('/personal-file?t=' + encodeURIComponent(token));
+        return;
+      }
       renderFile(data);
     }
     load();

@@ -54,6 +54,7 @@ import {
   consumeShareOtpCode,
   insertShareOtpCode,
   markShareViewed,
+  openShareWriter,
   parseSections,
   QUALIFICATIONS,
   resolveFileAccess,
@@ -63,6 +64,7 @@ import {
   sanitizeFilename,
   sniffAllowedFile,
   writeAudit,
+  viewerId,
   type CareActor,
   type CareSection,
 } from '../../lib/care';
@@ -162,7 +164,10 @@ async function requireActor(
     jsonError(res, 400, 'fileId is required');
     return null;
   }
-  const actor = await resolveFileAccess(client, { jwtUser, fileId });
+  const shareToken = q(req, 't');
+  const actor = shareToken
+    ? await openShareWriter(client, shareToken, (await getCareShareFromRequest(req))?.id || null, fileId)
+    : await resolveFileAccess(client, { jwtUser, fileId });
   if (!actor) {
     jsonError(res, 403, 'Forbidden');
     return null;
@@ -261,7 +266,7 @@ async function handleOtpVerify(req: VercelRequest, res: VercelResponse, client: 
 const ENCOUNTER_SELECT = `
   e.id::text, e.kind, e.occurred_on, e.title, e.summary,
   e.contact_id::text, e.org_id::text,
-  e.created_by_user_id::text, e.created_at, e.updated_at,
+  e.created_by_user_id::text, e.created_by_link_id::text, e.created_at, e.updated_at,
   c.name AS contact_name, o.name AS org_name
 `;
 
@@ -317,7 +322,10 @@ async function handleEncounters(req: VercelRequest, res: VercelResponse, client:
     );
     await writeAudit(client, actor, 'view', 'timeline', null);
     return res.status(200).json({
-      items: rows.map((r) => ({ ...mapEncounter(r), mine: r.created_by_user_id === jwtUser.id || actor.actorKind === 'owner' })),
+      items: rows.map((r) => ({
+        ...mapEncounter(r),
+        mine: actor.actorKind === 'owner' || r.created_by_user_id === viewerId(actor) || r.created_by_link_id === viewerId(actor),
+      })),
     });
   }
 
@@ -336,8 +344,8 @@ async function handleEncounters(req: VercelRequest, res: VercelResponse, client:
       `INSERT INTO care_encounters (file_id, created_by_user_id, kind, occurred_on, title, summary, contact_id, org_id)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
        RETURNING id::text, kind, occurred_on, title, summary, contact_id::text, org_id::text,
-                 created_by_user_id::text, created_at, updated_at`,
-      [actor.fileId, jwtUser.id, kind, occurredOn, title, summary || '', contactId, orgId]
+                 created_by_user_id::text, created_by_link_id::text, created_at, updated_at`,
+      [actor.fileId, actor.actorUserId, kind, occurredOn, title, summary || '', contactId, orgId]
     );
     await writeAudit(client, actor, 'create', 'timeline', rows[0].id);
     return res.status(201).json({ item: { ...mapEncounter(rows[0]), mine: true } });
@@ -346,11 +354,11 @@ async function handleEncounters(req: VercelRequest, res: VercelResponse, client:
   const id = itemIdFrom(req, body);
   if (!id) return jsonError(res, 400, 'id is required');
   const existing = await client.query(
-    `SELECT id::text, created_by_user_id::text FROM care_encounters WHERE id = $1 AND file_id = $2`,
+    `SELECT id::text, created_by_user_id::text, created_by_link_id::text FROM care_encounters WHERE id = $1 AND file_id = $2`,
     [id, actor.fileId]
   );
   if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-  if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+  if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
 
   if (req.method === 'DELETE') {
     await client.query(`DELETE FROM care_encounters WHERE id = $1`, [id]);
@@ -382,7 +390,7 @@ async function handleEncounters(req: VercelRequest, res: VercelResponse, client:
          updated_at = now()
        WHERE id = $1 AND file_id = $2
        RETURNING id::text, kind, occurred_on, title, summary, contact_id::text, org_id::text,
-                 created_by_user_id::text, created_at, updated_at`,
+                 created_by_user_id::text, created_by_link_id::text, created_at, updated_at`,
       [
         id,
         actor.fileId,
@@ -419,7 +427,7 @@ function mapDocument(row: Record<string, unknown>, jwtUserId: string, isOwner: b
     kind: row.kind === 'lab' ? 'lab' : 'other',
     createdByUserId: row.created_by_user_id ? String(row.created_by_user_id) : null,
     createdAt: isoTs(row.created_at),
-    mine: isOwner || row.created_by_user_id === jwtUserId,
+    mine: isOwner || row.created_by_user_id === jwtUserId || row.created_by_link_id === jwtUserId,
   };
 }
 
@@ -469,7 +477,7 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
     const fileId = fileIdFrom(req, body);
     if (!id || !fileId) return jsonError(res, 400, 'id is required');
     const existing = await client.query(
-      `SELECT created_by_user_id::text, kind, storage_key, hospitalization_id, housing_stay_id, disability_id, basket_id, claim_id
+      `SELECT created_by_user_id::text, created_by_link_id::text, kind, storage_key, hospitalization_id, housing_stay_id, disability_id, basket_id, claim_id
          FROM care_documents WHERE id = $1 AND file_id = $2`,
       [id, fileId]
     );
@@ -479,7 +487,7 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
     const actor = await requireActor(req, res, client, jwtUser, body, null, false);
     if (!actor) return null;
     if (!canReadDocument(actor, existing.rows[0])) return jsonError(res, 403, 'Forbidden');
-    if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+    if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
     await client.query(`DELETE FROM care_documents WHERE id = $1`, [id]);
     const storageKey = typeof existing.rows[0].storage_key === 'string' ? existing.rows[0].storage_key : '';
     if (storageKey) await removeStoredObjects([storageKey]);
@@ -521,7 +529,7 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
     const { rows } = await client.query(
       `SELECT d.id::text, d.original_filename, d.content_type, d.byte_size, d.encounter_id::text, d.lab_panel_id::text,
               d.hospitalization_id::text, d.housing_stay_id::text, d.disability_id::text, d.basket_id::text, d.claim_id::text, d.doc_role,
-              d.kind, d.created_by_user_id::text, d.created_at,
+              d.kind, d.created_by_user_id::text, d.created_by_link_id::text, d.created_at,
               COALESCE(hf.name_he, h.free_name, sf.name_he, hs.free_name, '') AS place_label
          FROM care_documents d
          LEFT JOIN care_hospitalizations h ON h.id = d.hospitalization_id
@@ -534,14 +542,14 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
     );
     await writeAudit(client, actor, 'view', section, null);
     return res.status(200).json({
-      items: rows.map((r) => mapDocument(r, jwtUser.id, actor.actorKind === 'owner')),
+      items: rows.map((r) => mapDocument(r, viewerId(actor), actor.actorKind === 'owner')),
     });
   }
 
   if (req.method === 'POST') {
     if (!fileEncryptionConfigured() || !s3Configured()) return jsonError(res, 500, 'Server misconfiguration');
     if (!canAddToSection(actor, section)) return jsonError(res, 403, 'Forbidden');
-    if (!rateLimit(`care-upload:${jwtUser.id}`, 30, 60 * 60 * 1000)) {
+    if (!rateLimit(`care-upload:${actor.linkId || actor.actorUserId || jwtUser.id}`, 30, 60 * 60 * 1000)) {
       return jsonError(res, 429, 'Too many attempts');
     }
     const filename = sanitizeFilename(body!.filename);
@@ -585,11 +593,11 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NULL,$16,$17)
          RETURNING id::text, original_filename, content_type, byte_size, encounter_id::text, lab_panel_id::text,
                    hospitalization_id::text, housing_stay_id::text, disability_id::text, basket_id::text, claim_id::text, doc_role,
-                   kind, created_by_user_id::text, created_at`,
+                   kind, created_by_user_id::text, created_by_link_id::text, created_at`,
         [
           id,
           actor.fileId,
-          jwtUser.id,
+          actor.actorUserId,
           encounterId,
           labPanelId,
           hospitalizationId,
@@ -617,7 +625,7 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
       throw err;
     }
     await writeAudit(client, actor, 'create', section, String(rows[0].id));
-    return res.status(201).json({ item: mapDocument(rows[0], jwtUser.id, true) });
+    return res.status(201).json({ item: mapDocument(rows[0], viewerId(actor), true) });
   }
 
   return jsonError(res, 405, 'Method not allowed');
@@ -675,7 +683,7 @@ function mapMedication(row: Record<string, unknown>, jwtUserId: string, isOwner:
     createdByUserId: row.created_by_user_id ? String(row.created_by_user_id) : null,
     createdAt: isoTs(row.created_at),
     updatedAt: isoTs(row.updated_at),
-    mine: isOwner || row.created_by_user_id === jwtUserId,
+    mine: isOwner || row.created_by_user_id === jwtUserId || row.created_by_link_id === jwtUserId,
   };
 }
 
@@ -688,7 +696,7 @@ async function handleMedications(req: VercelRequest, res: VercelResponse, client
   if (req.method === 'GET') {
     const { rows } = await client.query(
       `SELECT id::text, name, dose, schedule, started_on, ended_on, notes, status, prescriber, efficacy,
-              created_by_user_id::text, created_at, updated_at
+              created_by_user_id::text, created_by_link_id::text, created_at, updated_at
          FROM care_medications WHERE file_id = $1
         ORDER BY CASE status WHEN 'current' THEN 0 WHEN 'recommended' THEN 1 ELSE 2 END,
                  started_on DESC NULLS LAST, created_at DESC`,
@@ -696,7 +704,7 @@ async function handleMedications(req: VercelRequest, res: VercelResponse, client
     );
     await writeAudit(client, actor, 'view', 'medications', null);
     return res.status(200).json({
-      items: rows.map((r) => mapMedication(r, jwtUser.id, actor.actorKind === 'owner')),
+      items: rows.map((r) => mapMedication(r, viewerId(actor), actor.actorKind === 'owner')),
     });
   }
 
@@ -717,10 +725,10 @@ async function handleMedications(req: VercelRequest, res: VercelResponse, client
          (file_id, created_by_user_id, name, dose, schedule, started_on, ended_on, notes, status, prescriber, efficacy)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
        RETURNING id::text, name, dose, schedule, started_on, ended_on, notes, status, prescriber, efficacy,
-                 created_by_user_id::text, created_at, updated_at`,
+                 created_by_user_id::text, created_by_link_id::text, created_at, updated_at`,
       [
         actor.fileId,
-        jwtUser.id,
+        actor.actorUserId,
         name,
         dose || '',
         schedule || '',
@@ -733,17 +741,17 @@ async function handleMedications(req: VercelRequest, res: VercelResponse, client
       ]
     );
     await writeAudit(client, actor, 'create', 'medications', rows[0].id);
-    return res.status(201).json({ item: mapMedication(rows[0], jwtUser.id, true) });
+    return res.status(201).json({ item: mapMedication(rows[0], viewerId(actor), true) });
   }
 
   const id = itemIdFrom(req, body);
   if (!id) return jsonError(res, 400, 'id is required');
   const existing = await client.query(
-    `SELECT created_by_user_id::text FROM care_medications WHERE id = $1 AND file_id = $2`,
+    `SELECT created_by_user_id::text, created_by_link_id::text FROM care_medications WHERE id = $1 AND file_id = $2`,
     [id, actor.fileId]
   );
   if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-  if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+  if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
 
   if (req.method === 'DELETE') {
     await client.query(`DELETE FROM care_medications WHERE id = $1`, [id]);
@@ -775,7 +783,7 @@ async function handleMedications(req: VercelRequest, res: VercelResponse, client
          updated_at = now()
        WHERE id = $1 AND file_id = $2
        RETURNING id::text, name, dose, schedule, started_on, ended_on, notes, status, prescriber, efficacy,
-                 created_by_user_id::text, created_at, updated_at`,
+                 created_by_user_id::text, created_by_link_id::text, created_at, updated_at`,
       [
         id,
         actor.fileId,
@@ -791,7 +799,7 @@ async function handleMedications(req: VercelRequest, res: VercelResponse, client
       ]
     );
     await writeAudit(client, actor, 'update', 'medications', id);
-    return res.status(200).json({ item: mapMedication(rows[0], jwtUser.id, true) });
+    return res.status(200).json({ item: mapMedication(rows[0], viewerId(actor), true) });
   }
 
   return jsonError(res, 405, 'Method not allowed');
@@ -816,14 +824,14 @@ function mapContact(row: Record<string, unknown>, jwtUserId: string, isOwner: bo
     createdByUserId: row.created_by_user_id ? String(row.created_by_user_id) : null,
     createdAt: isoTs(row.created_at),
     updatedAt: isoTs(row.updated_at),
-    mine: isOwner || row.created_by_user_id === jwtUserId,
+    mine: isOwner || row.created_by_user_id === jwtUserId || row.created_by_link_id === jwtUserId,
   };
 }
 
 const CONTACT_SELECT = `
   c.id::text, c.kind, c.name, c.org_type, c.website, c.qualification, c.role,
   c.org_id::text, c.phone, c.email, c.referred_by_id::text, c.notes,
-  c.created_by_user_id::text, c.created_at, c.updated_at,
+  c.created_by_user_id::text, c.created_by_link_id::text, c.created_at, c.updated_at,
   o.name AS org_name, r.name AS referred_by_name
 `;
 
@@ -878,7 +886,7 @@ async function handleContacts(req: VercelRequest, res: VercelResponse, client: C
     const links = await loadContactStayLinks(client, actor.fileId);
     return res.status(200).json({
       items: rows.map((r) => ({
-        ...mapContact(r, jwtUser.id, actor.actorKind === 'owner'),
+        ...mapContact(r, viewerId(actor), actor.actorKind === 'owner'),
         hospitalizationIds: links.hospitalizations.get(String(r.id)) || [],
         housingStayIds: links.housing.get(String(r.id)) || [],
       })),
@@ -906,8 +914,8 @@ async function handleContacts(req: VercelRequest, res: VercelResponse, client: C
          (file_id, created_by_user_id, kind, name, org_type, website, qualification, role, org_id, phone, email, referred_by_id, notes)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
        RETURNING id::text, kind, name, org_type, website, qualification, role, org_id::text, phone, email,
-                 referred_by_id::text, notes, created_by_user_id::text, created_at, updated_at`,
-      [actor.fileId, jwtUser.id, kind, name, orgType, website, qualification, role, orgId, phone, email, referredById, notes]
+                 referred_by_id::text, notes, created_by_user_id::text, created_by_link_id::text, created_at, updated_at`,
+      [actor.fileId, actor.actorUserId, kind, name, orgType, website, qualification, role, orgId, phone, email, referredById, notes]
     );
     const createdId = String(rows[0].id);
     const stayLinks = await applyPostedStayLinks(client, res, actor.fileId, createdId, body!);
@@ -916,7 +924,7 @@ async function handleContacts(req: VercelRequest, res: VercelResponse, client: C
     const links = await loadContactStayLinks(client, actor.fileId);
     return res.status(201).json({
       item: {
-        ...mapContact(rows[0], jwtUser.id, true),
+        ...mapContact(rows[0], viewerId(actor), true),
         hospitalizationIds: links.hospitalizations.get(createdId) || [],
         housingStayIds: links.housing.get(createdId) || [],
       },
@@ -926,11 +934,11 @@ async function handleContacts(req: VercelRequest, res: VercelResponse, client: C
   const id = itemIdFrom(req, body);
   if (!id) return jsonError(res, 400, 'id is required');
   const existing = await client.query(
-    `SELECT created_by_user_id::text FROM care_contacts WHERE id = $1 AND file_id = $2`,
+    `SELECT created_by_user_id::text, created_by_link_id::text FROM care_contacts WHERE id = $1 AND file_id = $2`,
     [id, actor.fileId]
   );
   if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-  if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+  if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
 
   if (req.method === 'DELETE') {
     await client.query(`DELETE FROM care_contacts WHERE id = $1`, [id]);
@@ -979,7 +987,7 @@ async function handleContacts(req: VercelRequest, res: VercelResponse, client: C
          updated_at = now()
        WHERE id = $1 AND file_id = $2
        RETURNING id::text, kind, name, org_type, website, qualification, role, org_id::text, phone, email,
-                 referred_by_id::text, notes, created_by_user_id::text, created_at, updated_at`,
+                 referred_by_id::text, notes, created_by_user_id::text, created_by_link_id::text, created_at, updated_at`,
       [
         id,
         actor.fileId,
@@ -1001,7 +1009,7 @@ async function handleContacts(req: VercelRequest, res: VercelResponse, client: C
     const links = await loadContactStayLinks(client, actor.fileId);
     return res.status(200).json({
       item: {
-        ...mapContact(rows[0], jwtUser.id, true),
+        ...mapContact(rows[0], viewerId(actor), true),
         hospitalizationIds: links.hospitalizations.get(id) || [],
         housingStayIds: links.housing.get(id) || [],
       },
@@ -1018,7 +1026,7 @@ function mapNote(row: Record<string, unknown>, jwtUserId: string, isOwner: boole
     createdByUserId: row.created_by_user_id ? String(row.created_by_user_id) : null,
     createdAt: isoTs(row.created_at),
     updatedAt: isoTs(row.updated_at),
-    mine: isOwner || row.created_by_user_id === jwtUserId,
+    mine: isOwner || row.created_by_user_id === jwtUserId || row.created_by_link_id === jwtUserId,
   };
 }
 
@@ -1030,13 +1038,13 @@ async function handleNotes(req: VercelRequest, res: VercelResponse, client: Clie
 
   if (req.method === 'GET') {
     const { rows } = await client.query(
-      `SELECT id::text, body, created_by_user_id::text, created_at, updated_at
+      `SELECT id::text, body, created_by_user_id::text, created_by_link_id::text, created_at, updated_at
          FROM care_notes WHERE file_id = $1 ORDER BY created_at DESC`,
       [actor.fileId]
     );
     await writeAudit(client, actor, 'view', 'notes', null);
     return res.status(200).json({
-      items: rows.map((r) => mapNote(r, jwtUser.id, actor.actorKind === 'owner')),
+      items: rows.map((r) => mapNote(r, viewerId(actor), actor.actorKind === 'owner')),
     });
   }
 
@@ -1047,21 +1055,21 @@ async function handleNotes(req: VercelRequest, res: VercelResponse, client: Clie
     const { rows } = await client.query(
       `INSERT INTO care_notes (file_id, created_by_user_id, body)
        VALUES ($1,$2,$3)
-       RETURNING id::text, body, created_by_user_id::text, created_at, updated_at`,
-      [actor.fileId, jwtUser.id, noteBody]
+       RETURNING id::text, body, created_by_user_id::text, created_by_link_id::text, created_at, updated_at`,
+      [actor.fileId, actor.actorUserId, noteBody]
     );
     await writeAudit(client, actor, 'create', 'notes', rows[0].id);
-    return res.status(201).json({ item: mapNote(rows[0], jwtUser.id, true) });
+    return res.status(201).json({ item: mapNote(rows[0], viewerId(actor), true) });
   }
 
   const id = itemIdFrom(req, body);
   if (!id) return jsonError(res, 400, 'id is required');
   const existing = await client.query(
-    `SELECT created_by_user_id::text FROM care_notes WHERE id = $1 AND file_id = $2`,
+    `SELECT created_by_user_id::text, created_by_link_id::text FROM care_notes WHERE id = $1 AND file_id = $2`,
     [id, actor.fileId]
   );
   if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-  if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+  if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
 
   if (req.method === 'DELETE') {
     await client.query(`DELETE FROM care_notes WHERE id = $1`, [id]);
@@ -1075,11 +1083,11 @@ async function handleNotes(req: VercelRequest, res: VercelResponse, client: Clie
     const { rows } = await client.query(
       `UPDATE care_notes SET body = $3, updated_at = now()
        WHERE id = $1 AND file_id = $2
-       RETURNING id::text, body, created_by_user_id::text, created_at, updated_at`,
+       RETURNING id::text, body, created_by_user_id::text, created_by_link_id::text, created_at, updated_at`,
       [id, actor.fileId, noteBody]
     );
     await writeAudit(client, actor, 'update', 'notes', id);
-    return res.status(200).json({ item: mapNote(rows[0], jwtUser.id, true) });
+    return res.status(200).json({ item: mapNote(rows[0], viewerId(actor), true) });
   }
 
   return jsonError(res, 405, 'Method not allowed');
@@ -1091,7 +1099,7 @@ function rowMeta(row: Record<string, unknown>, jwtUserId: string, isOwner: boole
     createdByUserId: row.created_by_user_id ? String(row.created_by_user_id) : null,
     createdAt: isoTs(row.created_at),
     updatedAt: isoTs(row.updated_at),
-    mine: isOwner || row.created_by_user_id === jwtUserId,
+    mine: isOwner || row.created_by_user_id === jwtUserId || row.created_by_link_id === jwtUserId,
   };
 }
 
@@ -1123,7 +1131,7 @@ async function handleRowCrud(
     );
     await writeAudit(client, actor, 'view', spec.section, null);
     return res.status(200).json({
-      items: rows.map((r) => spec.map(r, jwtUser.id, actor.actorKind === 'owner')),
+      items: rows.map((r) => spec.map(r, viewerId(actor), actor.actorKind === 'owner')),
     });
   }
 
@@ -1138,20 +1146,20 @@ async function handleRowCrud(
       `INSERT INTO ${spec.table} (file_id, created_by_user_id, ${cols.join(', ')})
        VALUES ($1,$2,${ph.join(',')})
        RETURNING ${spec.select}`,
-      [actor.fileId, jwtUser.id, ...vals]
+      [actor.fileId, actor.actorUserId, ...vals]
     );
     await writeAudit(client, actor, 'create', spec.section, rows[0].id);
-    return res.status(201).json({ item: spec.map(rows[0], jwtUser.id, true) });
+    return res.status(201).json({ item: spec.map(rows[0], viewerId(actor), true) });
   }
 
   const id = itemIdFrom(req, body);
   if (!id) return jsonError(res, 400, 'id is required');
   const existing = await client.query(
-    `SELECT created_by_user_id::text FROM ${spec.table} WHERE id = $1 AND file_id = $2`,
+    `SELECT created_by_user_id::text, created_by_link_id::text FROM ${spec.table} WHERE id = $1 AND file_id = $2`,
     [id, actor.fileId]
   );
   if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-  if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+  if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
 
   if (req.method === 'DELETE') {
     await client.query(`DELETE FROM ${spec.table} WHERE id = $1`, [id]);
@@ -1172,7 +1180,7 @@ async function handleRowCrud(
       [id, actor.fileId, ...vals]
     );
     await writeAudit(client, actor, 'update', spec.section, id);
-    return res.status(200).json({ item: spec.map(rows[0], jwtUser.id, true) });
+    return res.status(200).json({ item: spec.map(rows[0], viewerId(actor), true) });
   }
 
   return jsonError(res, 405, 'Method not allowed');
@@ -1206,7 +1214,7 @@ async function handleRights(req: VercelRequest, res: VercelResponse, client: Cli
     section: 'rights',
     table: 'care_rights',
     select:
-      'id::text, kind, status, percent_a, percent_b, valid_until, summary, notes, created_by_user_id::text, created_at, updated_at',
+      'id::text, kind, status, percent_a, percent_b, valid_until, summary, notes, created_by_user_id::text, created_by_link_id::text, created_at, updated_at',
     order: 'created_at DESC',
     map: (row, jwtId, owner) => ({
       ...rowMeta(row, jwtId, owner),
@@ -1245,7 +1253,7 @@ async function handleCommittees(req: VercelRequest, res: VercelResponse, client:
     section: 'rights',
     table: 'care_committees',
     select:
-      'id::text, rights_id::text, disability_id::text, basket_id::text, claim_id::text, body, title, scheduled_on, scheduled_time, place, status, remind, last_reminded_on, notes, created_by_user_id::text, created_at, updated_at',
+      'id::text, rights_id::text, disability_id::text, basket_id::text, claim_id::text, body, title, scheduled_on, scheduled_time, place, status, remind, last_reminded_on, notes, created_by_user_id::text, created_by_link_id::text, created_at, updated_at',
     order: 'scheduled_on ASC',
     map: (row, jwtId, owner) => ({
       ...rowMeta(row, jwtId, owner),
@@ -1294,7 +1302,7 @@ async function handleHmoHistory(req: VercelRequest, res: VercelResponse, client:
     section: 'profile',
     table: 'care_hmo_history',
     select:
-      'id::text, hmo, started_on, ended_on, notes, created_by_user_id::text, created_at, updated_at',
+      'id::text, hmo, started_on, ended_on, notes, created_by_user_id::text, created_by_link_id::text, created_at, updated_at',
     order: 'started_on DESC NULLS LAST, created_at DESC',
     map: (row, jwtId, owner) => ({
       ...rowMeta(row, jwtId, owner),
@@ -1321,7 +1329,7 @@ async function handleFamily(req: VercelRequest, res: VercelResponse, client: Cli
     section: 'family',
     table: 'care_family',
     select:
-      'id::text, name, relation, phone, email, lives_with, involved, notes, created_by_user_id::text, created_at, updated_at',
+      'id::text, name, relation, phone, email, lives_with, involved, notes, created_by_user_id::text, created_by_link_id::text, created_at, updated_at',
     order: 'created_at DESC',
     map: (row, jwtId, owner) => ({
       ...rowMeta(row, jwtId, owner),
@@ -1355,7 +1363,7 @@ async function handleDiagnoses(req: VercelRequest, res: VercelResponse, client: 
     section: 'diagnoses',
     table: 'care_diagnoses',
     select:
-      'id::text, name, code, diagnosed_on, diagnosed_by, status, notes, created_by_user_id::text, created_at, updated_at',
+      'id::text, name, code, diagnosed_on, diagnosed_by, status, notes, created_by_user_id::text, created_by_link_id::text, created_at, updated_at',
     order: 'diagnosed_on DESC NULLS LAST, created_at DESC',
     map: (row, jwtId, owner) => ({
       ...rowMeta(row, jwtId, owner),
@@ -1388,7 +1396,7 @@ async function handleTherapy(req: VercelRequest, res: VercelResponse, client: Cl
     section: 'therapy',
     table: 'care_therapy',
     select:
-      'id::text, modality, therapist_name, started_on, ended_on, frequency, notes, created_by_user_id::text, created_at, updated_at',
+      'id::text, modality, therapist_name, started_on, ended_on, frequency, notes, created_by_user_id::text, created_by_link_id::text, created_at, updated_at',
     order: 'started_on DESC NULLS LAST, created_at DESC',
     map: (row, jwtId, owner) => ({
       ...rowMeta(row, jwtId, owner),
@@ -1420,7 +1428,7 @@ async function handleActivities(req: VercelRequest, res: VercelResponse, client:
     section: 'activity',
     table: 'care_activities',
     select:
-      'id::text, kind, name, frequency, started_on, notes, created_by_user_id::text, created_at, updated_at',
+      'id::text, kind, name, frequency, started_on, notes, created_by_user_id::text, created_by_link_id::text, created_at, updated_at',
     order: 'created_at DESC',
     map: (row, jwtId, owner) => ({
       ...rowMeta(row, jwtId, owner),
@@ -1479,7 +1487,7 @@ async function handleLabPanels(req: VercelRequest, res: VercelResponse, client: 
   return handleRowCrud(req, res, client, jwtUser, {
     section: 'labs',
     table: 'care_lab_panels',
-    select: 'id::text, drawn_on, lab_name, notes, created_by_user_id::text, created_at, updated_at',
+    select: 'id::text, drawn_on, lab_name, notes, created_by_user_id::text, created_by_link_id::text, created_at, updated_at',
     order: 'drawn_on DESC, created_at DESC',
     map: (row, jwtId, owner) => ({
       ...rowMeta(row, jwtId, owner),
@@ -1507,13 +1515,13 @@ async function handleLabResults(req: VercelRequest, res: VercelResponse, client:
     if (!actor) return null;
     const { rows } = await client.query(
       `SELECT id::text, panel_id::text, marker, custom_name, value, unit, flag, measured_on, notes,
-              created_by_user_id::text, created_at, updated_at
+              created_by_user_id::text, created_by_link_id::text, created_at, updated_at
          FROM care_lab_results WHERE file_id = $1
         ORDER BY measured_on DESC, created_at DESC`,
       [actor.fileId]
     );
     await writeAudit(client, actor, 'view', 'labs', null);
-    const items = rows.map((r) => mapLabResult(r, jwtUser.id, actor.actorKind === 'owner'));
+    const items = rows.map((r) => mapLabResult(r, viewerId(actor), actor.actorKind === 'owner'));
     return res.status(200).json({ items, current: latestLabs(items) });
   }
   if ((req.method === 'POST' || req.method === 'PATCH') && body && isUuid(body.panelId)) {
@@ -1528,7 +1536,7 @@ async function handleLabResults(req: VercelRequest, res: VercelResponse, client:
     section: 'labs',
     table: 'care_lab_results',
     select:
-      'id::text, panel_id::text, marker, custom_name, value, unit, flag, measured_on, notes, created_by_user_id::text, created_at, updated_at',
+      'id::text, panel_id::text, marker, custom_name, value, unit, flag, measured_on, notes, created_by_user_id::text, created_by_link_id::text, created_at, updated_at',
     order: 'measured_on DESC, created_at DESC',
     map: mapLabResult,
     parse: (b) => {
@@ -1704,7 +1712,7 @@ async function handleProfile(req: VercelRequest, res: VercelResponse, client: Cl
      VALUES ($1,$2,${insertPh.join(',')})
      ON CONFLICT (file_id) DO UPDATE SET ${updates}, updated_at = now()
      RETURNING *`,
-    [actor.fileId, jwtUser.id, ...vals]
+    [actor.fileId, actor.actorUserId, ...vals]
   );
   await writeAudit(client, actor, rows[0] ? 'update' : 'create', 'profile', actor.fileId);
   return res.status(200).json({ item: profileForActor(saved[0], actor) });
@@ -1758,7 +1766,7 @@ async function handleIntake(req: VercelRequest, res: VercelResponse, client: Cli
      VALUES ($1,$2,${insertPh.join(',')})
      ON CONFLICT (file_id) DO UPDATE SET ${updates}, updated_at = now()
      RETURNING *`,
-    [actor.fileId, jwtUser.id, ...vals]
+    [actor.fileId, actor.actorUserId, ...vals]
   );
   await writeAudit(client, actor, rows[0] ? 'update' : 'create', 'intake', actor.fileId);
   return res.status(200).json({ item: mapIntake(saved[0]) });
@@ -1941,21 +1949,27 @@ async function handleLinks(req: VercelRequest, res: VercelResponse, client: Clie
 
   if (req.method === 'GET') {
     const { rows } = await client.query(
-      `SELECT id::text, recipient_email, sections, expires_at, revoked_at, created_at, last_viewed_at
+      `SELECT id::text, recipient_email, kind, can_write, sections, expires_at, revoked_at, created_at, last_viewed_at
          FROM care_share_links WHERE file_id = $1 ORDER BY created_at DESC`,
       [actor.fileId]
     );
     return res.status(200).json({
-      items: rows.map((r) => ({
-        id: r.id,
-        recipientEmail: r.recipient_email || '',
-        sections: r.sections,
-        expiresAt: isoTs(r.expires_at),
-        revokedAt: isoTs(r.revoked_at),
-        createdAt: isoTs(r.created_at),
-        lastViewedAt: isoTs(r.last_viewed_at),
-        active: !r.revoked_at && new Date(r.expires_at).getTime() > Date.now(),
-      })),
+      items: rows.map((r) => {
+        const kind = r.kind === 'proxy' ? 'proxy' : 'timed';
+        const active = !r.revoked_at && (kind === 'proxy' || (r.expires_at && new Date(r.expires_at).getTime() > Date.now()));
+        return {
+          id: r.id,
+          recipientEmail: r.recipient_email || '',
+          kind,
+          canWrite: Boolean(r.can_write),
+          sections: r.sections,
+          expiresAt: isoTs(r.expires_at),
+          revokedAt: isoTs(r.revoked_at),
+          createdAt: isoTs(r.created_at),
+          lastViewedAt: isoTs(r.last_viewed_at),
+          active,
+        };
+      }),
     });
   }
 
@@ -1965,25 +1979,35 @@ async function handleLinks(req: VercelRequest, res: VercelResponse, client: Clie
     return jsonError(res, 429, 'Too many attempts');
   }
   const email = normalizeEmail(body!.email);
+  const kind = body!.kind === 'proxy' ? 'proxy' : body!.kind === 'timed' ? 'timed' : null;
   const sections = parseSections(body!.sections);
-  const hours = Number(body!.hours);
-  if (!email || !sections || ![24, 24 * 7, 24 * 30].includes(hours)) return jsonError(res, 400, 'Invalid link');
+  const canWrite = body!.canWrite === true;
+  if (!email || !kind || !sections) return jsonError(res, 400, 'Invalid link');
+  let expiresAt: string | null = null;
+  if (kind === 'timed') {
+    const hours = Number(body!.hours);
+    if (![24, 24 * 7, 24 * 30, 24 * 90].includes(hours)) return jsonError(res, 400, 'Invalid duration');
+    expiresAt = new Date(Date.now() + hours * 3600 * 1000).toISOString();
+  }
   const raw = newRawToken();
-  const expiresAt = new Date(Date.now() + hours * 3600 * 1000).toISOString();
   const { rows } = await client.query(
-    `INSERT INTO care_share_links (file_id, token_hash, recipient_email, sections, expires_at, created_by_user_id)
-     VALUES ($1,$2,$3,$4,$5,$6)
-     RETURNING id::text, recipient_email, sections, expires_at, created_at`,
-    [actor.fileId, hashToken(raw), email, sections, expiresAt, jwtUser.id]
+    `INSERT INTO care_share_links
+       (file_id, token_hash, recipient_email, kind, can_write, sections, expires_at, created_by_user_id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+     RETURNING id::text, recipient_email, kind, can_write, sections, expires_at, created_at`,
+    [actor.fileId, hashToken(raw), email, kind, canWrite, sections, expiresAt, jwtUser.id]
   );
   await writeAudit(client, actor, 'link_create', null, rows[0].id);
   return res.status(201).json({
     item: {
       id: rows[0].id,
       recipientEmail: rows[0].recipient_email,
+      kind: rows[0].kind,
+      canWrite: Boolean(rows[0].can_write),
       sections: rows[0].sections,
       expiresAt: isoTs(rows[0].expires_at),
       createdAt: isoTs(rows[0].created_at),
+      active: true,
     },
     url: `${appUrl()}/care-share?t=${encodeURIComponent(raw)}`,
   });
@@ -2241,7 +2265,7 @@ async function handleShare(req: VercelRequest, res: VercelResponse, client: Clie
   const payload = await loadSharePayload(client, actor);
   await markShareViewed(client, actor.linkId);
   await writeAudit(client, actor, 'link_view', null, actor.linkId);
-  return res.status(200).json(payload);
+  return res.status(200).json({ ...payload, canWrite: actor.canWrite, fileId: actor.fileId });
 }
 
 async function handleShareOtpRequest(req: VercelRequest, res: VercelResponse, client: Client) {
@@ -2537,6 +2561,34 @@ async function handleCounts(req: VercelRequest, res: VercelResponse, client: Cli
   return res.status(200).json({ counts });
 }
 
+const SHARE_WRITER_ACTIONS = new Set([
+  'counts',
+  'encounters',
+  'documents',
+  'document-download',
+  'medications',
+  'contacts',
+  'notes',
+  'rights',
+  'committees',
+  'profile',
+  'hmo-history',
+  'family',
+  'diagnoses',
+  'therapy',
+  'activities',
+  'intake',
+  'lab-results',
+  'lab-panels',
+  'facilities',
+  'hospitalizations',
+  'housing',
+  'disabilities',
+  'benefit-claims',
+  'baskets',
+  'basket-services',
+]);
+
 const STEPUP_ACTIONS = new Set([
   'bootstrap',
   'counts',
@@ -2600,14 +2652,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (action === 'share-otp-request') return await handleShareOtpRequest(req, res, client);
     if (action === 'share-otp-verify') return await handleShareOtpVerify(req, res, client);
 
-    const jwtUser = await requireUser(req, res, client);
-    if (!jwtUser) return;
-
-    if (action === 'otp-request') return await handleOtpRequest(req, res, client, jwtUser);
-    if (action === 'otp-verify') return await handleOtpVerify(req, res, client, jwtUser);
-
-    if (STEPUP_ACTIONS.has(action) && action !== 'bootstrap') {
-      if (!(await requireStepup(req, res, jwtUser))) return;
+    const shareToken = q(req, 't');
+    let jwtUser: JwtUser;
+    if (shareToken) {
+      if (!SHARE_WRITER_ACTIONS.has(action)) return jsonError(res, 403, 'Forbidden');
+      jwtUser = { id: '00000000-0000-0000-0000-000000000000', email: '', isAdmin: false, iat: 0 };
+    } else {
+      const user = await requireUser(req, res, client);
+      if (!user) return;
+      jwtUser = user;
+      if (action === 'otp-request') return await handleOtpRequest(req, res, client, jwtUser);
+      if (action === 'otp-verify') return await handleOtpVerify(req, res, client, jwtUser);
+      if (STEPUP_ACTIONS.has(action) && action !== 'bootstrap') {
+        if (!(await requireStepup(req, res, jwtUser))) return;
+      }
     }
 
     switch (action) {
@@ -2616,7 +2674,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       case 'counts':
         return await handleCounts(req, res, client, jwtUser);
       case 'encounters':
-        if (!(await requireStepup(req, res, jwtUser))) return;
+        if (!shareToken && !(await requireStepup(req, res, jwtUser))) return;
         return await handleEncounters(req, res, client, jwtUser);
       case 'documents':
         return await handleDocuments(req, res, client, jwtUser);

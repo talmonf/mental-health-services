@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Client } from 'pg';
 import type { JwtUser } from './auth';
-import { parseJsonBody } from './auth';
+import { getCareShareFromRequest, parseJsonBody } from './auth';
 import {
   ALTERNATIVE_TYPES,
   BASKET_SERVICE_STATUSES,
@@ -18,9 +18,11 @@ import {
   isUuid,
   isoDate,
   isoTs,
+  openShareWriter,
   resolveFileAccess,
   RIGHTS_STATUSES,
   STAY_KINDS,
+  viewerId,
   writeAudit,
   type CareActor,
   type CareSection,
@@ -92,7 +94,10 @@ async function actorFor(
     jsonError(res, 400, 'fileId is required');
     return null;
   }
-  const actor = await resolveFileAccess(client, { jwtUser, fileId });
+  const shareToken = q(req, 't');
+  const actor = shareToken
+    ? await openShareWriter(client, shareToken, (await getCareShareFromRequest(req))?.id || null, fileId)
+    : await resolveFileAccess(client, { jwtUser, fileId });
   if (!actor || !canReadSection(actor, section)) {
     jsonError(res, 403, 'Forbidden');
     return null;
@@ -186,7 +191,7 @@ function rowMine(row: Record<string, unknown>, jwtUserId: string, isOwner: boole
     createdByUserId: row.created_by_user_id ? String(row.created_by_user_id) : null,
     createdAt: isoTs(row.created_at),
     updatedAt: isoTs(row.updated_at),
-    mine: isOwner || row.created_by_user_id === jwtUserId,
+    mine: isOwner || row.created_by_user_id === jwtUserId || row.created_by_link_id === jwtUserId,
   };
 }
 
@@ -206,7 +211,7 @@ function mapDoc(row: Record<string, unknown>, jwtUserId: string, isOwner: boolea
     byteSize: Number(row.byte_size) || 0,
     docRole: String(row.doc_role || ''),
     createdAt: isoTs(row.created_at),
-    mine: isOwner || row.created_by_user_id === jwtUserId,
+    mine: isOwner || row.created_by_user_id === jwtUserId || row.created_by_link_id === jwtUserId,
   };
 }
 
@@ -220,7 +225,7 @@ async function docsByParent(
   const grouped = new Map<string, DocRow[]>();
   if (!ids.length) return grouped;
   const { rows } = await client.query(
-    `SELECT id::text, ${column}::text AS parent_id, original_filename, byte_size, doc_role, created_by_user_id::text, created_at
+    `SELECT id::text, ${column}::text AS parent_id, original_filename, byte_size, doc_role, created_by_user_id::text, created_by_link_id::text, created_at
        FROM care_documents WHERE ${column} = ANY($1::uuid[]) ORDER BY created_at DESC`,
     [ids]
   );
@@ -262,7 +267,10 @@ export async function handleFacilities(req: VercelRequest, res: VercelResponse, 
   if (req.method !== 'GET') return jsonError(res, 405, 'Method not allowed');
   const fileId = fileIdFrom(req, {});
   if (!fileId) return jsonError(res, 400, 'fileId is required');
-  const actor = await resolveFileAccess(client, { jwtUser, fileId });
+  const shareToken = q(req, 't');
+  const actor = shareToken
+    ? await openShareWriter(client, shareToken, (await getCareShareFromRequest(req))?.id || null, fileId)
+    : await resolveFileAccess(client, { jwtUser, fileId });
   if (!actor) return jsonError(res, 403, 'Forbidden');
   const kind = q(req, 'kind');
   const params: unknown[] = [];
@@ -295,7 +303,7 @@ export async function handleFacilities(req: VercelRequest, res: VercelResponse, 
 
 const HOSP_SELECT = `
   h.id::text, h.facility_id::text, h.free_name, h.stay_kind, h.alternative_type,
-  h.started_on, h.ended_on, h.notes, h.created_by_user_id::text, h.created_at, h.updated_at,
+  h.started_on, h.ended_on, h.notes, h.created_by_user_id::text, h.created_by_link_id::text, h.created_at, h.updated_at,
   f.name_he AS facility_name
 `;
 
@@ -353,18 +361,18 @@ export async function handleHospitalizations(
 
   if (req.method === 'GET') {
     await writeAudit(client, actor, 'view', 'hospitalizations', null);
-    return res.status(200).json({ items: await listHospitalizations(client, actor.fileId, jwtUser.id, owner) });
+    return res.status(200).json({ items: await listHospitalizations(client, actor.fileId, viewerId(actor), owner) });
   }
 
   const id = itemIdFrom(req, body);
   if (req.method === 'DELETE') {
     if (!id) return jsonError(res, 400, 'id is required');
     const existing = await client.query(
-      `SELECT created_by_user_id::text FROM care_hospitalizations WHERE id = $1 AND file_id = $2`,
+      `SELECT created_by_user_id::text, created_by_link_id::text FROM care_hospitalizations WHERE id = $1 AND file_id = $2`,
       [id, actor.fileId]
     );
     if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-    if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+    if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
     await client.query(`DELETE FROM care_facility_suggestions WHERE target_id = $1`, [id]);
     await client.query(`DELETE FROM care_hospitalizations WHERE id = $1`, [id]);
     await writeAudit(client, actor, 'delete', 'hospitalizations', id);
@@ -403,18 +411,18 @@ export async function handleHospitalizations(
            (file_id, created_by_user_id, facility_id, free_name, stay_kind, alternative_type, started_on, ended_on, notes)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
          RETURNING id::text`,
-        [actor.fileId, jwtUser.id, facilityId, facilityId ? '' : freeName || '', stayKind, alternativeType, startedOn, endedOn ?? null, notes || '']
+        [actor.fileId, actor.actorUserId, facilityId, facilityId ? '' : freeName || '', stayKind, alternativeType, startedOn, endedOn ?? null, notes || '']
       );
       savedId = String(rows[0].id);
       await writeAudit(client, actor, 'create', 'hospitalizations', savedId);
     } else {
       if (!id) return jsonError(res, 400, 'id is required');
       const existing = await client.query(
-        `SELECT created_by_user_id::text FROM care_hospitalizations WHERE id = $1 AND file_id = $2`,
+        `SELECT created_by_user_id::text, created_by_link_id::text FROM care_hospitalizations WHERE id = $1 AND file_id = $2`,
         [id, actor.fileId]
       );
       if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-      if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+      if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
       await client.query(
         `UPDATE care_hospitalizations SET
            facility_id = $3, free_name = $4, stay_kind = $5, alternative_type = $6,
@@ -425,14 +433,14 @@ export async function handleHospitalizations(
       await writeAudit(client, actor, 'update', 'hospitalizations', id);
     }
     await replaceJunction(client, 'care_hospitalization_contacts', 'hospitalization_id', savedId!, contactIds);
-    await syncSuggestion(client, actor, jwtUser.email, {
+    await syncSuggestion(client, actor, actor.recipientEmail || jwtUser.email, {
       context: 'hospitalization',
       freeName: facilityId ? '' : freeName || '',
       facilityId,
       targetTable: 'care_hospitalizations',
       targetId: savedId!,
     });
-    const items = await listHospitalizations(client, actor.fileId, jwtUser.id, true);
+    const items = await listHospitalizations(client, actor.fileId, viewerId(actor), true);
     const item = items.find((it) => it.id === savedId);
     return res.status(req.method === 'POST' ? 201 : 200).json({ item });
   } catch (err) {
@@ -443,7 +451,7 @@ export async function handleHospitalizations(
 
 const HOUSING_SELECT = `
   h.id::text, h.facility_id::text, h.free_name, h.housing_type,
-  h.started_on, h.ended_on, h.notes, h.created_by_user_id::text, h.created_at, h.updated_at,
+  h.started_on, h.ended_on, h.notes, h.created_by_user_id::text, h.created_by_link_id::text, h.created_at, h.updated_at,
   f.name_he AS facility_name
 `;
 
@@ -491,18 +499,18 @@ export async function handleHousing(req: VercelRequest, res: VercelResponse, cli
 
   if (req.method === 'GET') {
     await writeAudit(client, actor, 'view', 'housing', null);
-    return res.status(200).json({ items: await listHousing(client, actor.fileId, jwtUser.id, actor.actorKind === 'owner') });
+    return res.status(200).json({ items: await listHousing(client, actor.fileId, viewerId(actor), actor.actorKind === 'owner') });
   }
 
   const id = itemIdFrom(req, body);
   if (req.method === 'DELETE') {
     if (!id) return jsonError(res, 400, 'id is required');
     const existing = await client.query(
-      `SELECT created_by_user_id::text FROM care_housing_stays WHERE id = $1 AND file_id = $2`,
+      `SELECT created_by_user_id::text, created_by_link_id::text FROM care_housing_stays WHERE id = $1 AND file_id = $2`,
       [id, actor.fileId]
     );
     if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-    if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+    if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
     await client.query(`DELETE FROM care_facility_suggestions WHERE target_id = $1`, [id]);
     await client.query(`UPDATE care_basket_services SET housing_stay_id = NULL WHERE housing_stay_id = $1`, [id]);
     await client.query(`DELETE FROM care_housing_stays WHERE id = $1`, [id]);
@@ -531,18 +539,18 @@ export async function handleHousing(req: VercelRequest, res: VercelResponse, cli
         `INSERT INTO care_housing_stays
            (file_id, created_by_user_id, facility_id, free_name, housing_type, started_on, ended_on, notes)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id::text`,
-        [actor.fileId, jwtUser.id, facilityId, facilityId ? '' : freeName || '', housingType, startedOn, endedOn ?? null, notes || '']
+        [actor.fileId, actor.actorUserId, facilityId, facilityId ? '' : freeName || '', housingType, startedOn, endedOn ?? null, notes || '']
       );
       savedId = String(rows[0].id);
       await writeAudit(client, actor, 'create', 'housing', savedId);
     } else {
       if (!id) return jsonError(res, 400, 'id is required');
       const existing = await client.query(
-        `SELECT created_by_user_id::text FROM care_housing_stays WHERE id = $1 AND file_id = $2`,
+        `SELECT created_by_user_id::text, created_by_link_id::text FROM care_housing_stays WHERE id = $1 AND file_id = $2`,
         [id, actor.fileId]
       );
       if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-      if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+      if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
       await client.query(
         `UPDATE care_housing_stays SET
            facility_id = $3, free_name = $4, housing_type = $5, started_on = $6, ended_on = $7, notes = $8, updated_at = now()
@@ -552,14 +560,14 @@ export async function handleHousing(req: VercelRequest, res: VercelResponse, cli
       await writeAudit(client, actor, 'update', 'housing', id);
     }
     await replaceJunction(client, 'care_housing_contacts', 'housing_stay_id', savedId!, contactIds);
-    await syncSuggestion(client, actor, jwtUser.email, {
+    await syncSuggestion(client, actor, actor.recipientEmail || jwtUser.email, {
       context: 'housing',
       freeName: facilityId ? '' : freeName || '',
       facilityId,
       targetTable: 'care_housing_stays',
       targetId: savedId!,
     });
-    const items = await listHousing(client, actor.fileId, jwtUser.id, true);
+    const items = await listHousing(client, actor.fileId, viewerId(actor), true);
     return res.status(req.method === 'POST' ? 201 : 200).json({ item: items.find((it) => it.id === savedId) });
   } catch (err) {
     if (fileMismatch(err)) return jsonError(res, 400, 'Invalid item');
@@ -585,7 +593,7 @@ function mapDisability(row: Record<string, unknown>, jwtUserId: string, isOwner:
 async function listDisabilities(client: Client, fileId: string, jwtUserId: string, isOwner: boolean) {
   const { rows } = await client.query(
     `SELECT id::text, body, mental_percent, general_percent, incapacity_percent, temporary,
-            decision_on, valid_until, notes, created_by_user_id::text, created_at, updated_at
+            decision_on, valid_until, notes, created_by_user_id::text, created_by_link_id::text, created_at, updated_at
        FROM care_disabilities WHERE file_id = $1 ORDER BY created_at DESC`,
     [fileId]
   );
@@ -600,17 +608,17 @@ export async function handleDisabilities(req: VercelRequest, res: VercelResponse
   const actor = await actorFor(req, res, client, jwtUser, body, 'rights', req.method === 'POST');
   if (!actor) return null;
   if (req.method === 'GET') {
-    return res.status(200).json({ items: await listDisabilities(client, actor.fileId, jwtUser.id, actor.actorKind === 'owner') });
+    return res.status(200).json({ items: await listDisabilities(client, actor.fileId, viewerId(actor), actor.actorKind === 'owner') });
   }
   const id = itemIdFrom(req, body);
   if (req.method === 'DELETE') {
     if (!id) return jsonError(res, 400, 'id is required');
     const existing = await client.query(
-      `SELECT created_by_user_id::text FROM care_disabilities WHERE id = $1 AND file_id = $2`,
+      `SELECT created_by_user_id::text, created_by_link_id::text FROM care_disabilities WHERE id = $1 AND file_id = $2`,
       [id, actor.fileId]
     );
     if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-    if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+    if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
     await client.query(`DELETE FROM care_disabilities WHERE id = $1`, [id]);
     await writeAudit(client, actor, 'delete', 'rights', id);
     return res.status(200).json({ ok: true });
@@ -630,19 +638,19 @@ export async function handleDisabilities(req: VercelRequest, res: VercelResponse
       `INSERT INTO care_disabilities
          (file_id, created_by_user_id, body, mental_percent, general_percent, incapacity_percent, temporary, decision_on, valid_until, notes)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id::text`,
-      [actor.fileId, jwtUser.id, bodyKind, mental, general, incapacity, temporary, decisionOn ?? null, validUntil ?? null, notes]
+      [actor.fileId, actor.actorUserId, bodyKind, mental, general, incapacity, temporary, decisionOn ?? null, validUntil ?? null, notes]
     );
     await writeAudit(client, actor, 'create', 'rights', String(rows[0].id));
-    const items = await listDisabilities(client, actor.fileId, jwtUser.id, true);
+    const items = await listDisabilities(client, actor.fileId, viewerId(actor), true);
     return res.status(201).json({ item: items.find((it) => it.id === String(rows[0].id)) });
   }
   if (!id) return jsonError(res, 400, 'id is required');
   const existing = await client.query(
-    `SELECT created_by_user_id::text FROM care_disabilities WHERE id = $1 AND file_id = $2`,
+    `SELECT created_by_user_id::text, created_by_link_id::text FROM care_disabilities WHERE id = $1 AND file_id = $2`,
     [id, actor.fileId]
   );
   if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-  if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+  if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
   await client.query(
     `UPDATE care_disabilities SET
        body = $3, mental_percent = $4, general_percent = $5, incapacity_percent = $6,
@@ -651,19 +659,19 @@ export async function handleDisabilities(req: VercelRequest, res: VercelResponse
     [id, actor.fileId, bodyKind, mental, general, incapacity, temporary, decisionOn ?? null, validUntil ?? null, notes]
   );
   await writeAudit(client, actor, 'update', 'rights', id);
-  const items = await listDisabilities(client, actor.fileId, jwtUser.id, true);
+  const items = await listDisabilities(client, actor.fileId, viewerId(actor), true);
   return res.status(200).json({ item: items.find((it) => it.id === id) });
 }
 
 async function listBaskets(client: Client, fileId: string, jwtUserId: string, isOwner: boolean) {
   const baskets = await client.query(
-    `SELECT id::text, status, decision_on, valid_until, notes, created_by_user_id::text, created_at, updated_at
+    `SELECT id::text, status, decision_on, valid_until, notes, created_by_user_id::text, created_by_link_id::text, created_at, updated_at
        FROM care_baskets WHERE file_id = $1 ORDER BY created_at DESC`,
     [fileId]
   );
   const services = await client.query(
     `SELECT s.id::text, s.basket_id::text, s.service_type, s.status, s.facility_id::text, s.free_name,
-            s.housing_stay_id::text, s.started_on, s.ended_on, s.notes, s.created_by_user_id::text, s.created_at, s.updated_at,
+            s.housing_stay_id::text, s.started_on, s.ended_on, s.notes, s.created_by_user_id::text, s.created_by_link_id::text, s.created_at, s.updated_at,
             f.name_he AS facility_name
        FROM care_basket_services s
        LEFT JOIN care_facilities f ON f.id = s.facility_id
@@ -725,7 +733,7 @@ function mapClaim(row: Record<string, unknown>, jwtUserId: string, isOwner: bool
 async function listBenefitClaims(client: Client, fileId: string, jwtUserId: string, isOwner: boolean) {
   const { rows } = await client.query(
     `SELECT id::text, kind, status, figure, delivery, temporary, decision_on, valid_until, notes,
-            created_by_user_id::text, created_at, updated_at
+            created_by_user_id::text, created_by_link_id::text, created_at, updated_at
        FROM care_benefit_claims WHERE file_id = $1 ORDER BY created_at DESC`,
     [fileId]
   );
@@ -741,18 +749,18 @@ export async function handleBenefitClaims(req: VercelRequest, res: VercelRespons
   if (!actor) return null;
   if (req.method === 'GET') {
     return res.status(200).json({
-      items: await listBenefitClaims(client, actor.fileId, jwtUser.id, actor.actorKind === 'owner'),
+      items: await listBenefitClaims(client, actor.fileId, viewerId(actor), actor.actorKind === 'owner'),
     });
   }
   const id = itemIdFrom(req, body);
   if (req.method === 'DELETE') {
     if (!id) return jsonError(res, 400, 'id is required');
     const existing = await client.query(
-      `SELECT created_by_user_id::text FROM care_benefit_claims WHERE id = $1 AND file_id = $2`,
+      `SELECT created_by_user_id::text, created_by_link_id::text FROM care_benefit_claims WHERE id = $1 AND file_id = $2`,
       [id, actor.fileId]
     );
     if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-    if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+    if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
     await client.query(`DELETE FROM care_benefit_claims WHERE id = $1`, [id]);
     await writeAudit(client, actor, 'delete', 'rights', id);
     return res.status(200).json({ ok: true });
@@ -771,19 +779,19 @@ export async function handleBenefitClaims(req: VercelRequest, res: VercelRespons
       `INSERT INTO care_benefit_claims
          (file_id, created_by_user_id, kind, status, figure, delivery, temporary, decision_on, valid_until, notes)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id::text`,
-      [actor.fileId, jwtUser.id, kind, status, figure, '', temporary, decisionOn ?? null, validUntil ?? null, notes]
+      [actor.fileId, actor.actorUserId, kind, status, figure, '', temporary, decisionOn ?? null, validUntil ?? null, notes]
     );
     await writeAudit(client, actor, 'create', 'rights', String(rows[0].id));
-    const items = await listBenefitClaims(client, actor.fileId, jwtUser.id, true);
+    const items = await listBenefitClaims(client, actor.fileId, viewerId(actor), true);
     return res.status(201).json({ item: items.find((it) => it.id === String(rows[0].id)) });
   }
   if (!id) return jsonError(res, 400, 'id is required');
   const existing = await client.query(
-    `SELECT created_by_user_id::text, kind FROM care_benefit_claims WHERE id = $1 AND file_id = $2`,
+    `SELECT created_by_user_id::text, created_by_link_id::text, kind FROM care_benefit_claims WHERE id = $1 AND file_id = $2`,
     [id, actor.fileId]
   );
   if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-  if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+  if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
   if (existing.rows[0].kind !== kind) return jsonError(res, 400, 'Invalid item');
   await client.query(
     `UPDATE care_benefit_claims SET
@@ -792,7 +800,7 @@ export async function handleBenefitClaims(req: VercelRequest, res: VercelRespons
     [id, actor.fileId, status, figure, '', temporary, decisionOn ?? null, validUntil ?? null, notes]
   );
   await writeAudit(client, actor, 'update', 'rights', id);
-  const items = await listBenefitClaims(client, actor.fileId, jwtUser.id, true);
+  const items = await listBenefitClaims(client, actor.fileId, viewerId(actor), true);
   return res.status(200).json({ item: items.find((it) => it.id === id) });
 }
 
@@ -804,7 +812,7 @@ export async function handleBaskets(req: VercelRequest, res: VercelResponse, cli
   if (req.method === 'GET') {
     await writeAudit(client, actor, 'view', 'rights', null);
     const legacy = await client.query(
-      `SELECT id::text, kind, status, percent_a, percent_b, valid_until, summary, notes, created_by_user_id::text, created_at
+      `SELECT id::text, kind, status, percent_a, percent_b, valid_until, summary, notes, created_by_user_id::text, created_by_link_id::text, created_at
          FROM care_rights
         WHERE file_id = $1
           AND NOT (kind = ANY($2::text[]))
@@ -812,9 +820,9 @@ export async function handleBaskets(req: VercelRequest, res: VercelResponse, cli
       [actor.fileId, MIGRATED_RIGHTS]
     );
     return res.status(200).json({
-      disabilities: await listDisabilities(client, actor.fileId, jwtUser.id, actor.actorKind === 'owner'),
-      baskets: await listBaskets(client, actor.fileId, jwtUser.id, actor.actorKind === 'owner'),
-      claims: await listBenefitClaims(client, actor.fileId, jwtUser.id, actor.actorKind === 'owner'),
+      disabilities: await listDisabilities(client, actor.fileId, viewerId(actor), actor.actorKind === 'owner'),
+      baskets: await listBaskets(client, actor.fileId, viewerId(actor), actor.actorKind === 'owner'),
+      claims: await listBenefitClaims(client, actor.fileId, viewerId(actor), actor.actorKind === 'owner'),
       legacy: legacy.rows.map((r) => ({
         id: String(r.id),
         kind: r.kind,
@@ -824,7 +832,7 @@ export async function handleBaskets(req: VercelRequest, res: VercelResponse, cli
         validUntil: isoDate(r.valid_until),
         summary: r.summary || '',
         notes: r.notes || '',
-        mine: actor.actorKind === 'owner' || r.created_by_user_id === jwtUser.id,
+        mine: actor.actorKind === 'owner' || r.created_by_user_id === viewerId(actor) || r.created_by_link_id === viewerId(actor),
       })),
     });
   }
@@ -832,11 +840,11 @@ export async function handleBaskets(req: VercelRequest, res: VercelResponse, cli
   if (req.method === 'DELETE') {
     if (!id) return jsonError(res, 400, 'id is required');
     const existing = await client.query(
-      `SELECT created_by_user_id::text FROM care_baskets WHERE id = $1 AND file_id = $2`,
+      `SELECT created_by_user_id::text, created_by_link_id::text FROM care_baskets WHERE id = $1 AND file_id = $2`,
       [id, actor.fileId]
     );
     if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-    if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+    if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
     await client.query(`DELETE FROM care_baskets WHERE id = $1`, [id]);
     await writeAudit(client, actor, 'delete', 'rights', id);
     return res.status(200).json({ ok: true });
@@ -851,26 +859,26 @@ export async function handleBaskets(req: VercelRequest, res: VercelResponse, cli
     const { rows } = await client.query(
       `INSERT INTO care_baskets (file_id, created_by_user_id, status, decision_on, valid_until, notes)
        VALUES ($1,$2,$3,$4,$5,$6) RETURNING id::text`,
-      [actor.fileId, jwtUser.id, status, decisionOn ?? null, validUntil ?? null, notes]
+      [actor.fileId, actor.actorUserId, status, decisionOn ?? null, validUntil ?? null, notes]
     );
     await writeAudit(client, actor, 'create', 'rights', String(rows[0].id));
-    const baskets = await listBaskets(client, actor.fileId, jwtUser.id, true);
+    const baskets = await listBaskets(client, actor.fileId, viewerId(actor), true);
     return res.status(201).json({ item: baskets.find((it) => it.id === String(rows[0].id)) });
   }
   if (!id) return jsonError(res, 400, 'id is required');
   const existing = await client.query(
-    `SELECT created_by_user_id::text FROM care_baskets WHERE id = $1 AND file_id = $2`,
+    `SELECT created_by_user_id::text, created_by_link_id::text FROM care_baskets WHERE id = $1 AND file_id = $2`,
     [id, actor.fileId]
   );
   if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-  if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+  if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
   await client.query(
     `UPDATE care_baskets SET status = $3, decision_on = $4, valid_until = $5, notes = $6, updated_at = now()
       WHERE id = $1 AND file_id = $2`,
     [id, actor.fileId, status, decisionOn ?? null, validUntil ?? null, notes]
   );
   await writeAudit(client, actor, 'update', 'rights', id);
-  const baskets = await listBaskets(client, actor.fileId, jwtUser.id, true);
+  const baskets = await listBaskets(client, actor.fileId, viewerId(actor), true);
   return res.status(200).json({ item: baskets.find((it) => it.id === id) });
 }
 
@@ -885,17 +893,17 @@ export async function handleBasketServices(
   const actor = await actorFor(req, res, client, jwtUser, body, 'rights', req.method === 'POST');
   if (!actor) return null;
   if (req.method === 'GET') {
-    return res.status(200).json({ baskets: await listBaskets(client, actor.fileId, jwtUser.id, actor.actorKind === 'owner') });
+    return res.status(200).json({ baskets: await listBaskets(client, actor.fileId, viewerId(actor), actor.actorKind === 'owner') });
   }
   const id = itemIdFrom(req, body);
   if (req.method === 'DELETE') {
     if (!id) return jsonError(res, 400, 'id is required');
     const existing = await client.query(
-      `SELECT created_by_user_id::text FROM care_basket_services WHERE id = $1 AND file_id = $2`,
+      `SELECT created_by_user_id::text, created_by_link_id::text FROM care_basket_services WHERE id = $1 AND file_id = $2`,
       [id, actor.fileId]
     );
     if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-    if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+    if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
     await client.query(`DELETE FROM care_facility_suggestions WHERE target_id = $1`, [id]);
     await client.query(`DELETE FROM care_basket_services WHERE id = $1`, [id]);
     await writeAudit(client, actor, 'delete', 'rights', id);
@@ -928,7 +936,7 @@ export async function handleBasketServices(
         [
           actor.fileId,
           basketId,
-          jwtUser.id,
+          actor.actorUserId,
           serviceType,
           status,
           facilityId,
@@ -944,11 +952,11 @@ export async function handleBasketServices(
     } else {
       if (!id) return jsonError(res, 400, 'id is required');
       const existing = await client.query(
-        `SELECT created_by_user_id::text FROM care_basket_services WHERE id = $1 AND file_id = $2`,
+        `SELECT created_by_user_id::text, created_by_link_id::text FROM care_basket_services WHERE id = $1 AND file_id = $2`,
         [id, actor.fileId]
       );
       if (!existing.rows[0]) return jsonError(res, 404, 'Not found');
-      if (!canMutateRow(actor, existing.rows[0].created_by_user_id)) return jsonError(res, 403, 'Forbidden');
+      if (!canMutateRow(actor, existing.rows[0].created_by_user_id, existing.rows[0].created_by_link_id)) return jsonError(res, 403, 'Forbidden');
       await client.query(
         `UPDATE care_basket_services SET
            basket_id = $3, service_type = $4, status = $5, facility_id = $6, free_name = $7,
@@ -970,14 +978,14 @@ export async function handleBasketServices(
       );
       await writeAudit(client, actor, 'update', 'rights', id);
     }
-    await syncSuggestion(client, actor, jwtUser.email, {
+    await syncSuggestion(client, actor, actor.recipientEmail || jwtUser.email, {
       context: 'basket',
       freeName: facilityId ? '' : freeName,
       facilityId,
       targetTable: 'care_basket_services',
       targetId: savedId!,
     });
-    const baskets = await listBaskets(client, actor.fileId, jwtUser.id, true);
+    const baskets = await listBaskets(client, actor.fileId, viewerId(actor), true);
     const item = baskets.flatMap((b) => b.services).find((s) => s.id === savedId);
     return res.status(req.method === 'POST' ? 201 : 200).json({ item });
   } catch (err) {
