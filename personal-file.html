@@ -121,7 +121,10 @@
     .ok { color: #1e7a4a; }
     .tiny { font-size: 0.8rem; color: var(--text-muted); }
     .form-grid { display: grid; gap: 12px; }
-    @media (min-width: 720px) { .form-grid.two { grid-template-columns: 1fr 1fr; } }
+    @media (min-width: 720px) {
+      .form-grid.two { grid-template-columns: 1fr 1fr; }
+      .form-grid.share-who { grid-template-columns: 13rem minmax(0, 1fr); }
+    }
     @media (min-width: 960px) {
       .workspace { grid-template-columns: 260px minmax(0, 1fr); }
       .sidenav { position: sticky; top: 16px; }
@@ -1003,7 +1006,6 @@ ${body}
       const [inbox, setInbox] = useState([]);
       const [grants, setGrants] = useState([]);
       const [links, setLinks] = useState([]);
-      const [newLinkUrl, setNewLinkUrl] = useState('');
       const [notice, setNotice] = useState('');
       const [fileWipeOpen, setFileWipeOpen] = useState(false);
       const [fileWipeAck, setFileWipeAck] = useState(false);
@@ -1724,15 +1726,14 @@ ${body}
           {tab === 'notes' && <Notes items={items} busy={busy} onSave={(p) => mutate('/api/care/notes', 'POST', p)} onDelete={(id) => mutate('/api/care/notes', 'DELETE', { id })} />}
           {tab === 'sharing' && role === 'owner' && (
             <Sharing
-              grants={grants} links={links} newLinkUrl={newLinkUrl} busy={busy}
-              onInvite={async (p) => { const ok = await mutate('/api/care/grants', 'POST', p); if (ok) setNewLinkUrl(''); return ok; }}
+              grants={grants} links={links} busy={busy}
+              onInvite={async (p) => mutate('/api/care/grants', 'POST', p)}
               onRevokeGrant={(id) => mutate('/api/care/grants-revoke', 'POST', { id })}
               onCreateLink={async (p) => {
                 const { ok, data } = await api('/api/care/links', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileId, ...p }) });
-                if (!ok) { setError(errHe(data, tr('יצירת הקישור נכשלה', 'The link could not be created'))); return false; }
-                setNewLinkUrl(data.url);
+                if (!ok) { setError(errHe(data, tr('יצירת הקישור נכשלה', 'The link could not be created'))); return ''; }
                 await refreshOpen();
-                return true;
+                return data.url || '';
               }}
               onRevokeLink={(id) => mutate('/api/care/links-revoke', 'POST', { id })}
             />
@@ -2246,8 +2247,9 @@ ${body}
       );
     }
 
-    function Sharing({ grants, links, newLinkUrl, busy, onInvite, onRevokeGrant, onCreateLink, onRevokeLink }) {
+    function Sharing({ grants, links, busy, onInvite, onRevokeGrant, onCreateLink, onRevokeLink }) {
       const [open, setOpen] = useState(false);
+      const [createdUrl, setCreatedUrl] = useState('');
       const [channel, setChannel] = useState('registered');
       const [email, setEmail] = useState('');
       const [kind, setKind] = useState('timed');
@@ -2290,34 +2292,43 @@ ${body}
           };
         })
       ].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      const toggleForm = () => {
+        setCreatedUrl('');
+        setOpen((v) => !v);
+      };
       const submit = async () => {
         const payload = { email: email.trim(), kind, canWrite, hours, sections: secs };
-        if (channel === 'link') await onCreateLink(payload);
-        else if (await onInvite(payload)) {
+        if (channel === 'link') {
+          const url = await onCreateLink(payload);
+          if (url) setCreatedUrl(url);
+        } else if (await onInvite(payload)) {
           setEmail('');
+          setCreatedUrl('');
           setOpen(false);
         }
       };
       return (
         <div className="card">
           <h2>{tr('מי רואה את התיק', 'Who can see the file')}</h2>
-          <button className="btn" type="button" onClick={() => setOpen((v) => !v)}>
+          <button className="btn" type="button" onClick={toggleForm}>
             {open ? tr('ביטול', 'Cancel') : tr('הוספת הרשאה', 'Add a permission')}
           </button>
           {open && (
             <form style={{ marginTop: 16 }} onSubmit={(e) => { e.preventDefault(); submit(); }}>
-              <Field label={tr('איך נותנים גישה', 'How access is given')}>
-                <select value={channel} onChange={(e) => setChannel(e.target.value)}>
-                  <option value="registered">{tr('הזמנת אדם רשום', 'Invite a registered person')}</option>
-                  <option value="link">{tr('קישור לאדם בלי חשבון', 'Link for a person without an account')}</option>
-                </select>
-              </Field>
+              <div className="form-grid share-who">
+                <Field label={tr('איך נותנים גישה', 'How access is given')}>
+                  <select value={channel} onChange={(e) => { setChannel(e.target.value); setCreatedUrl(''); }}>
+                    <option value="registered">{tr('הזמנת אדם רשום', 'Invite a registered person')}</option>
+                    <option value="link">{tr('קישור לאדם בלי חשבון', 'Link for a person without an account')}</option>
+                  </select>
+                </Field>
+                <Field label={tr('אימייל', 'Email')}><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></Field>
+              </div>
               {channel === 'link' ? (
                 <p className="muted">{tr('הקישור מוצג פעם אחת. התיק נפתח רק אחרי קוד שנשלח לאימייל הזה, והמייל לא כולל את הקישור. גישת משפחה נשארת עד שתבטלו.', 'The link is shown once. The file opens only after a code sent to this email, and the email does not include the link. Family access stays until you revoke it.')}</p>
               ) : (
                 <p className="muted">{tr('יצטרכו להיכנס עם אותו אימייל ולאשר. גישת משפחה נשארת עד שתבטלו.', 'They sign in with that email and confirm. Family access stays until you revoke it.')}</p>
               )}
-              <Field label={tr('אימייל', 'Email')}><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></Field>
               <Field label={tr('סוג', 'Type')}>
                 <select value={kind} onChange={(e) => setKind(e.target.value)}>
                   <option value="timed">{tr('מוגבל בזמן', 'Time limited')}</option>
@@ -2346,17 +2357,20 @@ ${body}
                 ))}
               </div>
               <button className="btn" disabled={busy || !email.trim() || secs.length === 0} type="submit">
-                {channel === 'link' ? tr('יצירת קישור', 'Create a link') : tr('שליחת הזמנה', 'Send invitation')}
+                {channel === 'link' ? tr('יצירת קישור לשליחה', 'Create a link to send') : tr('שליחת הזמנה', 'Send invitation')}
               </button>
-              {channel === 'link' && newLinkUrl && (
-                <p className="ok" style={{ wordBreak: 'break-all' }}>{newLinkUrl}<br />
-                  <button className="btn secondary" type="button" onClick={() => navigator.clipboard.writeText(newLinkUrl)}>{tr('העתקה', 'Copy')}</button>
-                </p>
+              {channel === 'link' && createdUrl && (
+                <div>
+                  <p>{tr('הקישור לא נשלח לכתובת האימייל. העתיקו אותו ושלחו אותו בעצמכם.', 'The link was not sent to the email address. Copy it and send it yourself.')}</p>
+                  <p className="ok" style={{ wordBreak: 'break-all' }}>{createdUrl}<br />
+                    <button className="btn secondary" type="button" onClick={() => navigator.clipboard.writeText(createdUrl)}>{tr('העתקה', 'Copy')}</button>
+                  </p>
+                </div>
               )}
             </form>
           )}
-          {accessRows.length === 0 && <p className="muted">{tr('עדיין לא שיתפתם עם אף אחד.', 'You have not shared with anyone yet.')}</p>}
-          {accessRows.length > 0 && (
+          {!open && accessRows.length === 0 && <p className="muted">{tr('עדיין לא שיתפתם עם אף אחד.', 'You have not shared with anyone yet.')}</p>}
+          {!open && accessRows.length > 0 && (
             <div className="table-wrap">
               <table className="log-table">
                 <thead>
