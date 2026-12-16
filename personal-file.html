@@ -123,8 +123,26 @@
     .form-grid { display: grid; gap: 12px; }
     @media (min-width: 720px) {
       .form-grid.two { grid-template-columns: 1fr 1fr; }
-      .form-grid.share-who { grid-template-columns: 13rem minmax(0, 1fr); }
     }
+    .share-who { display: flex; flex-wrap: wrap; column-gap: 16px; align-items: flex-start; }
+    .share-who .field { width: auto; max-width: 100%; }
+    .share-form input[type="email"] { width: 14rem; max-width: 100%; }
+    .select-fit { display: inline-grid; max-width: 100%; vertical-align: top; }
+    .select-fit > select,
+    .select-fit > .select-sizer {
+      grid-area: 1 / 1;
+      font: inherit;
+      margin: 0;
+      white-space: nowrap;
+    }
+    .select-fit > .select-sizer {
+      visibility: hidden;
+      width: max-content;
+      padding: 10px;
+      padding-inline-end: 2.25rem;
+      border: 2px solid transparent;
+    }
+    .select-fit > select { width: 100%; min-width: 0; }
     @media (min-width: 960px) {
       .workspace { grid-template-columns: 260px minmax(0, 1fr); }
       .sidenav { position: sticky; top: 16px; }
@@ -954,6 +972,16 @@ ${body}
 
     function Field({ label, children, className }) {
       return <div className={className ? 'field ' + className : 'field'}><label>{label}</label>{children}</div>;
+    }
+
+    function FitSelect({ value, onChange, labels, children }) {
+      const longest = labels.reduce((best, label) => (label.length > best.length ? label : best), '');
+      return (
+        <span className="select-fit">
+          <select value={value} onChange={onChange}>{children}</select>
+          <span className="select-sizer" aria-hidden="true">{longest}</span>
+        </span>
+      );
     }
 
     function SecretInput({ value, onChange, hidden, inputMode, maxLength, type }) {
@@ -2297,7 +2325,20 @@ ${body}
         setOpen((v) => !v);
       };
       const submit = async () => {
-        const payload = { email: email.trim(), kind, canWrite, hours, sections: secs };
+        const address = email.trim();
+        const payload = { email: address, kind, canWrite, hours, sections: secs };
+        const wanted = address.toLowerCase();
+        const existing = accessRows.filter((row) => row.canRevoke && String(row.who || '').trim().toLowerCase() === wanted);
+        if (existing.length) {
+          const replace = window.confirm(tr(
+            'לכתובת האימייל הזו כבר יש גישה. למחוק את הגישה הקיימת וליצור גישה חדשה?',
+            'This email address already has access. Delete the existing access and create new access?'
+          ));
+          if (!replace) return;
+          for (const row of existing) {
+            if (!(await row.revoke())) return;
+          }
+        }
         if (channel === 'link') {
           const url = await onCreateLink(payload);
           if (url) setCreatedUrl(url);
@@ -2314,13 +2355,13 @@ ${body}
             {open ? tr('ביטול', 'Cancel') : tr('הוספת הרשאה', 'Add a permission')}
           </button>
           {open && (
-            <form style={{ marginTop: 16 }} onSubmit={(e) => { e.preventDefault(); submit(); }}>
-              <div className="form-grid share-who">
+            <form className="share-form" style={{ marginTop: 16 }} onSubmit={(e) => { e.preventDefault(); submit(); }}>
+              <div className="share-who">
                 <Field label={tr('איך נותנים גישה', 'How access is given')}>
-                  <select value={channel} onChange={(e) => { setChannel(e.target.value); setCreatedUrl(''); }}>
+                  <FitSelect value={channel} onChange={(e) => { setChannel(e.target.value); setCreatedUrl(''); }} labels={[tr('הזמנת אדם רשום', 'Invite a registered person'), tr('קישור לאדם בלי חשבון', 'Link for a person without an account')]}>
                     <option value="registered">{tr('הזמנת אדם רשום', 'Invite a registered person')}</option>
                     <option value="link">{tr('קישור לאדם בלי חשבון', 'Link for a person without an account')}</option>
-                  </select>
+                  </FitSelect>
                 </Field>
                 <Field label={tr('אימייל', 'Email')}><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></Field>
               </div>
@@ -2330,33 +2371,33 @@ ${body}
                 <p className="muted">{tr('יצטרכו להיכנס עם אותו אימייל ולאשר. גישת משפחה נשארת עד שתבטלו.', 'They sign in with that email and confirm. Family access stays until you revoke it.')}</p>
               )}
               <Field label={tr('סוג', 'Type')}>
-                <select value={kind} onChange={(e) => setKind(e.target.value)}>
+                <FitSelect value={kind} onChange={(e) => setKind(e.target.value)} labels={[tr('מוגבל בזמן', 'Time limited'), tr('משפחה / ייפוי קבוע', 'Family / ongoing')]}>
                   <option value="timed">{tr('מוגבל בזמן', 'Time limited')}</option>
                   <option value="proxy">{tr('משפחה / ייפוי קבוע', 'Family / ongoing')}</option>
-                </select>
+                </FitSelect>
               </Field>
               {kind === 'timed' && (
                 <Field label={tr('משך', 'Duration')}>
-                  <select value={hours} onChange={(e) => setHours(Number(e.target.value))}>
+                  <FitSelect value={hours} onChange={(e) => setHours(Number(e.target.value))} labels={[tr('24 שעות', '24 hours'), tr('שבוע', 'A week'), tr('30 יום', '30 days'), tr('90 יום', '90 days')]}>
                     <option value={24}>{tr('24 שעות', '24 hours')}</option>
                     <option value={168}>{tr('שבוע', 'A week')}</option>
                     <option value={720}>{tr('30 יום', '30 days')}</option>
                     <option value={2160}>{tr('90 יום', '90 days')}</option>
-                  </select>
+                  </FitSelect>
                 </Field>
               )}
               <Field label={tr('הרשאה', 'Permission')}>
-                <select value={canWrite ? 'write' : 'read'} onChange={(e) => setCanWrite(e.target.value === 'write')}>
+                <FitSelect value={canWrite ? 'write' : 'read'} onChange={(e) => setCanWrite(e.target.value === 'write')} labels={[tr('קריאה בלבד', 'Read only'), tr('הוספה ועריכה של מה שהם כותבים', 'Add and edit what they write')]}>
                   <option value="read">{tr('קריאה בלבד', 'Read only')}</option>
                   <option value="write">{tr('הוספה ועריכה של מה שהם כותבים', 'Add and edit what they write')}</option>
-                </select>
+                </FitSelect>
               </Field>
               <div className="checks">
                 {SHARE_SECTIONS.map((id) => (
                   <label key={id}><input type="checkbox" checked={secs.includes(id)} onChange={() => toggle(id)} />{sectionLabel(id)}</label>
                 ))}
               </div>
-              <button className="btn" disabled={busy || !email.trim() || secs.length === 0} type="submit">
+              <button className="btn" disabled={busy || !email.trim() || secs.length === 0 || (channel === 'link' && Boolean(createdUrl))} type="submit">
                 {channel === 'link' ? tr('יצירת קישור לשליחה', 'Create a link to send') : tr('שליחת הזמנה', 'Send invitation')}
               </button>
               {channel === 'link' && createdUrl && (
