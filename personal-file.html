@@ -55,6 +55,10 @@
     .topbar { background: var(--primary); color: #fff; border-radius: var(--radius-lg); margin-bottom: var(--space-lg); box-shadow: var(--shadow-elevated); }
     .topbar-inner { padding: var(--space-md) var(--space-lg); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); }
     .topbar h1 { margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.25; }
+    .title-line { display: flex; align-items: center; gap: 8px; }
+    .info-btn { flex: none; width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.85); background: transparent; color: #fff; font: inherit; font-weight: 700; font-size: 0.95rem; font-style: italic; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .info-btn:hover { background: rgba(255,255,255,0.12); }
+    .info-btn:focus { outline: 2px solid #fff; outline-offset: 2px; }
     .topbar p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.95; }
     .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .btn { min-height: 40px; padding: 6px 12px; border: none; border-radius: var(--radius-md); background: var(--primary); color: #fff; font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
@@ -121,12 +125,17 @@
       .workspace { grid-template-columns: 260px minmax(0, 1fr); }
       .sidenav { position: sticky; top: 16px; }
     }
-    .welcome-more { margin-top: 12px; }
-    .welcome-more summary { cursor: pointer; font-weight: 600; color: var(--primary); min-height: var(--touch-min); display: list-item; padding: 10px 0; }
-    .welcome-more .welcome-body { margin-top: 10px; }
-    .welcome-more h3 { font-size: 0.95rem; margin: 14px 0 6px; }
-    .welcome-more ul { margin: 0; padding-inline-start: 1.2em; }
-    .welcome-more li { margin-bottom: 6px; }
+    .summary-fold { padding-top: 4px; }
+    .summary-fold > summary { cursor: pointer; font-weight: 700; color: var(--primary-dark); font-size: 1.05rem; min-height: 40px; display: list-item; padding: 12px 0 8px; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(20, 32, 44, 0.45); display: flex; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow: auto; }
+    .modal { background: #fff; color: var(--text); width: min(640px, 100%); margin-top: 8vh; border-radius: var(--radius-lg); padding: var(--space-lg); box-shadow: 0 12px 40px rgba(0,0,0,0.18); }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .modal h2 { margin: 0; font-size: 1.05rem; color: var(--primary-dark); }
+    .modal-close { background: transparent; border: none; color: var(--text-muted); font: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer; min-width: 40px; min-height: 40px; }
+    .modal-close:focus { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .file-info h3 { font-size: 0.95rem; margin: 14px 0 6px; }
+    .file-info ul { margin: 0; padding-inline-start: 1.2em; }
+    .file-info li { margin-bottom: 6px; }
     .quiet-delete { margin-top: 8px; color: var(--text-muted); font-size: 0.9rem; }
     .quiet-delete summary { cursor: pointer; color: var(--text-muted); font-weight: 500; }
     .quiet-block { margin-top: 14px; }
@@ -136,6 +145,15 @@
     .btn.ghost.is-on { background: rgba(255,255,255,0.22); }
     .profile-block { margin: 4px 0 14px; }
     .profile-block h3 { margin: 0 0 8px; font-size: 1rem; color: var(--primary); }
+    .profile-grid { display: grid; gap: 12px 16px; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); align-items: start; }
+    .profile-grid .field { margin-bottom: 0; }
+    .profile-grid .span-all { grid-column: 1 / -1; }
+    .profile-grid textarea.short { min-height: 64px; }
+    .profile-grid input.narrow { max-width: 8rem; }
+    .with-note { display: flex; align-items: center; gap: 8px; }
+    .with-note .date-field { flex: 1 1 8rem; min-width: 8rem; }
+    .age-note { flex: none; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+    .field-error { margin: 4px 0 0; }
     .place-combo { position: relative; width: 100%; max-width: 28rem; }
     .place-combo input { width: 100%; }
     .place-details { width: 100%; max-width: 28rem; display: block; }
@@ -173,7 +191,36 @@
     .stay-form .field { margin-bottom: 8px; }
     .stay-form .stay-row .field { margin-bottom: 0; }
     .stay-form select.fit { width: auto; min-width: 12rem; }
-    .stay-form input[type="date"] { width: 11em; max-width: 100%; }
+    .date-field { position: relative; display: block; width: 100%; }
+    .date-field > .date-input { padding-right: 2.75rem; }
+    .stay-form .date-field { width: 11em; max-width: 100%; }
+    .stay-form .date-field > .date-input { width: 100%; }
+    .date-field > .date-picker {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 1.5rem;
+      height: 1.5rem;
+      min-width: 0;
+      min-height: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: transparent;
+      cursor: pointer;
+    }
+    .date-field > .date-picker::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+      margin: 0;
+      width: 1.2rem;
+      height: 1.2rem;
+      opacity: 1;
+    }
+    .date-field > .date-picker::-webkit-datetime-edit,
+    .date-field > .date-picker::-webkit-inner-spin-button,
+    .date-field > .date-picker::-webkit-clear-button { display: none; }
     .stay-form textarea.short { min-height: 0; }
   </style>
 </head>
@@ -235,7 +282,7 @@
       { id: 'profile', he: 'פרטים אישיים', en: 'Personal details' },
       { id: 'family', he: 'משפחה', en: 'Family' },
       { id: 'diagnoses', he: 'אבחנות', en: 'Diagnoses' },
-      { id: 'therapy', he: 'טיפול', en: 'Therapy' },
+      { id: 'therapy', he: 'טיפולים', en: 'Treatments' },
       { id: 'activity', he: 'פעילות גופנית', en: 'Physical activity' },
       { id: 'intake', he: 'קבלה', en: 'Intake' },
       { id: 'contacts', he: 'אנשי קשר', en: 'Contacts' },
@@ -245,7 +292,7 @@
     ];
     const NAV_GROUPS = [
       { id: 'personal', he: 'אישי', en: 'Personal', ids: ['profile', 'family', 'contacts', 'notes', 'activity'] },
-      { id: 'clinical', he: 'רפואי', en: 'Clinical', ids: ['timeline', 'diagnoses', 'therapy', 'medications', 'labs', 'hospitalizations', 'documents', 'intake'] },
+      { id: 'clinical', he: 'רפואי', en: 'Clinical', ids: ['diagnoses', 'hospitalizations', 'medications', 'labs', 'therapy', 'documents'] },
       { id: 'living', he: 'מגורים', en: 'Living', ids: ['housing'] },
       { id: 'rights', he: 'זכויות', en: 'Benefits', ids: ['disability', 'special_services', 'basket', 'hostility', 'nursing'] },
       { id: 'access', he: 'גישה', en: 'Access', ids: ['sharing', 'audit'] }
@@ -281,6 +328,50 @@
       other: { he: 'אחר', en: 'Other' }
     };
     const bi = (he, en) => ({ he, en });
+    const GENDER_HE = {
+      male: bi('זכר', 'Male'), female: bi('נקבה', 'Female'), other: bi('אחר', 'Other')
+    };
+    const MARITAL_HE = {
+      single: bi('רווק/ה', 'Single'), married: bi('נשוי/אה', 'Married'),
+      divorced: bi('גרוש/ה', 'Divorced'), widowed: bi('אלמן/ה', 'Widowed'),
+      separated: bi('פרוד/ה', 'Separated'), partner: bi('ידוע/ה בציבור', 'Common-law partner')
+    };
+    const EDUCATION_HE = {
+      elementary: bi('יסודי', 'Elementary'), high_school: bi('תיכון', 'High school'),
+      certificate: bi('תעודה / על-תיכוני', 'Certificate'), bachelor: bi('תואר ראשון', 'Bachelor degree'),
+      master: bi('תואר שני', 'Master degree'), doctorate: bi('דוקטורט', 'Doctorate'),
+      other: bi('אחר', 'Other')
+    };
+    const EMPLOYMENT_HE = {
+      unemployed: bi('לא עובד/ת', 'Not working'), employed: bi('עובד/ת', 'Working'),
+      self_employed: bi('עצמאי/ת', 'Self-employed'), student: bi('סטודנט/ית', 'Student'),
+      retired: bi('גמלאי/ת', 'Retired'), rehab: bi('שיקום תעסוקתי', 'Employment rehabilitation'),
+      other: bi('אחר', 'Other')
+    };
+    const MILITARY_HE = {
+      idf: bi('צה״ל', 'IDF'), national: bi('שירות לאומי', 'National service'),
+      civil: bi('שירות אזרחי', 'Civil service'), exempt: bi('פטור', 'Exempt'),
+      none: bi('לא שירת/ה', 'Did not serve'), other: bi('אחר', 'Other')
+    };
+    const RELATION_HE = {
+      parent: bi('הורה', 'Parent'), partner: bi('בן/בת זוג', 'Partner'),
+      sibling: bi('אח/ות', 'Sibling'), child: bi('ילד/ה', 'Child'),
+      friend: bi('חבר/ה', 'Friend'), guardian: bi('אפוטרופוס', 'Guardian'),
+      other: bi('אחר', 'Other')
+    };
+    const COUNTRY_HE = {
+      il: bi('ישראל', 'Israel'), ethiopia: bi('אתיופיה', 'Ethiopia'),
+      ukraine: bi('אוקראינה', 'Ukraine'), argentina: bi('ארגנטינה', 'Argentina'),
+      usa: bi('ארצות הברית', 'United States'), uk: bi('בריטניה', 'United Kingdom'),
+      ussr: bi('ברית המועצות לשעבר', 'Former Soviet Union'), morocco: bi('מרוקו', 'Morocco'),
+      france: bi('צרפת', 'France'), russia: bi('רוסיה', 'Russia'), other: bi('אחר', 'Other')
+    };
+    const LANG_HE = {
+      he: bi('עברית', 'Hebrew'), ar: bi('ערבית', 'Arabic'), ru: bi('רוסית', 'Russian'),
+      en: bi('אנגלית', 'English'), am: bi('אמהרית', 'Amharic'), fr: bi('צרפתית', 'French'),
+      es: bi('ספרדית', 'Spanish'), yi: bi('יידיש', 'Yiddish')
+    };
+    const LANG_CODES = Object.keys(LANG_HE);
     const RIGHTS_KIND_HE = {
       disability_mental: bi('נכות נפשית', 'Mental disability'),
       disability_general: bi('נכות כללית', 'General disability'),
@@ -446,7 +537,10 @@
         'Server misconfiguration': tr('חסר מפתח הצפנה בשרת (FILE_ENCRYPTION_KEY)', 'The server is missing an encryption key'),
         'Confirmation required': tr('יש לאשר את המחיקה', 'Confirm the deletion'),
         'Password is required': tr('יש להזין סיסמה', 'Enter your password'),
-        'Invalid password': tr('סיסמה שגויה', 'Wrong password')
+        'Invalid password': tr('סיסמה שגויה', 'Wrong password'),
+        'Invalid ID number': tr('מספר הזהות אינו תקין', 'This ID number is not valid'),
+        'Invalid children count': tr('מספר הילדים אינו תקין', 'The number of children is not valid'),
+        'Invalid year': tr('שנת העלייה אינה תקינה', 'The year of immigration is not valid')
       };
       return map[e] || fallback;
     };
@@ -499,20 +593,186 @@
       return '<ul>' + arr.map((it) => `<li>${lineFn(it)}</li>`).join('') + '</ul>';
     };
 
+    function labelsToSynonyms(map, extra) {
+      const out = {};
+      Object.keys(map).forEach((code) => {
+        const row = map[code];
+        [row.he, row.en, code].forEach((word) => {
+          if (!word) return;
+          out[word] = code;
+          out[String(word).toLowerCase()] = code;
+        });
+      });
+      (extra || []).forEach(([code, words]) => {
+        words.forEach((word) => {
+          out[word] = code;
+          out[String(word).toLowerCase()] = code;
+        });
+      });
+      return out;
+    }
+    const GENDER_SYNONYMS = labelsToSynonyms(GENDER_HE);
+    const MARITAL_SYNONYMS = labelsToSynonyms(MARITAL_HE, [
+      ['single', ['רווק', 'רווקה']],
+      ['married', ['נשוי', 'נשואה']],
+      ['divorced', ['גרוש', 'גרושה']],
+      ['widowed', ['אלמן', 'אלמנה']],
+      ['separated', ['פרוד', 'פרודה']],
+      ['partner', ['ידוע בציבור', 'ידועה בציבור']]
+    ]);
+    const EDUCATION_SYNONYMS = labelsToSynonyms(EDUCATION_HE);
+    const EMPLOYMENT_SYNONYMS = labelsToSynonyms(EMPLOYMENT_HE);
+    const MILITARY_SYNONYMS = labelsToSynonyms(MILITARY_HE);
+    const RELATION_SYNONYMS = labelsToSynonyms(RELATION_HE);
+    const COUNTRY_SYNONYMS = labelsToSynonyms(COUNTRY_HE, [
+      ['usa', ['ארה״ב', 'ארה"ב', 'ארהב', 'USA', 'US']],
+      ['uk', ['אנגליה', 'England', 'Britain', 'UK']],
+      ['ussr', ['ברית המועצות', 'USSR', 'Soviet Union']]
+    ]);
+    const LANG_SYNONYMS = labelsToSynonyms(LANG_HE);
+
+    function splitPersonName(full) {
+      const s = String(full || '').trim().replace(/\s+/g, ' ');
+      const i = s.indexOf(' ');
+      if (i < 0) return { firstName: s, lastName: '' };
+      return { firstName: s.slice(0, i), lastName: s.slice(i + 1).trim() };
+    }
+    function joinedName(p) {
+      const parts = [p && p.firstName, p && p.lastName].map((x) => String(x || '').trim()).filter(Boolean);
+      if (parts.length) return parts.join(' ');
+      return String((p && p.fullName) || '').trim();
+    }
+    function synonymCode(value, synonyms, codes) {
+      const v = String(value || '').trim();
+      if (!v) return { code: '', detail: '' };
+      if (codes.indexOf(v) >= 0) return { code: v, detail: '' };
+      const mapped = synonyms[v] || synonyms[v.toLowerCase()];
+      if (mapped && codes.indexOf(mapped) >= 0) return { code: mapped, detail: '' };
+      return { code: 'other', detail: v };
+    }
+    function packCode(code, detail, otherIsCode) {
+      if (!code) return '';
+      if (code !== 'other') return code;
+      const text = String(detail || '').trim();
+      if (text) return text;
+      return otherIsCode ? 'other' : '';
+    }
+    function unpackLanguages(stored) {
+      const parts = String(stored || '').split(/[,،;/|]+/).map((s) => s.trim()).filter(Boolean);
+      const selected = [];
+      const other = [];
+      parts.forEach((part) => {
+        const code = LANG_CODES.indexOf(part) >= 0 ? part : (LANG_SYNONYMS[part] || LANG_SYNONYMS[part.toLowerCase()]);
+        if (code && selected.indexOf(code) < 0) selected.push(code);
+        else if (!code) other.push(part);
+      });
+      return { selected, other: other.join(', ') };
+    }
+    function packLanguages(selected, other) {
+      const ordered = LANG_CODES.filter((id) => (selected || []).indexOf(id) >= 0);
+      return ordered.concat(String(other || '').trim()).filter(Boolean).join(', ');
+    }
+    function displayCoded(map, value) {
+      if (!value) return '';
+      return L(map, value) || value;
+    }
+    function displayLanguages(stored) {
+      const unpacked = unpackLanguages(stored);
+      const labels = unpacked.selected.map((c) => L(LANG_HE, c));
+      if (unpacked.other) labels.push(unpacked.other);
+      return labels.filter(Boolean).join(', ');
+    }
+    function israeliIdOk(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return true;
+      if (!/^\d{1,9}$/.test(s)) return false;
+      const padded = s.padStart(9, '0');
+      let sum = 0;
+      for (let i = 0; i < 9; i++) {
+        let n = Number(padded[i]) * (i % 2 === 0 ? 1 : 2);
+        if (n > 9) n = Math.floor(n / 10) + (n % 10);
+        sum += n;
+      }
+      return sum % 10 === 0;
+    }
+    function childrenCountOk(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return true;
+      return /^\d{1,2}$/.test(s);
+    }
+    function aliyahYearOk(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return true;
+      if (!/^\d{4}$/.test(s)) return false;
+      const year = Number(s);
+      return year >= 1880 && year <= new Date().getFullYear() + 1;
+    }
+    function profileFromSheet(s) {
+      const src = s || {};
+      const named = (String(src.firstName || '').trim() || String(src.lastName || '').trim())
+        ? { firstName: src.firstName || '', lastName: src.lastName || '' }
+        : splitPersonName(src.fullName);
+      const gender = synonymCode(src.gender, GENDER_SYNONYMS, Object.keys(GENDER_HE));
+      const marital = synonymCode(src.maritalStatus, MARITAL_SYNONYMS, Object.keys(MARITAL_HE));
+      const country = synonymCode(src.countryOfBirth, COUNTRY_SYNONYMS, Object.keys(COUNTRY_HE));
+      const education = synonymCode(src.education, EDUCATION_SYNONYMS, Object.keys(EDUCATION_HE));
+      const employment = synonymCode(src.employment, EMPLOYMENT_SYNONYMS, Object.keys(EMPLOYMENT_HE));
+      const military = synonymCode(src.military, MILITARY_SYNONYMS, Object.keys(MILITARY_HE));
+      const relation = synonymCode(src.emergencyRelation, RELATION_SYNONYMS, Object.keys(RELATION_HE));
+      const langs = unpackLanguages(src.languages);
+      return {
+        firstName: named.firstName,
+        lastName: named.lastName,
+        nationalId: src.nationalId || '',
+        birthOn: toDateInput(src.birthOn),
+        gender: gender.code,
+        genderDetail: gender.detail,
+        maritalStatus: marital.code,
+        maritalDetail: marital.detail,
+        childrenCount: src.childrenCount || '',
+        phone: src.phone || '',
+        address: src.address || '',
+        city: src.city || '',
+        country: country.code,
+        countryDetail: country.detail,
+        aliyahYear: src.aliyahYear || '',
+        languageList: langs.selected,
+        languageOther: langs.other,
+        education: education.code,
+        educationDetail: education.detail,
+        employment: employment.code,
+        employmentDetail: employment.detail,
+        military: military.code,
+        militaryDetail: military.detail,
+        hmo: src.hmo || '',
+        hmoMemberSince: toDateInput(src.hmoMemberSince),
+        clinicName: src.clinicName || '',
+        allergies: src.allergies || '',
+        emergencyName: src.emergencyName || '',
+        emergencyPhone: src.emergencyPhone || '',
+        relation: relation.code,
+        relationDetail: relation.detail,
+        btlUserCode: src.btlUserCode || '',
+        btlPassword: src.btlPassword || ''
+      };
+    }
+
     const buildExportHtml = (data) => {
       const p = data.profile || {};
       const profileRows = [
-        [tr('שם', 'Name'), p.fullName], [tr('ת״ז', 'ID number'), p.nationalId], [tr('תאריך לידה', 'Date of birth'), fmtDate(p.birthOn)],
-        [tr('מגדר', 'Gender'), p.gender], [tr('מצב משפחתי', 'Marital status'), p.maritalStatus], [tr('ילדים', 'Children'), p.childrenCount],
+        [tr('שם', 'Name'), joinedName(p)],
+        [tr('שם פרטי', 'First name'), p.firstName], [tr('שם משפחה', 'Last name'), p.lastName],
+        [tr('ת״ז', 'ID number'), p.nationalId], [tr('תאריך לידה', 'Date of birth'), fmtDate(p.birthOn)],
+        [tr('מגדר', 'Gender'), displayCoded(GENDER_HE, p.gender)], [tr('מצב משפחתי', 'Marital status'), displayCoded(MARITAL_HE, p.maritalStatus)], [tr('ילדים', 'Children'), p.childrenCount],
         [tr('טלפון', 'Phone'), p.phone], [tr('עיר', 'City'), p.city], [tr('רחוב', 'Street'), p.address],
         [tr('קוד משתמש — ביטוח לאומי', 'National Insurance user code'), p.btlUserCode], [tr('סיסמה — ביטוח לאומי', 'National Insurance password'), p.btlPassword],
-        [tr('ארץ לידה', 'Country of birth'), p.countryOfBirth], [tr('שנת עלייה', 'Year of immigration'), p.aliyahYear], [tr('שפות', 'Languages'), p.languages],
-        [tr('השכלה', 'Education'), p.education], [tr('תעסוקה', 'Employment'), p.employment], [tr('צבא / לאומי', 'Military / national service'), p.military],
+        [tr('ארץ לידה', 'Country of birth'), displayCoded(COUNTRY_HE, p.countryOfBirth)], [tr('שנת עלייה', 'Year of immigration'), p.aliyahYear], [tr('שפות', 'Languages'), displayLanguages(p.languages)],
+        [tr('השכלה', 'Education'), displayCoded(EDUCATION_HE, p.education)], [tr('תעסוקה', 'Employment'), displayCoded(EMPLOYMENT_HE, p.employment)], [tr('צבא / לאומי', 'Military / national service'), displayCoded(MILITARY_HE, p.military)],
         [tr('דיור', 'Housing'), p.housing],
         [tr('קופת חולים', 'Health fund'), p.hmo ? (L(HMO_HE, p.hmo) || p.hmo) : ''],
         [tr('חברות בקופה מאז', 'Health-fund member since'), fmtDate(p.hmoMemberSince)], [tr('מרפאה', 'Clinic'), p.clinicName],
         [tr('רגישויות', 'Sensitivities'), p.allergies],
-        [tr('איש קשר לחירום', 'Emergency contact'), [p.emergencyName, p.emergencyPhone, p.emergencyRelation].filter(Boolean).join(' · ')]
+        [tr('איש קשר לחירום', 'Emergency contact'), [p.emergencyName, p.emergencyPhone, displayCoded(RELATION_HE, p.emergencyRelation)].filter(Boolean).join(' · ')]
       ].filter((row) => row[1]);
       const profileHtml = profileRows.length
         ? '<dl>' + profileRows.map(([k, v]) => `<dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd>`).join('') + '</dl>'
@@ -556,7 +816,7 @@
         htmlSection(tr('רשומות קודמות', 'Earlier records'), htmlItems((data.rights || []).filter((it) => !['disability_mental', 'disability_general', 'work_incapacity', 'rehab_basket', 'special_services', 'hostile_actions'].includes(it.kind)), (it) => escHtml(rightsLine(it)) + (it.notes ? '<br>' + escHtml(it.notes) : ''))),
         htmlSection(tr('ועדות', 'Committees'), htmlItems(data.committees, (it) => `${escHtml(it.title)} · ${escHtml(fmtDate(it.scheduledOn))} · ${escHtml(L(COMMITTEE_BODY_HE, it.body) || it.body)}`)),
         htmlSection(tr('אבחנות', 'Diagnoses'), htmlItems(data.diagnoses, (it) => `${escHtml(it.name)}${it.code ? ' (' + escHtml(it.code) + ')' : ''} · ${escHtml(L(DX_STATUS_HE, it.status) || it.status)} ${escHtml(fmtDate(it.diagnosedOn))}`)),
-        htmlSection(tr('טיפול', 'Therapy'), htmlItems(data.therapy, (it) => `${escHtml(it.therapistName)}${it.modality ? ' · ' + escHtml(it.modality) : ''} · ${escHtml(fmtDate(it.startedOn))}`)),
+        htmlSection(tr('טיפולים', 'Treatments'), htmlItems(data.therapy, (it) => `${escHtml(it.therapistName)}${it.modality ? ' · ' + escHtml(it.modality) : ''} · ${escHtml(fmtDate(it.startedOn))}`)),
         htmlSection(tr('פעילות גופנית', 'Physical activity'), htmlItems(data.activities, (it) => `${escHtml(it.name)} · ${escHtml(L(ACTIVITY_KIND_HE, it.kind) || it.kind)}`)),
         htmlSection(tr('משפחה', 'Family'), htmlItems(data.family, (it) => `${escHtml(it.name)}${it.relation ? ' · ' + escHtml(it.relation) : ''} ${escHtml([it.phone, it.email].filter(Boolean).join(' · '))}`)),
         htmlSection(tr('אנשי קשר', 'Contacts'), htmlItems(data.contacts, (it) => `${escHtml(it.name)}${it.kind === 'org' ? ' · ' + escHtml(L(ORG_TYPE_HE, it.orgType) || '') : (it.role ? ' · ' + escHtml(it.role) : '')} ${escHtml([it.phone, it.email, it.website].filter(Boolean).join(' · '))}`)),
@@ -579,9 +839,86 @@ ${body}
     const fmtDate = (iso) => {
       if (!iso) return '';
       const d = String(iso).slice(0, 10).split('-');
-      return d.length === 3 ? `${d[2]}.${d[1]}.${d[0]}` : iso;
+      return d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : iso;
     };
     const toDateInput = (iso) => iso ? String(iso).slice(0, 10) : '';
+    const ymdToDmy = (ymd) => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd || ''));
+      return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+    };
+    const dmyToYmd = (dmy) => {
+      const s = String(dmy || '').trim();
+      if (!s) return '';
+      const m = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(s);
+      if (!m) return '';
+      const dd = m[1].padStart(2, '0');
+      const mm = m[2].padStart(2, '0');
+      const yyyy = m[3];
+      const dt = new Date(`${yyyy}-${mm}-${dd}T00:00:00Z`);
+      if (Number.isNaN(dt.getTime()) || dt.toISOString().slice(0, 10) !== `${yyyy}-${mm}-${dd}`) return '';
+      return `${yyyy}-${mm}-${dd}`;
+    };
+
+    function DateInput({ value, onChange, required }) {
+      const ref = useRef(null);
+      const [text, setText] = useState(() => ymdToDmy(value));
+      useEffect(() => {
+        setText((current) => {
+          if (dmyToYmd(current) === String(value || '').slice(0, 10)) return current;
+          return ymdToDmy(value);
+        });
+      }, [value]);
+      const iso = dmyToYmd(text);
+      return (
+        <span className="date-field">
+          <input
+            ref={ref}
+            className="date-input"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="dd/mm/yyyy"
+            dir="ltr"
+            required={!!required}
+            value={text}
+            onChange={(e) => {
+              const next = e.target.value;
+              setText(next);
+              const trimmed = next.trim();
+              if (!trimmed) {
+                onChange('');
+                e.target.setCustomValidity('');
+                return;
+              }
+              const ymd = dmyToYmd(trimmed);
+              if (ymd) {
+                onChange(ymd);
+                e.target.setCustomValidity('');
+              } else {
+                e.target.setCustomValidity(tr('הפורמט הוא dd/mm/yyyy', 'Use dd/mm/yyyy'));
+              }
+            }}
+            onBlur={(e) => {
+              const ymd = dmyToYmd(e.target.value);
+              if (ymd) setText(ymdToDmy(ymd));
+            }}
+          />
+          <input
+            className="date-picker"
+            type="date"
+            aria-label={tr('לוח שנה', 'Calendar')}
+            value={iso}
+            onChange={(e) => {
+              const next = e.target.value;
+              onChange(next);
+              setText(ymdToDmy(next));
+              if (ref.current) ref.current.setCustomValidity('');
+            }}
+          />
+        </span>
+      );
+    }
 
     function rightsLine(it) {
       if (it.summary) return it.summary;
@@ -606,11 +943,11 @@ ${body}
       return escHtml(bits.filter(Boolean).join(' · ')) + (it.notes ? '<br>' + escHtml(it.notes) : '');
     }
 
-    function Field({ label, children }) {
-      return <div className="field"><label>{label}</label>{children}</div>;
+    function Field({ label, children, className }) {
+      return <div className={className ? 'field ' + className : 'field'}><label>{label}</label>{children}</div>;
     }
 
-    function SecretInput({ value, onChange, hidden }) {
+    function SecretInput({ value, onChange, hidden, inputMode, maxLength, type }) {
       const filled = String(value || '').length > 0;
       return (
         <input
@@ -620,6 +957,9 @@ ${body}
           autoComplete="off"
           spellCheck={false}
           aria-readonly={hidden ? 'true' : undefined}
+          inputMode={hidden ? undefined : inputMode}
+          maxLength={hidden ? undefined : maxLength}
+          type={hidden ? 'text' : (type || 'text')}
         />
       );
     }
@@ -630,6 +970,9 @@ ${body}
       const [error, setError] = useState('');
       const [tab, setTab] = useState('summary');
       const [openGroups, setOpenGroups] = useState({});
+      const [infoOpen, setInfoOpen] = useState(false);
+      const infoBtnRef = useRef(null);
+      const infoDialogRef = useRef(null);
       const [fileId, setFileId] = useState(null);
       const [role, setRole] = useState('owner');
       const [allowed, setAllowed] = useState(SHARE_SECTIONS);
@@ -737,6 +1080,18 @@ ${body}
         setOpenGroups((prev) => (prev[g.id] ? prev : { ...prev, [g.id]: true }));
       }, [tab]);
 
+      useEffect(() => {
+        if (!infoOpen) return;
+        const dialog = infoDialogRef.current;
+        if (dialog) dialog.focus();
+        const onKey = (e) => { if (e.key === 'Escape') setInfoOpen(false); };
+        document.addEventListener('keydown', onKey);
+        return () => {
+          document.removeEventListener('keydown', onKey);
+          if (infoBtnRef.current) infoBtnRef.current.focus();
+        };
+      }, [infoOpen]);
+
       const submitLogin = async (e) => {
         e.preventDefault();
         setBusy(true); setError('');
@@ -775,7 +1130,6 @@ ${body}
         if (tab === 'sharing' && role !== 'owner') return;
         if (tab === 'audit' && role !== 'owner') return;
         const map = {
-          timeline: `/api/care/encounters?fileId=${fileId}`,
           documents: `/api/care/documents?fileId=${fileId}`,
           medications: `/api/care/medications?fileId=${fileId}`,
           contacts: `/api/care/contacts?fileId=${fileId}`,
@@ -805,13 +1159,15 @@ ${body}
             const res = await api(path);
             return res.ok ? res.data : null;
           };
-          const [profile, diagnoses, medications, hospitalizations, housing, benefits] = await Promise.all([
+          const [profile, diagnoses, medications, hospitalizations, housing, benefits, encounters, contacts] = await Promise.all([
             grab('profile', `/api/care/profile?fileId=${fileId}`),
             grab('diagnoses', `/api/care/diagnoses?fileId=${fileId}`),
             grab('medications', `/api/care/medications?fileId=${fileId}`),
             grab('hospitalizations', `/api/care/hospitalizations?fileId=${fileId}`),
             grab('housing', `/api/care/housing?fileId=${fileId}`),
-            grab('rights', `/api/care/baskets?fileId=${fileId}`)
+            grab('rights', `/api/care/baskets?fileId=${fileId}`),
+            grab('timeline', `/api/care/encounters?fileId=${fileId}`),
+            can('timeline') && can('contacts') ? grab('contacts', `/api/care/contacts?fileId=${fileId}`) : Promise.resolve(null)
           ]);
           setSheet({
             profile: profile && profile.item,
@@ -820,6 +1176,8 @@ ${body}
             hospitalizations: (hospitalizations && hospitalizations.items) || [],
             housing: (housing && housing.items) || [],
             benefits: benefits || { disabilities: [], baskets: [], claims: [] },
+            encounters: (encounters && encounters.items) || [],
+            contacts: (contacts && contacts.items) || [],
             can
           });
           return;
@@ -874,16 +1232,6 @@ ${body}
           const { ok, data } = await api(`/api/care/intake?fileId=${fileId}`);
           if (!ok) { setError(errHe(data, tr('טעינה נכשלה', 'Loading failed'))); return; }
           setSheet(data.item || null);
-          return;
-        }
-        if (tab === 'timeline') {
-          const [e, c] = await Promise.all([
-            api(`/api/care/encounters?fileId=${fileId}`),
-            api(`/api/care/contacts?fileId=${fileId}`)
-          ]);
-          if (!e.ok) { setError(errHe(e.data, 'טעינה נכשלה')); return; }
-          setItems(e.data.items || []);
-          setExtra(c.ok ? (c.data.items || []) : []);
           return;
         }
         if (tab === 'contacts') {
@@ -1134,9 +1482,21 @@ ${body}
           <header className="topbar">
             <div className="topbar-inner">
               <div>
-                <h1>{tr('התיק שלי', 'My file')}</h1>
+                <div className="title-line">
+                  <h1>{tr('התיק שלי', 'My file')}</h1>
+                  {role === 'owner' && (
+                    <button
+                      ref={infoBtnRef}
+                      className="info-btn"
+                      type="button"
+                      aria-expanded={infoOpen}
+                      aria-label={tr('מה יש בתיק ומה האפשרויות', 'What the file holds')}
+                      onClick={() => setInfoOpen(true)}
+                    >i</button>
+                  )}
+                </div>
                 <p>{role === 'owner'
-                  ? tr('רק אתם מחליטים מי רואה', 'Only you decide who can see it')
+                  ? tr('זה מקום פרטי לניהול המידע הרפואי והשיקומי שלכם; רק אתם מחליטים מה נשמר ומי רואה מה', 'This is a private place for your medical and rehabilitation information; only you decide what is kept and who sees what.')
                   : `${tr('תיק ששותף איתכם', 'A file shared with you')}${sharedWith && sharedWith.ownerEmail ? ' · ' + sharedWith.ownerEmail : ''}`}</p>
               </div>
               <div className="topbar-actions">
@@ -1191,37 +1551,6 @@ ${body}
           </nav>
           <div className="maincol">
 
-          {role === 'owner' && (
-            <div className="card">
-              <p><strong>{tr('ברוכים הבאים לתיק האישי.', 'Welcome to your personal file.')}</strong> {tr('זה מקום פרטי לניהול המידע הרפואי והשיקומי שלכם — רק אתם מחליטים מה נשמר ומי רואה.', 'It is a private place for your medical and rehabilitation information. Only you decide what is kept and who can see it.')}</p>
-              <details className="welcome-more">
-                <summary>{tr('מה יש בתיק ומה האפשרויות', 'What the file holds')}</summary>
-                <div className="welcome-body">
-                  <h3>{tr('מה אפשר לשמור', 'What you can keep')}</h3>
-                  <p className="muted">{tr('סיכום שנפתח מיד, ציר זמן של פגישות ואירועים, מסמכים, תרופות, בדיקות דם ומדדים, אשפוזים ודיור, נכות, שירותים מיוחדים (שר״מ), סל שיקום, איבה וסיעוד, פרטים אישיים וקופת חולים, משפחה, אבחנות, טיפול, פעילות גופנית, גיליון קבלה, אנשי קשר ומחברת.', 'A summary that opens first, a timeline of meetings and events, documents, medications, blood tests and measures, hospital stays and housing, disability, special services, the rehabilitation basket, hostilities, and long-term care, personal details and health fund, family, diagnoses, therapy, physical activity, an intake sheet, contacts, and a notebook.')}</p>
-                  <h3>{tr('שיתוף', 'Sharing')}</h3>
-                  <p className="muted">{tr('אפשר להזמין משתמש רשום — לזמן מוגבל או כהרשאת משפחה — או ליצור קישור לקריאה בלי חשבון. בוחרים אילו סעיפים ייפתחו. הקישור בלי חשבון נפתח רק אחרי קוד שנשלח לאימייל שציינתם. אפשר לבטל גישה בכל עת. ביטול לא מוחק את מה שכבר נכתב בתיק.', 'You can invite a registered user, for a limited time or as family access, or create a read-only link that needs no account. You choose which sections open. A link without an account opens only after a code sent to the email you name. You can revoke access at any time. Revoking does not delete what is already in the file.')}</p>
-                  <h3>{tr('הורדה', 'Download')}</h3>
-                  <p className="muted">
-                    <button className="text-link" type="button" disabled={busy} onClick={exportZip}>{tr('ייצוא ZIP', 'Export ZIP')}</button>
-                    {' '}{tr('מוריד את כל התיק למחשב: דף לקריאה, קובץ JSON לגיבוי, והמסמכים שהועלו.', 'downloads the whole file to your computer: a page to read, a JSON backup, and the uploaded documents.')}
-                  </p>
-                  <h3>{tr('מחיקה בכל עת', 'Deletion at any time')}</h3>
-                  <p className="muted">{tr('אפשר למחוק רק את התיק האישי (החשבון נשאר, וייפתח תיק ריק חדש) או למחוק את החשבון כולו — ואז גם התיק נמחק. אחרי מחיקה אין שחזור מהאתר.', 'You can delete only the personal file (the account stays, and a new empty file opens) or delete the whole account, which also deletes the file. After deletion the site cannot restore it.')}</p>
-                  <h3>{tr('רמת האבטחה', 'Security')}</h3>
-                  <ul className="muted">
-                    <li>{tr('כניסה בסיסמה ואישור כתובת האימייל.', 'Sign-in with a password, and confirmation of the email address.')}</li>
-                    <li>{tr('קוד חד־פעמי במייל לפני פתיחת התיק (כ־30 דקות).', 'A one-time email code before the file opens (about 30 minutes).')}</li>
-                    <li>{tr('מסמכים מוצפנים במסד הנתונים (AES-256-GCM).', 'Documents are encrypted in the database (AES-256-GCM).')}</li>
-                    <li>{tr('שיתוף לפי סעיפים, עם יומן גישה שאתם רואים.', 'Sharing is by section, with an access log you can see.')}</li>
-                    <li>{tr('החיבור לאתר מוצפן (HTTPS). אין בממשק גישת מנהל לתיק.', 'The connection is encrypted (HTTPS). The interface has no admin access to the file.')}</li>
-                    <li>{tr('זו אינה הצפנה מקצה לקצה: מפתח ההצפנה נמצא בשרת כדי שתוכלו לפתוח את הקבצים. השירות אינו תחליף לתיק בקופה או בבית חולים.', 'This is not end-to-end encryption: the key is on the server so you can open the files. The service does not replace a health-fund or hospital record.')}</li>
-                  </ul>
-                </div>
-              </details>
-            </div>
-          )}
-
           {inbox.length > 0 && (
             <div className="card">
               <strong>{tr('שותף איתי', 'Shared with me')}</strong>
@@ -1249,7 +1578,23 @@ ${body}
           {notice && <p className="ok">{notice}</p>}
           {error && <p className="err">{error}</p>}
 
-          {tab === 'summary' && <Summary sheet={sheet} onOpen={setTab} />}
+          {tab === 'summary' && (
+            <>
+              <Summary sheet={sheet} onOpen={setTab} />
+              {(role === 'owner' || allowed.includes('timeline')) && (
+                <details className="card summary-fold">
+                  <summary>{tr('ציר זמן', 'Timeline')}</summary>
+                  <Timeline
+                    items={(sheet && sheet.encounters) || []}
+                    contacts={(sheet && sheet.contacts) || []}
+                    busy={busy}
+                    onSave={(p) => mutate('/api/care/encounters', 'POST', p)}
+                    onDelete={(id) => mutate('/api/care/encounters', 'DELETE', { id })}
+                  />
+                </details>
+              )}
+            </>
+          )}
           {tab === 'hospitalizations' && (
             <StayScreen
               mode="hospital"
@@ -1291,7 +1636,6 @@ ${body}
               }}
             />
           )}
-          {tab === 'timeline' && <Timeline items={items} contacts={extra} busy={busy} onSave={(p) => mutate('/api/care/encounters', 'POST', p)} onDelete={(id) => mutate('/api/care/encounters', 'DELETE', { id })} />}
           {tab === 'documents' && <Documents items={items} busy={busy} onUpload={async (file) => {
             const b64 = await fileToB64(file);
             return mutate('/api/care/documents', 'POST', { filename: file.name, dataBase64: b64 });
@@ -1447,6 +1791,46 @@ ${body}
           )}
           </div>
           </div>
+          {infoOpen && role === 'owner' && (
+            <div className="modal-backdrop" onClick={() => setInfoOpen(false)}>
+              <div
+                className="modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="file-info-title"
+                tabIndex={-1}
+                ref={infoDialogRef}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="modal-head">
+                  <h2 id="file-info-title">{tr('מה יש בתיק ומה האפשרויות', 'What the file holds')}</h2>
+                  <button className="modal-close" type="button" aria-label={tr('סגירה', 'Close')} onClick={() => setInfoOpen(false)}>×</button>
+                </div>
+                <div className="file-info">
+                  <h3>{tr('מה אפשר לשמור', 'What you can keep')}</h3>
+                  <p className="muted">{tr('סיכום שנפתח מיד, ציר זמן של פגישות ואירועים, מסמכים, תרופות, בדיקות דם ומדדים, אשפוזים ודיור, נכות, שירותים מיוחדים (שר״מ), סל שיקום, איבה וסיעוד, פרטים אישיים וקופת חולים, משפחה, אבחנות, טיפולים, פעילות גופנית, אנשי קשר ומחברת.', 'A summary that opens first, a timeline of meetings and events, documents, medications, blood tests and measures, hospital stays and housing, disability, special services, the rehabilitation basket, hostilities, and long-term care, personal details and health fund, family, diagnoses, treatments, physical activity, contacts, and a notebook.')}</p>
+                  <h3>{tr('שיתוף', 'Sharing')}</h3>
+                  <p className="muted">{tr('אפשר להזמין משתמש רשום — לזמן מוגבל או כהרשאת משפחה — או ליצור קישור לקריאה בלי חשבון. בוחרים אילו סעיפים ייפתחו. הקישור בלי חשבון נפתח רק אחרי קוד שנשלח לאימייל שציינתם. אפשר לבטל גישה בכל עת. ביטול לא מוחק את מה שכבר נכתב בתיק.', 'You can invite a registered user, for a limited time or as family access, or create a read-only link that needs no account. You choose which sections open. A link without an account opens only after a code sent to the email you name. You can revoke access at any time. Revoking does not delete what is already in the file.')}</p>
+                  <h3>{tr('הורדה', 'Download')}</h3>
+                  <p className="muted">
+                    <button className="text-link" type="button" disabled={busy} onClick={exportZip}>{tr('ייצוא ZIP', 'Export ZIP')}</button>
+                    {' '}{tr('מוריד את כל התיק למחשב: דף לקריאה, קובץ JSON לגיבוי, והמסמכים שהועלו.', 'downloads the whole file to your computer: a page to read, a JSON backup, and the uploaded documents.')}
+                  </p>
+                  <h3>{tr('מחיקה בכל עת', 'Deletion at any time')}</h3>
+                  <p className="muted">{tr('אפשר למחוק רק את התיק האישי (החשבון נשאר, וייפתח תיק ריק חדש) או למחוק את החשבון כולו — ואז גם התיק נמחק. אחרי מחיקה אין שחזור מהאתר.', 'You can delete only the personal file (the account stays, and a new empty file opens) or delete the whole account, which also deletes the file. After deletion the site cannot restore it.')}</p>
+                  <h3>{tr('רמת האבטחה', 'Security')}</h3>
+                  <ul className="muted">
+                    <li>{tr('כניסה בסיסמה ואישור כתובת האימייל.', 'Sign-in with a password, and confirmation of the email address.')}</li>
+                    <li>{tr('קוד חד־פעמי במייל לפני פתיחת התיק (כ־30 דקות).', 'A one-time email code before the file opens (about 30 minutes).')}</li>
+                    <li>{tr('מסמכים מוצפנים במסד הנתונים (AES-256-GCM).', 'Documents are encrypted in the database (AES-256-GCM).')}</li>
+                    <li>{tr('שיתוף לפי סעיפים, עם יומן גישה שאתם רואים.', 'Sharing is by section, with an access log you can see.')}</li>
+                    <li>{tr('החיבור לאתר מוצפן (HTTPS). אין בממשק גישת מנהל לתיק.', 'The connection is encrypted (HTTPS). The interface has no admin access to the file.')}</li>
+                    <li>{tr('זו אינה הצפנה מקצה לקצה: מפתח ההצפנה נמצא בשרת כדי שתוכלו לפתוח את הקבצים. השירות אינו תחליף לתיק בקופה או בבית חולים.', 'This is not end-to-end encryption: the key is on the server so you can open the files. The service does not replace a health-fund or hospital record.')}</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       );
     }
@@ -1470,13 +1854,13 @@ ${body}
       const people = (contacts || []).filter((c) => c.kind !== 'org');
       const orgs = (contacts || []).filter((c) => c.kind === 'org');
       return (
-        <div className="card">
+        <>
           <p className="muted">{tr('היסטוריה: ביקורים, פגישות, ועדות, שיחות. אפשר לקשר לארגון או לאדם מאנשי הקשר.', 'History: visits, meetings, committees, calls. You can link an organisation or a person from Contacts.')}</p>
           {!open ? <button className="btn" type="button" onClick={() => setOpen(true)}>{tr('הוסיפו אירוע', 'Add an event')}</button> : (
             <form onSubmit={async (e) => { e.preventDefault(); if (await onSave({ ...form, contactId: form.contactId || null, orgId: form.orgId || null })) { setForm(empty); setOpen(false); } }}>
               <div className="form-grid two">
                 <Field label={tr('סוג', 'Type')}><select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>{KINDS.map((k) => <option key={k.id} value={k.id}>{kindLabel(k.id)}</option>)}</select></Field>
-                <Field label={tr('תאריך', 'Date')}><input type="date" required value={form.occurredOn} onChange={(e) => setForm({ ...form, occurredOn: e.target.value })} /></Field>
+                <Field label={tr('תאריך', 'Date')}><DateInput required value={form.occurredOn} onChange={(v) => setForm({ ...form, occurredOn: v })} /></Field>
               </div>
               <Field label={tr('כותרת', 'Title')}><input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={tr('פגישה עם רכזת, ועדת נכות…', 'Meeting with a coordinator, a disability committee…')} /></Field>
               {orgs.length > 0 && (
@@ -1509,7 +1893,7 @@ ${body}
               {it.mine && <button className="btn danger" type="button" onClick={() => onDelete(it.id)}>{tr('מחיקה', 'Delete')}</button>}
             </div>
           ))}
-        </div>
+        </>
       );
     }
 
@@ -1569,8 +1953,8 @@ ${body}
               <div className="form-grid two">
                 <Field label={tr('מינון', 'Dose')}><input value={form.dose} onChange={(e) => setForm({ ...form, dose: e.target.value })} /></Field>
                 <Field label={tr('תדירות', 'Frequency')}><input value={form.schedule} onChange={(e) => setForm({ ...form, schedule: e.target.value })} /></Field>
-                <Field label={tr('התחלה', 'Started')}><input type="date" value={form.startedOn} onChange={(e) => setForm({ ...form, startedOn: e.target.value })} /></Field>
-                <Field label={tr('סיום', 'Ended')}><input type="date" value={form.endedOn} onChange={(e) => setForm({ ...form, endedOn: e.target.value })} /></Field>
+                <Field label={tr('התחלה', 'Started')}><DateInput value={form.startedOn} onChange={(v) => setForm({ ...form, startedOn: v })} /></Field>
+                <Field label={tr('סיום', 'Ended')}><DateInput value={form.endedOn} onChange={(v) => setForm({ ...form, endedOn: v })} /></Field>
               </div>
               <Field label={tr('נרשם ע״י', 'Prescribed by')}><input value={form.prescriber} onChange={(e) => setForm({ ...form, prescriber: e.target.value })} placeholder={tr('ד״ר …', 'Dr …')} /></Field>
               <Field label={tr('יעילות / תופעות לוואי', 'Effect / side effects')}><textarea value={form.efficacy} onChange={(e) => setForm({ ...form, efficacy: e.target.value })} /></Field>
@@ -1629,7 +2013,7 @@ ${body}
                 <div className="form-grid two">
                   <Field label={tr('ערך', 'Value')}><input required value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} placeholder={form.marker === 'bp' ? '120/80' : ''} /></Field>
                   <Field label={tr('יחידה', 'Unit')}><input value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} /></Field>
-                  <Field label={tr('תאריך הבדיקה', 'Test date')}><input type="date" required value={form.measuredOn} onChange={(e) => setForm({ ...form, measuredOn: e.target.value })} /></Field>
+                  <Field label={tr('תאריך הבדיקה', 'Test date')}><DateInput required value={form.measuredOn} onChange={(v) => setForm({ ...form, measuredOn: v })} /></Field>
                   <Field label={tr('הערכה', 'Flag')}>
                     <select value={form.flag} onChange={(e) => setForm({ ...form, flag: e.target.value })}>
                       <option value="">{tr('לא צוין', 'Not specified')}</option>
@@ -1662,7 +2046,7 @@ ${body}
             {!openP ? <button className="btn" type="button" onClick={() => setOpenP(true)}>{tr('הוסיפו סט / העלאה', 'Add a set / upload')}</button> : (
               <form onSubmit={async (e) => { e.preventDefault(); if (await onSavePanel(pform)) { setPform({ drawnOn: '', labName: '', notes: '' }); setOpenP(false); } }}>
                 <div className="form-grid two">
-                  <Field label={tr('תאריך לקיחה', 'Date drawn')}><input type="date" required value={pform.drawnOn} onChange={(e) => setPform({ ...pform, drawnOn: e.target.value })} /></Field>
+                  <Field label={tr('תאריך לקיחה', 'Date drawn')}><DateInput required value={pform.drawnOn} onChange={(v) => setPform({ ...pform, drawnOn: v })} /></Field>
                   <Field label={tr('מעבדה / קופה', 'Lab / health fund')}><input value={pform.labName} onChange={(e) => setPform({ ...pform, labName: e.target.value })} /></Field>
                 </div>
                 <Field label={tr('הערות', 'Notes')}><textarea value={pform.notes} onChange={(e) => setPform({ ...pform, notes: e.target.value })} /></Field>
@@ -1952,7 +2336,7 @@ ${body}
                   <Field label={tr('אחוז / דרגה', 'Percent / grade')}><input value={form.percentA} onChange={(e) => setForm({ ...form, percentA: e.target.value })} placeholder="40" /></Field>
                   <Field label={tr('אי־כושר / אחוז נוסף', 'Incapacity / extra percent')}><input value={form.percentB} onChange={(e) => setForm({ ...form, percentB: e.target.value })} placeholder="100" /></Field>
                 </div>
-                <Field label={tr('בתוקף עד', 'Valid until')}><input type="date" value={form.validUntil} onChange={(e) => setForm({ ...form, validUntil: e.target.value })} /></Field>
+                <Field label={tr('בתוקף עד', 'Valid until')}><DateInput value={form.validUntil} onChange={(v) => setForm({ ...form, validUntil: v })} /></Field>
                 <Field label={tr('שורת סטטוס (אופציונלי)', 'Status line (optional)')}><input value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} placeholder={tr('נכות נפשית — 40%, עם 100 אי־כושר, זמני עד …', 'Mental disability — 40%, with 100 incapacity, temporary until …')} /></Field>
                 <Field label={tr('הערות', 'Notes')}><textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
                 <div className="row"><button className="btn" disabled={busy} type="submit">{tr('שמירה', 'Save')}</button><button className="btn secondary" type="button" onClick={() => setOpenR(false)}>{tr('ביטול', 'Cancel')}</button></div>
@@ -1975,7 +2359,7 @@ ${body}
                 <Field label={tr('כותרת', 'Title')}><input required value={cform.title} onChange={(e) => setCform({ ...cform, title: e.target.value })} placeholder={tr('ועדת נכות נפשית', 'Mental disability committee')} /></Field>
                 <Field label={tr('גוף', 'Body')}><Sel value={cform.body} onChange={(v) => setCform({ ...cform, body: v })} options={optPairs(COMMITTEE_BODY_HE)} /></Field>
                 <div className="form-grid two">
-                  <Field label={tr('תאריך', 'Date')}><input type="date" required value={cform.scheduledOn} onChange={(e) => setCform({ ...cform, scheduledOn: e.target.value })} /></Field>
+                  <Field label={tr('תאריך', 'Date')}><DateInput required value={cform.scheduledOn} onChange={(v) => setCform({ ...cform, scheduledOn: v })} /></Field>
                   <Field label={tr('שעה', 'Time')}><input value={cform.scheduledTime} onChange={(e) => setCform({ ...cform, scheduledTime: e.target.value })} placeholder="09:00" /></Field>
                 </div>
                 <Field label={tr('מקום', 'Place')}><input value={cform.place} onChange={(e) => setCform({ ...cform, place: e.target.value })} /></Field>
@@ -2008,76 +2392,178 @@ ${body}
       );
     }
 
+    function CodeField({ label, value, detail, onValue, onDetail, map, detailMax }) {
+      const opts = optPairs(map);
+      if (value === 'other' && !map.other) opts.push({ id: 'other', label: tr('אחר', 'Other') });
+      const selected = opts.some((o) => o.id === value) ? value : '';
+      return (
+        <>
+          <Field label={label}>
+            <select value={selected} onChange={(e) => onValue(e.target.value)}>
+              <option value="">{tr('לא צוין', 'Not specified')}</option>
+              {opts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </select>
+          </Field>
+          {value === 'other' ? (
+            <Field label={tr('פירוט', 'Details')} className="span-all">
+              <input value={detail} maxLength={detailMax || 200} onChange={(e) => onDetail(e.target.value)} />
+            </Field>
+          ) : null}
+        </>
+      );
+    }
+
     function Profile({ sheet, history, busy, hidePersonal, onSave, onSaveHmo, onDeleteHmo }) {
-      const empty = {
-        fullName: '', nationalId: '', birthOn: '', gender: '', maritalStatus: '', childrenCount: '',
-        phone: '', address: '', city: '', countryOfBirth: '', aliyahYear: '', languages: '',
-        education: '', employment: '', military: '', housing: '', hmo: '', hmoMemberSince: '',
-        clinicName: '', allergies: '', emergencyName: '', emergencyPhone: '', emergencyRelation: '',
-        btlUserCode: '', btlPassword: ''
-      };
-      const [form, setForm] = useState(empty);
+      const [form, setForm] = useState(() => profileFromSheet(null));
+      const [idError, setIdError] = useState('');
+      const [childError, setChildError] = useState('');
+      const [yearError, setYearError] = useState('');
       const [hform, setHform] = useState({ hmo: 'clalit', startedOn: '', endedOn: '', notes: '' });
       const [openH, setOpenH] = useState(false);
       useEffect(() => {
-        const s = sheet || {};
-        setForm({
-          ...empty,
-          ...s,
-          birthOn: toDateInput(s.birthOn),
-          hmoMemberSince: toDateInput(s.hmoMemberSince),
-          hmo: s.hmo || ''
-        });
+        setForm(profileFromSheet(sheet));
+        setIdError('');
+        setChildError('');
+        setYearError('');
       }, [sheet]);
       const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+      const pick = (codeKey, detailKey) => (v) => setForm({ ...form, [codeKey]: v, [detailKey]: v === 'other' ? form[detailKey] : '' });
+      const toggleLang = (id) => setForm({
+        ...form,
+        languageList: form.languageList.includes(id) ? form.languageList.filter((x) => x !== id) : form.languageList.concat(id)
+      });
+      const age = ageYears(form.birthOn);
+      const bornInIsrael = form.country === 'il';
+      const saveProfile = async (e) => {
+        e.preventDefault();
+        const nationalId = String(form.nationalId || '').trim();
+        const childrenCount = String(form.childrenCount || '').trim();
+        const aliyahYear = bornInIsrael ? '' : String(form.aliyahYear || '').trim();
+        const badId = !israeliIdOk(nationalId);
+        const badChildren = !childrenCountOk(childrenCount);
+        const badYear = !aliyahYearOk(aliyahYear);
+        setIdError(badId ? tr('מספר הזהות אינו תקין', 'This ID number is not valid') : '');
+        setChildError(badChildren ? tr('מספר הילדים אינו תקין', 'The number of children is not valid') : '');
+        setYearError(badYear ? tr('שנת העלייה אינה תקינה', 'The year of immigration is not valid') : '');
+        if (badId || badChildren || badYear) return;
+        await onSave({
+          firstName: String(form.firstName || '').trim(),
+          lastName: String(form.lastName || '').trim(),
+          nationalId,
+          birthOn: form.birthOn,
+          gender: packCode(form.gender, form.genderDetail, true),
+          maritalStatus: packCode(form.maritalStatus, form.maritalDetail, false),
+          childrenCount,
+          phone: form.phone,
+          city: form.city,
+          address: form.address,
+          btlUserCode: form.btlUserCode,
+          btlPassword: form.btlPassword,
+          countryOfBirth: packCode(form.country, form.countryDetail, true),
+          aliyahYear,
+          languages: packLanguages(form.languageList, form.languageOther),
+          education: packCode(form.education, form.educationDetail, true),
+          employment: packCode(form.employment, form.employmentDetail, true),
+          military: packCode(form.military, form.militaryDetail, true),
+          hmo: form.hmo,
+          hmoMemberSince: form.hmoMemberSince,
+          clinicName: form.clinicName,
+          allergies: form.allergies,
+          emergencyName: form.emergencyName,
+          emergencyPhone: form.emergencyPhone,
+          emergencyRelation: packCode(form.relation, form.relationDetail, true)
+        });
+      };
       return (
         <div>
           <div className="card">
             <h2>{tr('פרטים אישיים', 'Personal details')}</h2>
-            <form onSubmit={async (e) => { e.preventDefault(); const payload = { ...form }; delete payload.housing; await onSave(payload); }}>
-              <div className="form-grid two">
-                <Field label={tr('שם מלא', 'Full name')}><input value={form.fullName} onChange={set('fullName')} /></Field>
-                <Field label={tr('תעודת זהות', 'ID number')}><SecretInput value={form.nationalId} onChange={set('nationalId')} hidden={hidePersonal} /></Field>
-                <Field label={tr('תאריך לידה', 'Date of birth')}><input type="date" value={form.birthOn} onChange={set('birthOn')} /></Field>
-                <Field label={tr('מגדר', 'Gender')}><input value={form.gender} onChange={set('gender')} /></Field>
-                <Field label={tr('מצב משפחתי', 'Marital status')}><input value={form.maritalStatus} onChange={set('maritalStatus')} /></Field>
-                <Field label={tr('מספר ילדים', 'Number of children')}><input value={form.childrenCount} onChange={set('childrenCount')} /></Field>
-                <Field label={tr('טלפון', 'Phone')}><SecretInput value={form.phone} onChange={set('phone')} hidden={hidePersonal} /></Field>
-                <Field label={tr('עיר', 'City')}><SecretInput value={form.city} onChange={set('city')} hidden={hidePersonal} /></Field>
-                <Field label={tr('רחוב', 'Street')}><SecretInput value={form.address} onChange={set('address')} hidden={hidePersonal} /></Field>
+            <form onSubmit={saveProfile}>
+              <div className="profile-block">
+                <h3>{tr('זהות', 'Identity')}</h3>
+                <div className="profile-grid">
+                  <Field label={tr('שם פרטי', 'First name')}><input value={form.firstName} onChange={set('firstName')} autoComplete="given-name" maxLength={200} /></Field>
+                  <Field label={tr('שם משפחה', 'Last name')}><input value={form.lastName} onChange={set('lastName')} autoComplete="family-name" maxLength={200} /></Field>
+                  <Field label={tr('תעודת זהות', 'ID number')}>
+                    <SecretInput value={form.nationalId} hidden={hidePersonal} inputMode="numeric" maxLength={9} onChange={(e) => { setIdError(''); setForm({ ...form, nationalId: e.target.value.replace(/\s/g, '').slice(0, 9) }); }} />
+                    {idError ? <p className="field-error err">{idError}</p> : null}
+                  </Field>
+                  <Field label={tr('תאריך לידה', 'Date of birth')}>
+                    <div className="with-note">
+                      <DateInput value={form.birthOn} onChange={(v) => setForm({ ...form, birthOn: v })} />
+                      {age ? <span className="age-note">{tr('גיל ' + age, 'Age ' + age)}</span> : null}
+                    </div>
+                  </Field>
+                  <CodeField label={tr('מגדר', 'Gender')} value={form.gender} detail={form.genderDetail} map={GENDER_HE} detailMax={40} onValue={pick('gender', 'genderDetail')} onDetail={(v) => setForm({ ...form, genderDetail: v })} />
+                  <CodeField label={tr('מצב משפחתי', 'Marital status')} value={form.maritalStatus} detail={form.maritalDetail} map={MARITAL_HE} detailMax={40} onValue={pick('maritalStatus', 'maritalDetail')} onDetail={(v) => setForm({ ...form, maritalDetail: v })} />
+                  <Field label={tr('מספר ילדים', 'Number of children')}>
+                    <input className="narrow" inputMode="numeric" value={form.childrenCount} onChange={(e) => { setChildError(''); setForm({ ...form, childrenCount: e.target.value.replace(/[^\d]/g, '').slice(0, 2) }); }} />
+                    {childError ? <p className="field-error err">{childError}</p> : null}
+                  </Field>
+                </div>
+              </div>
+              <div className="profile-block">
+                <h3>{tr('קשר', 'Contact')}</h3>
+                <div className="profile-grid">
+                  <Field label={tr('טלפון', 'Phone')}><SecretInput value={form.phone} onChange={set('phone')} hidden={hidePersonal} type="tel" inputMode="tel" /></Field>
+                  <Field label={tr('עיר', 'City')}><SecretInput value={form.city} onChange={set('city')} hidden={hidePersonal} /></Field>
+                  <Field label={tr('רחוב', 'Street')} className="span-all"><SecretInput value={form.address} onChange={set('address')} hidden={hidePersonal} /></Field>
+                </div>
               </div>
               <div className="profile-block">
                 <h3>{tr('ביטוח לאומי — אזור אישי', 'National Insurance — personal area')}</h3>
                 <p className="muted">{tr('קוד המשתמש והסיסמה נשמרים בתיק כדי שתוכלו להיכנס לאזור האישי. הם לא נכללים בקישור לקריאה בלי חשבון.', 'The user code and password are kept in the file so you can sign in to the personal area. They are not included in a read-only link.')}</p>
-                <div className="form-grid two">
+                <div className="profile-grid">
                   <Field label={tr('קוד משתמש', 'User code')}><SecretInput value={form.btlUserCode} onChange={set('btlUserCode')} hidden={hidePersonal} /></Field>
                   <Field label={tr('סיסמה', 'Password')}><SecretInput value={form.btlPassword} onChange={set('btlPassword')} hidden={hidePersonal} /></Field>
                 </div>
               </div>
-              <div className="form-grid two">
-                <Field label={tr('ארץ לידה', 'Country of birth')}><input value={form.countryOfBirth} onChange={set('countryOfBirth')} /></Field>
-                <Field label={tr('שנת עלייה', 'Year of immigration')}><input value={form.aliyahYear} onChange={set('aliyahYear')} /></Field>
-                <Field label={tr('שפות', 'Languages')}><input value={form.languages} onChange={set('languages')} /></Field>
+              <div className="profile-block">
+                <h3>{tr('רקע', 'Background')}</h3>
+                <div className="profile-grid">
+                  <CodeField label={tr('ארץ לידה', 'Country of birth')} value={form.country} detail={form.countryDetail} map={COUNTRY_HE} detailMax={100} onValue={(v) => { pick('country', 'countryDetail')(v); if (v === 'il') setYearError(''); }} onDetail={(v) => setForm({ ...form, countryDetail: v })} />
+                  {bornInIsrael ? null : (
+                    <Field label={tr('שנת עלייה', 'Year of immigration')}>
+                      <input className="narrow" inputMode="numeric" maxLength={4} value={form.aliyahYear} onChange={(e) => { setYearError(''); setForm({ ...form, aliyahYear: e.target.value.replace(/[^\d]/g, '').slice(0, 4) }); }} />
+                      {yearError ? <p className="field-error err">{yearError}</p> : null}
+                    </Field>
+                  )}
+                  <Field label={tr('שפות', 'Languages')} className="span-all">
+                    <div className="checks">
+                      {LANG_CODES.map((id) => (
+                        <label key={id}><input type="checkbox" checked={form.languageList.includes(id)} onChange={() => toggleLang(id)} /> {L(LANG_HE, id)}</label>
+                      ))}
+                    </div>
+                  </Field>
+                  <Field label={tr('שפה נוספת', 'Another language')}><input value={form.languageOther} maxLength={80} onChange={set('languageOther')} /></Field>
+                  <CodeField label={tr('השכלה', 'Education')} value={form.education} detail={form.educationDetail} map={EDUCATION_HE} detailMax={400} onValue={pick('education', 'educationDetail')} onDetail={(v) => setForm({ ...form, educationDetail: v })} />
+                  <CodeField label={tr('תעסוקה', 'Employment')} value={form.employment} detail={form.employmentDetail} map={EMPLOYMENT_HE} detailMax={400} onValue={pick('employment', 'employmentDetail')} onDetail={(v) => setForm({ ...form, employmentDetail: v })} />
+                  <CodeField label={tr('שירות צבאי / לאומי', 'Military / national service')} value={form.military} detail={form.militaryDetail} map={MILITARY_HE} detailMax={400} onValue={pick('military', 'militaryDetail')} onDetail={(v) => setForm({ ...form, militaryDetail: v })} />
+                </div>
               </div>
-              <Field label={tr('השכלה', 'Education')}><input value={form.education} onChange={set('education')} /></Field>
-              <Field label={tr('תעסוקה', 'Employment')}><input value={form.employment} onChange={set('employment')} /></Field>
-              <Field label={tr('שירות צבאי / לאומי', 'Military / national service')}><input value={form.military} onChange={set('military')} /></Field>
-              <div className="form-grid two">
-                <Field label={tr('קופת חולים', 'Health fund')}>
-                  <select value={form.hmo} onChange={set('hmo')}>
-                    <option value="">{tr('לא צוין', 'Not specified')}</option>
-                    {optPairs(HMO_HE).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-                  </select>
-                </Field>
-                <Field label={tr('חברות בקופה מאז', 'Health-fund member since')}><input type="date" value={form.hmoMemberSince} onChange={set('hmoMemberSince')} /></Field>
+              <div className="profile-block">
+                <h3>{tr('קופת חולים', 'Health fund')}</h3>
+                <div className="profile-grid">
+                  <Field label={tr('קופת חולים', 'Health fund')}>
+                    <select value={form.hmo} onChange={set('hmo')}>
+                      <option value="">{tr('לא צוין', 'Not specified')}</option>
+                      {optPairs(HMO_HE).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+                    </select>
+                  </Field>
+                  <Field label={tr('חברות בקופה מאז', 'Health-fund member since')}><DateInput value={form.hmoMemberSince} onChange={(v) => setForm({ ...form, hmoMemberSince: v })} /></Field>
+                  <Field label={tr('מרפאה / רופא משפחה', 'Clinic / family doctor')}><input value={form.clinicName} onChange={set('clinicName')} maxLength={200} /></Field>
+                  <Field label={tr('רגישויות', 'Sensitivities')} className="span-all"><textarea className="short" value={form.allergies} onChange={set('allergies')} /></Field>
+                </div>
               </div>
-              <Field label={tr('מרפאה / רופא משפחה', 'Clinic / family doctor')}><input value={form.clinicName} onChange={set('clinicName')} /></Field>
-              <Field label={tr('רגישויות', 'Sensitivities')}><textarea value={form.allergies} onChange={set('allergies')} /></Field>
-              <div className="form-grid two">
-                <Field label={tr('איש קשר לחירום', 'Emergency contact')}><input value={form.emergencyName} onChange={set('emergencyName')} /></Field>
-                <Field label={tr('טלפון חירום', 'Emergency phone')}><input value={form.emergencyPhone} onChange={set('emergencyPhone')} /></Field>
+              <div className="profile-block">
+                <h3>{tr('חירום', 'Emergency')}</h3>
+                <div className="profile-grid">
+                  <Field label={tr('איש קשר לחירום', 'Emergency contact')}><input value={form.emergencyName} onChange={set('emergencyName')} maxLength={200} /></Field>
+                  <Field label={tr('טלפון חירום', 'Emergency phone')}><input type="tel" inputMode="tel" value={form.emergencyPhone} onChange={set('emergencyPhone')} /></Field>
+                  <CodeField label={tr('קרבה לאיש הקשר', 'Relation to the contact')} value={form.relation} detail={form.relationDetail} map={RELATION_HE} detailMax={80} onValue={pick('relation', 'relationDetail')} onDetail={(v) => setForm({ ...form, relationDetail: v })} />
+                </div>
               </div>
-              <Field label={tr('קרבה לאיש הקשר', 'Relation to the contact')}><input value={form.emergencyRelation} onChange={set('emergencyRelation')} /></Field>
+              {(idError || childError || yearError) ? <p className="err">{idError || childError || yearError}</p> : null}
               <button className="btn" disabled={busy} type="submit">{tr('שמירת פרטים', 'Save details')}</button>
             </form>
           </div>
@@ -2087,8 +2573,8 @@ ${body}
               <form onSubmit={async (e) => { e.preventDefault(); if (await onSaveHmo(hform)) { setHform({ hmo: 'clalit', startedOn: '', endedOn: '', notes: '' }); setOpenH(false); } }}>
                 <Field label={tr('קופה', 'Health fund')}><Sel value={hform.hmo} onChange={(v) => setHform({ ...hform, hmo: v })} options={optPairs(HMO_HE)} /></Field>
                 <div className="form-grid two">
-                  <Field label={tr('מתאריך', 'From')}><input type="date" value={hform.startedOn} onChange={(e) => setHform({ ...hform, startedOn: e.target.value })} /></Field>
-                  <Field label={tr('עד תאריך', 'Until')}><input type="date" value={hform.endedOn} onChange={(e) => setHform({ ...hform, endedOn: e.target.value })} /></Field>
+                  <Field label={tr('מתאריך', 'From')}><DateInput value={hform.startedOn} onChange={(v) => setHform({ ...hform, startedOn: v })} /></Field>
+                  <Field label={tr('עד תאריך', 'Until')}><DateInput value={hform.endedOn} onChange={(v) => setHform({ ...hform, endedOn: v })} /></Field>
                 </div>
                 <Field label={tr('הערות', 'Notes')}><textarea value={hform.notes} onChange={(e) => setHform({ ...hform, notes: e.target.value })} /></Field>
                 <div className="row"><button className="btn" disabled={busy} type="submit">{tr('שמירה', 'Save')}</button><button className="btn secondary" type="button" onClick={() => setOpenH(false)}>{tr('ביטול', 'Cancel')}</button></div>
@@ -2157,7 +2643,7 @@ ${body}
               <div className="form-grid two">
                 <Field label={tr('קוד (ICD, אופציונלי)', 'Code (ICD, optional)')}><input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></Field>
                 <Field label={tr('סטטוס', 'Status')}><Sel value={form.status} onChange={(v) => setForm({ ...form, status: v })} options={optPairs(DX_STATUS_HE)} /></Field>
-                <Field label={tr('תאריך אבחון', 'Date diagnosed')}><input type="date" value={form.diagnosedOn} onChange={(e) => setForm({ ...form, diagnosedOn: e.target.value })} /></Field>
+                <Field label={tr('תאריך אבחון', 'Date diagnosed')}><DateInput value={form.diagnosedOn} onChange={(v) => setForm({ ...form, diagnosedOn: v })} /></Field>
                 <Field label={tr('אבחן ע״י', 'Diagnosed by')}><input value={form.diagnosedBy} onChange={(e) => setForm({ ...form, diagnosedBy: e.target.value })} /></Field>
               </div>
               <Field label={tr('הערות', 'Notes')}><textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
@@ -2183,14 +2669,14 @@ ${body}
       const [open, setOpen] = useState(false);
       return (
         <div className="card">
-          <h2>{tr('טיפול', 'Therapy')}</h2>
+          <h2>{tr('טיפולים', 'Treatments')}</h2>
           {!open ? <button className="btn" type="button" onClick={() => setOpen(true)}>{tr('הוסיפו טיפול', 'Add therapy')}</button> : (
             <form onSubmit={async (e) => { e.preventDefault(); if (await onSave(form)) { setForm(empty); setOpen(false); } }}>
               <div className="form-grid two">
                 <Field label={tr('מטפל/ת', 'Therapist')}><input required value={form.therapistName} onChange={(e) => setForm({ ...form, therapistName: e.target.value })} /></Field>
                 <Field label={tr('גישה / סוג', 'Approach / type')}><input value={form.modality} onChange={(e) => setForm({ ...form, modality: e.target.value })} placeholder={tr('CBT, דינמי, קבוצתי…', 'CBT, dynamic, group…')} /></Field>
-                <Field label={tr('התחלה', 'Started')}><input type="date" value={form.startedOn} onChange={(e) => setForm({ ...form, startedOn: e.target.value })} /></Field>
-                <Field label={tr('סיום', 'Ended')}><input type="date" value={form.endedOn} onChange={(e) => setForm({ ...form, endedOn: e.target.value })} /></Field>
+                <Field label={tr('התחלה', 'Started')}><DateInput value={form.startedOn} onChange={(v) => setForm({ ...form, startedOn: v })} /></Field>
+                <Field label={tr('סיום', 'Ended')}><DateInput value={form.endedOn} onChange={(v) => setForm({ ...form, endedOn: v })} /></Field>
               </div>
               <Field label={tr('תדירות', 'Frequency')}><input value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value })} placeholder={tr('שבועי, פעם בשבועיים…', 'Weekly, every two weeks…')} /></Field>
               <Field label={tr('הערות', 'Notes')}><textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
@@ -2223,7 +2709,7 @@ ${body}
                 <Field label={tr('סוג', 'Type')}><Sel value={form.kind} onChange={(v) => setForm({ ...form, kind: v })} options={optPairs(ACTIVITY_KIND_HE)} /></Field>
                 <Field label={tr('שם', 'Name')}><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={tr('שחייה, הליכה בפארק…', 'Swimming, a walk in the park…')} /></Field>
                 <Field label={tr('תדירות', 'Frequency')}><input value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value })} /></Field>
-                <Field label={tr('מאז', 'Since')}><input type="date" value={form.startedOn} onChange={(e) => setForm({ ...form, startedOn: e.target.value })} /></Field>
+                <Field label={tr('מאז', 'Since')}><DateInput value={form.startedOn} onChange={(v) => setForm({ ...form, startedOn: v })} /></Field>
               </div>
               <Field label={tr('הערות', 'Notes')}><textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
               <div className="row"><button className="btn" disabled={busy} type="submit">{tr('שמירה', 'Save')}</button><button className="btn secondary" type="button" onClick={() => setOpen(false)}>{tr('ביטול', 'Cancel')}</button></div>
@@ -2293,7 +2779,7 @@ ${body}
       const lines = [];
       if (can('profile')) {
         const age = ageYears(profile.birthOn);
-        const who = [profile.fullName, age && tr('גיל ' + age, 'age ' + age), profile.hmo && (L(HMO_HE, profile.hmo) || profile.hmo)].filter(Boolean).join(' · ');
+        const who = [joinedName(profile), age && tr('גיל ' + age, 'age ' + age), profile.hmo && (L(HMO_HE, profile.hmo) || profile.hmo)].filter(Boolean).join(' · ');
         if (who) lines.push({ tab: 'profile', text: who });
       }
       if (can('diagnoses')) {
@@ -2622,18 +3108,21 @@ ${body}
                           ...form,
                           housingType,
                           facilityId: '',
-                          freeName: form.facilityId ? '' : form.freeName
+                          // A place belongs to the category it was chosen under.
+                          // Text brought in before any category (from personal details) stays.
+                          freeName: form.housingType ? '' : form.freeName
                         });
                       }}>
                         <option value="">{tr('בחירה', 'Choose')}</option>
                         {optPairs(HOUSING_TYPE_HE).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
                       </select>
                     </Field>
-                    <Field label={tr('מתאריך', 'From')}><input type="date" required value={form.startedOn} onChange={(e) => setForm({ ...form, startedOn: e.target.value })} /></Field>
-                    <Field label={tr('עד תאריך (ריק אם נמשך)', 'To (empty if current)')}><input type="date" value={form.endedOn} onChange={(e) => setForm({ ...form, endedOn: e.target.value })} /></Field>
+                    <Field label={tr('מתאריך', 'From')}><DateInput required value={form.startedOn} onChange={(v) => setForm({ ...form, startedOn: v })} /></Field>
+                    <Field label={tr('עד תאריך (ריק אם נמשך)', 'To (empty if current)')}><DateInput value={form.endedOn} onChange={(v) => setForm({ ...form, endedOn: v })} /></Field>
                   </div>
                 )}
                 <PlaceField
+                  key={hospital ? 'stay' : `housing:${form.housingType || ''}`}
                   facilities={hospital || form.housingType ? list.filter((f) => hospital || f.housingType === form.housingType) : []}
                   disabled={!hospital && !form.housingType}
                   facilityId={form.facilityId}
@@ -2651,8 +3140,8 @@ ${body}
                 />
                 {hospital && (
                   <div className="form-grid two">
-                    <Field label={tr('מתאריך', 'From')}><input type="date" required value={form.startedOn} onChange={(e) => setForm({ ...form, startedOn: e.target.value })} /></Field>
-                    <Field label={tr('עד תאריך (ריק אם נמשך)', 'To (empty if current)')}><input type="date" value={form.endedOn} onChange={(e) => setForm({ ...form, endedOn: e.target.value })} /></Field>
+                    <Field label={tr('מתאריך', 'From')}><DateInput required value={form.startedOn} onChange={(v) => setForm({ ...form, startedOn: v })} /></Field>
+                    <Field label={tr('עד תאריך (ריק אם נמשך)', 'To (empty if current)')}><DateInput value={form.endedOn} onChange={(v) => setForm({ ...form, endedOn: v })} /></Field>
                   </div>
                 )}
                 {(contacts || []).length > 0 && (
@@ -2727,8 +3216,8 @@ ${body}
                 <Field label={tr('סטטוס', 'Status')}><select value={kform.status} onChange={(e) => setKform({ ...kform, status: e.target.value })}>{optPairs(RIGHTS_STATUS_HE).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></Field>
                 <div className="form-grid two">
                   <Field label={tr('אחוז', 'Percent')}><input value={kform.figure} onChange={(e) => setKform({ ...kform, figure: e.target.value })} /></Field>
-                  <Field label={tr('תאריך החלטה', 'Decision date')}><input type="date" value={kform.decisionOn} onChange={(e) => setKform({ ...kform, decisionOn: e.target.value })} /></Field>
-                  <Field label={tr('בתוקף עד', 'Valid until')}><input type="date" value={kform.validUntil} onChange={(e) => setKform({ ...kform, validUntil: e.target.value })} /></Field>
+                  <Field label={tr('תאריך החלטה', 'Decision date')}><DateInput value={kform.decisionOn} onChange={(v) => setKform({ ...kform, decisionOn: v })} /></Field>
+                  <Field label={tr('בתוקף עד', 'Valid until')}><DateInput value={kform.validUntil} onChange={(v) => setKform({ ...kform, validUntil: v })} /></Field>
                 </div>
                 <label className="row"><input type="checkbox" checked={kform.temporary} onChange={(e) => setKform({ ...kform, temporary: e.target.checked })} />{tr('זמני', 'Temporary')}</label>
                 <Field label={tr('הערות', 'Notes')}><textarea value={kform.notes} onChange={(e) => setKform({ ...kform, notes: e.target.value })} /></Field>
@@ -2753,7 +3242,7 @@ ${body}
                 <Field label={tr('כותרת', 'Title')}><input required value={cform.title} onChange={(e) => setCform({ ...cform, title: e.target.value })} /></Field>
                 <div className="form-grid two">
                   <Field label={tr('גוף', 'Body')}><select value={cform.body} onChange={(e) => setCform({ ...cform, body: e.target.value })}>{optPairs(COMMITTEE_BODY_HE).filter((o) => committeeBodies.includes(o.id)).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></Field>
-                  <Field label={tr('תאריך', 'Date')}><input type="date" required value={cform.scheduledOn} onChange={(e) => setCform({ ...cform, scheduledOn: e.target.value })} /></Field>
+                  <Field label={tr('תאריך', 'Date')}><DateInput required value={cform.scheduledOn} onChange={(v) => setCform({ ...cform, scheduledOn: v })} /></Field>
                   <Field label={tr('שעה', 'Time')}><input value={cform.scheduledTime} onChange={(e) => setCform({ ...cform, scheduledTime: e.target.value })} /></Field>
                   <Field label={tr('מקום', 'Place')}><input value={cform.place} onChange={(e) => setCform({ ...cform, place: e.target.value })} /></Field>
                 </div>

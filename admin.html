@@ -41,6 +41,17 @@
       width: 100%; box-sizing: border-box; padding: 8px 10px; border: 2px solid var(--border);
       border-radius: 8px; font: inherit; background: #fff;
     }
+    .date-field { position: relative; display: block; }
+    .date-field > .date-text { padding-right: 2.6rem; }
+    .date-field > .date-picker {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      width: 1.4rem; height: 1.4rem; min-width: 0; min-height: 0; margin: 0; padding: 0;
+      border: 0; background: transparent; color: transparent; cursor: pointer;
+    }
+    .date-field > .date-picker::-webkit-calendar-picker-indicator { cursor: pointer; margin: 0; width: 1.15rem; height: 1.15rem; opacity: 1; }
+    .date-field > .date-picker::-webkit-datetime-edit,
+    .date-field > .date-picker::-webkit-inner-spin-button,
+    .date-field > .date-picker::-webkit-clear-button { display: none; }
     textarea { min-height: 120px; }
     button, .btn {
       display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px;
@@ -504,6 +515,28 @@
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
       return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
     }
+    function dateBox(id, name, ymd, extra) {
+      const iso = String(ymd || '').slice(0, 10);
+      const shown = ymdToDmy(iso);
+      return `<span class="date-field"><input id="${esc(id)}"${name ? ` name="${esc(name)}"` : ''} class="date-text" type="text" inputmode="numeric" dir="ltr" placeholder="dd/mm/yyyy" autocomplete="off" value="${esc(shown)}"${extra || ''}><input class="date-picker" type="date" aria-label="בחירת תאריך" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : '')}"></span>`;
+    }
+    document.addEventListener('input', (ev) => {
+      const el = ev.target;
+      if (!el.classList || !el.classList.contains('date-text')) return;
+      const picker = el.parentNode && el.parentNode.querySelector('.date-picker');
+      if (!picker) return;
+      const ymd = dmyToYmd(el.value);
+      const next = ymd || '';
+      if (picker.value !== next) picker.value = next;
+    });
+    document.addEventListener('change', (ev) => {
+      const el = ev.target;
+      if (!el.classList || !el.classList.contains('date-picker')) return;
+      const text = el.parentNode && el.parentNode.querySelector('.date-text');
+      if (!text) return;
+      text.value = ymdToDmy(el.value);
+      text.dispatchEvent(new Event('input', { bubbles: true }));
+    });
     function dmyToYmd(dmy) {
       const s = String(dmy || '').trim();
       if (!s) return '';
@@ -904,11 +937,11 @@
             </div>
             <div>
               <label for="from">From</label>
-              <input id="from" type="text" inputmode="numeric" placeholder="DD/MM/YYYY" autocomplete="off" value="${esc(ymdToDmy(state.from))}">
+              <input id="from" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" autocomplete="off" value="${esc(ymdToDmy(state.from))}">
             </div>
             <div>
               <label for="to">To</label>
-              <input id="to" type="text" inputmode="numeric" placeholder="DD/MM/YYYY" autocomplete="off" value="${esc(ymdToDmy(state.to))}">
+              <input id="to" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" autocomplete="off" value="${esc(ymdToDmy(state.to))}">
             </div>
             <div>
               <label for="eventType">Event type</label>
@@ -1159,11 +1192,11 @@
           }
         };
         if (fromRaw && from == null) {
-          filterErr('From date must be DD/MM/YYYY.');
+          filterErr('From date must be dd/mm/yyyy.');
           return;
         }
         if (toRaw && to == null) {
-          filterErr('To date must be DD/MM/YYYY.');
+          filterErr('To date must be dd/mm/yyyy.');
           return;
         }
         if ((from && !to) || (!from && to)) {
@@ -2829,7 +2862,7 @@
       return `<form id="audit-form" class="card">
         <h2>${entry ? 'עריכת רשומה' : 'רשומה חדשה'}</h2>
         <div class="dir-grid">
-          <div><label for="a-date">תאריך השינוי</label><input id="a-date" name="happenedAt" type="date" value="${esc(e.happenedAt)}" required></div>
+          <div><label for="a-date">תאריך השינוי</label>${dateBox('a-date', 'happenedAt', e.happenedAt, ' required')}</div>
           <div><label for="a-area">תחום</label><select id="a-area" name="area">${Object.entries(AUDIT_AREAS).map(([k, v]) => `<option value="${k}"${k === e.area ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
           <div class="full"><label for="a-title">כותרת</label><input id="a-title" name="title" type="text" maxlength="200" value="${esc(e.title)}" required></div>
           <div class="full"><label for="a-desc">תיאור</label><textarea id="a-desc" name="description" maxlength="8000" required>${esc(e.description)}</textarea></div>
@@ -2871,8 +2904,8 @@
           <div class="filters">
             <div><label for="af-area">תחום</label><select id="af-area"><option value="">הכול</option>${Object.entries(AUDIT_AREAS).map(([k, v]) => `<option value="${k}"${k === f.area ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
             <div><label for="af-card">מספר שורה</label><input id="af-card" type="text" dir="ltr" value="${esc(f.card)}"></div>
-            <div><label for="af-from">מתאריך</label><input id="af-from" type="date" value="${esc(f.from)}"></div>
-            <div><label for="af-to">עד תאריך</label><input id="af-to" type="date" value="${esc(f.to)}"></div>
+            <div><label for="af-from">מתאריך</label>${dateBox('af-from', '', f.from)}</div>
+            <div><label for="af-to">עד תאריך</label>${dateBox('af-to', '', f.to)}</div>
             <div><button type="button" id="af-go">סינון</button></div>
             <div><button type="button" class="secondary" id="af-new">רשומה חדשה</button></div>
           </div>
@@ -2881,11 +2914,24 @@
         ${list}
       </div>`));
       root.querySelector('#af-go').addEventListener('click', async () => {
+        const fromEl = root.querySelector('#af-from');
+        const toEl = root.querySelector('#af-to');
+        const fromRaw = fromEl.value.trim();
+        const toRaw = toEl.value.trim();
+        const from = fromRaw ? dmyToYmd(fromRaw) : '';
+        const to = toRaw ? dmyToYmd(toRaw) : '';
+        const dateMsg = 'הפורמט הוא dd/mm/yyyy';
+        fromEl.setCustomValidity(fromRaw && from == null ? dateMsg : '');
+        toEl.setCustomValidity(toRaw && to == null ? dateMsg : '');
+        if ((fromRaw && from == null) || (toRaw && to == null)) {
+          (fromRaw && from == null ? fromEl : toEl).reportValidity();
+          return;
+        }
         state.auditFilter = {
           area: root.querySelector('#af-area').value,
           card: root.querySelector('#af-card').value.trim(),
-          from: root.querySelector('#af-from').value,
-          to: root.querySelector('#af-to').value
+          from,
+          to
         };
         await loadAudit();
         render();
@@ -2896,15 +2942,28 @@
         render();
         window.scrollTo(0, 0);
       }));
+      ['#af-from', '#af-to'].forEach((sel) => {
+        const input = root.querySelector(sel);
+        if (input) input.addEventListener('input', () => input.setCustomValidity(''));
+      });
       const form = root.querySelector('#audit-form');
       if (!form) return;
+      form.querySelector('#a-date').addEventListener('input', (ev) => ev.target.setCustomValidity(''));
       form.querySelector('[data-act=cancel-audit]').addEventListener('click', () => { state.auditEdit = null; render(); });
       form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const fd = new FormData(form);
         const list = (name) => String(fd.get(name) || '').split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
+        const happenedAt = dmyToYmd(String(fd.get('happenedAt') || ''));
+        const dateEl = form.querySelector('#a-date');
+        if (!happenedAt) {
+          dateEl.setCustomValidity('הפורמט הוא dd/mm/yyyy');
+          dateEl.reportValidity();
+          return;
+        }
+        dateEl.setCustomValidity('');
         const body = {
-          happenedAt: String(fd.get('happenedAt') || ''),
+          happenedAt,
           area: String(fd.get('area') || ''),
           title: String(fd.get('title') || '').trim(),
           description: String(fd.get('description') || '').trim(),
@@ -3130,7 +3189,7 @@
           <p>${current ? `${levelBadge(current.level)} ${esc(LEVELS[current.level])} · ${esc(ymdToDmy(current.verifiedOn))} · ${contactLink(current.contact && current.contact.displayName, current.contact && current.contact.contactUrl)}` : `${levelBadge(0)} ${esc(LEVELS[0])}`}</p>
           <form id="verif-form" class="dir-grid">
             <div><label for="v-level">רמה</label><select id="v-level" name="level">${Object.entries(LEVELS).map(([n, t]) => `<option value="${n}"${Number(n) === (current ? current.level : 1) ? ' selected' : ''}>${n} — ${esc(t)}</option>`).join('')}</select></div>
-            <div><label for="v-date">תאריך האימות</label><input id="v-date" name="verifiedOn" type="date" max="${todayYmd()}" value="${todayYmd()}" required></div>
+            <div><label for="v-date">תאריך האימות</label>${dateBox('v-date', 'verifiedOn', todayYmd(), ' required')}</div>
             <div class="full"><label for="v-contact">אומת על ידי</label><select id="v-contact" name="contactId">
               <option value="">— ללא איש קשר —</option>
               ${contacts.map((c) => `<option value="${esc(c.contact.id)}">${esc(c.contact.displayName)}${c.roleNote ? ` (${esc(c.roleNote)})` : ''}</option>`).join('')}
@@ -3187,16 +3246,31 @@
         reveal(anchor);
       };
 
+      const verifDate = panel.querySelector('#v-date');
+      if (verifDate) verifDate.addEventListener('input', () => verifDate.setCustomValidity(''));
       panel.querySelector('#verif-form').addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const fd = new FormData(ev.target);
+        const verifiedOn = dmyToYmd(String(fd.get('verifiedOn') || ''));
+        const dateEl = ev.target.querySelector('#v-date');
+        if (!verifiedOn) {
+          dateEl.setCustomValidity('הפורמט הוא dd/mm/yyyy');
+          dateEl.reportValidity();
+          return;
+        }
+        if (verifiedOn > todayYmd()) {
+          dateEl.setCustomValidity('תאריך האימות לא יכול להיות בעתיד');
+          dateEl.reportValidity();
+          return;
+        }
+        dateEl.setCustomValidity('');
         try {
           await api('/api/admin/verification', {
             method: 'POST',
             body: {
               cardId: card.id,
               level: Number(fd.get('level')),
-              verifiedOn: String(fd.get('verifiedOn') || ''),
+              verifiedOn,
               contactId: fd.get('contactId') ? Number(fd.get('contactId')) : null,
               methodNote: String(fd.get('methodNote') || '').trim()
             }

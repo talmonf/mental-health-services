@@ -174,6 +174,19 @@ export const DOC_ROLES = ['release_letter', 'decision', 'protocol', 'other'] as 
 export const DIAGNOSIS_STATUSES = ['active', 'historical'] as const;
 export const ACTIVITY_KINDS = ['sport', 'walking', 'gym', 'yoga', 'other'] as const;
 
+/** Israeli ID: 1–9 digits. Pad to 9, ×1 ×2 from the left, sum the digits of products over 9, total divisible by 10. */
+export function isIsraeliId(raw: string): boolean {
+  if (!/^\d{1,9}$/.test(raw)) return false;
+  const padded = raw.padStart(9, '0');
+  let sum = 0;
+  for (let i = 0; i < 9; i++) {
+    let n = Number(padded[i]) * (i % 2 === 0 ? 1 : 2);
+    if (n > 9) n = Math.floor(n / 10) + (n % 10);
+    sum += n;
+  }
+  return sum % 10 === 0;
+}
+
 export function isOneOf<T extends string>(v: unknown, allowed: readonly T[]): v is T {
   return typeof v === 'string' && (allowed as readonly string[]).includes(v);
 }

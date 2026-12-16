@@ -41,6 +41,7 @@ import {
   fileEncryptionConfigured,
   HMO_VALUES,
   isEncounterKind,
+  isIsraeliId,
   isOneOf,
   isUuid,
   isoDate,
@@ -1575,10 +1576,18 @@ const PROFILE_TEXT: { json: string; col: string; max: number }[] = [
   { json: 'btlPassword', col: 'btl_password', max: 200 },
 ];
 
+function validAliyahYear(raw: string): boolean {
+  if (!/^\d{4}$/.test(raw)) return false;
+  const year = Number(raw);
+  return year >= 1880 && year <= new Date().getFullYear() + 1;
+}
+
 function mapProfile(row: Record<string, unknown> | null) {
   if (!row) {
     return {
       fullName: '',
+      firstName: '',
+      lastName: '',
       nationalId: '',
       birthOn: null,
       gender: '',
@@ -1607,6 +1616,8 @@ function mapProfile(row: Record<string, unknown> | null) {
   }
   return {
     fullName: row.full_name || '',
+    firstName: row.first_name || '',
+    lastName: row.last_name || '',
     nationalId: row.national_id || '',
     birthOn: isoDate(row.birth_on),
     gender: row.gender || '',
@@ -1660,6 +1671,22 @@ async function handleProfile(req: VercelRequest, res: VercelResponse, client: Cl
     if (actor.actorKind === 'share_link' && (f.col === 'btl_user_code' || f.col === 'btl_password')) continue;
     const v = optText(body!, f.json, f.max);
     if (v !== undefined) parsed[f.col] = v;
+  }
+  if (typeof body!.firstName === 'string' && typeof body!.lastName === 'string') {
+    const first = clip(body!.firstName.trim(), 200);
+    const last = clip(body!.lastName.trim(), 200);
+    parsed.first_name = first;
+    parsed.last_name = last;
+    parsed.full_name = [first, last].filter(Boolean).join(' ').slice(0, 200);
+  }
+  if (typeof parsed.national_id === 'string' && parsed.national_id !== '' && !isIsraeliId(parsed.national_id)) {
+    return jsonError(res, 400, 'Invalid ID number');
+  }
+  if (typeof parsed.children_count === 'string' && parsed.children_count !== '' && !/^\d{1,2}$/.test(parsed.children_count)) {
+    return jsonError(res, 400, 'Invalid children count');
+  }
+  if (typeof parsed.aliyah_year === 'string' && parsed.aliyah_year !== '' && !validAliyahYear(parsed.aliyah_year)) {
+    return jsonError(res, 400, 'Invalid year');
   }
   const hmo = body!.hmo === '' || body!.hmo === null ? '' : isOneOf(body!.hmo, HMO_VALUES) ? body!.hmo : undefined;
   if (hmo !== undefined) parsed.hmo = hmo;
@@ -2453,7 +2480,8 @@ async function handleCounts(req: VercelRequest, res: VercelResponse, client: Cli
             SELECT 1 FROM care_profile
              WHERE file_id = $1
                AND (
-                 btrim(full_name) <> '' OR btrim(national_id) <> '' OR birth_on IS NOT NULL
+                 btrim(full_name) <> '' OR btrim(first_name) <> '' OR btrim(last_name) <> ''
+                 OR btrim(national_id) <> '' OR birth_on IS NOT NULL
                  OR btrim(gender) <> '' OR btrim(marital_status) <> '' OR btrim(children_count) <> ''
                  OR btrim(phone) <> '' OR btrim(address) <> '' OR btrim(city) <> ''
                  OR btrim(country_of_birth) <> '' OR btrim(aliyah_year) <> '' OR btrim(languages) <> ''

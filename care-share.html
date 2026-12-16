@@ -77,7 +77,7 @@
     const fmt = (iso) => {
       if (!iso) return '';
       const d = String(iso).slice(0, 10).split('-');
-      return d.length === 3 ? d[2] + '.' + d[1] + '.' + d[0] : iso;
+      return d.length === 3 ? d[2] + '/' + d[1] + '/' + d[0] : iso;
     };
     function rightsLine(it) {
       if (it.summary) return it.summary;
@@ -206,7 +206,8 @@
       if (data.profile) {
         var p = data.profile;
         var bits = [];
-        if (p.fullName) bits.push('<div><strong>' + esc(p.fullName) + '</strong></div>');
+        var personName = [p.firstName, p.lastName].filter(Boolean).join(' ') || p.fullName;
+        if (personName) bits.push('<div><strong>' + esc(personName) + '</strong></div>');
         if (p.hmo) bits.push('<div class="muted">קופת חולים: ' + esc(HMO[p.hmo] || p.hmo) + (p.hmoMemberSince ? ' מאז ' + esc(fmt(p.hmoMemberSince)) : '') + '</div>');
         if (p.birthOn) bits.push('<div class="muted">תאריך לידה: ' + esc(fmt(p.birthOn)) + '</div>');
         if (p.city || p.address) bits.push('<div class="muted">' + esc([p.address, p.city].filter(Boolean).join(', ')) + '</div>');
