@@ -1,5 +1,6 @@
 /**
- * The 15 search articles and how a visit is described in admin analytics.
+ * Search articles, and how a visit is described in admin analytics.
+ * scripts/add_search_articles.js rewrites the list below from the article HTML.
  * Classification happens when the rows are read, so a new referrer can be named
  * without rewriting events already stored.
  */
@@ -22,6 +23,9 @@ export const GUIDE_PAGES: GuidePage[] = [
   { path: '/coping-with-ocd-signs-treatment-where-to-turn', title: 'איך מתמודדים עם הפרעה טורדנית כפייתית (OCD) — סימנים, סוגי טיפול ולמי פונים' },
   { path: '/psychologist-psychiatrist-difference-israel', title: 'פסיכולוג או פסיכיאטר — מה ההבדל ולמי לפנות' },
   { path: '/helping-child-teen-emotional-distress-israel', title: 'איך עוזרים לילד או לנער במצוקה נפשית — סימנים, מה אומרים ולמי פונים' },
+  { path: '/coping-with-panic-attacks-treatment-guide', title: 'איך מתמודדים עם התקפי פאניקה: מה עושים וסוגי טיפול' },
+  { path: '/coping-with-social-anxiety-guide', title: 'חרדה חברתית: סימנים, טיפול ולמי פונים' },
+  { path: '/eating-disorders-signs-treatment-where-to-turn', title: 'איך מתמודדים עם הפרעת אכילה: סימנים, סוגי טיפול ולמי פונים' },
 ];
 
 const GUIDE_BY_PATH = new Map(GUIDE_PAGES.map((page) => [page.path, page]));

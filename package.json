@@ -5,7 +5,8 @@
   "scripts": {
     "build:pages": "node scripts/build_pages.js",
     "build:export": "node scripts/build_export.js",
-    "build": "npm run build:pages && npm run build:export",
+    "articles:add": "node scripts/add_search_articles.js",
+    "build": "npm run articles:add && npm run build:pages && npm run build:export",
     "check:pages": "node scripts/build_pages.js --check",
     "clean:pages": "node scripts/build_pages.js --clean",
     "facet:coverage": "node scripts/facet_coverage.js",
