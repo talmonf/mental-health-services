@@ -5620,9 +5620,9 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
         const MentalHealthIsrael = () => {
             const initialUrlState = mhReadUrlState();
             const [searchTerm, setSearchTerm] = useState(() => initialUrlState.q);
-            // A shared ?q= link opens the full cards. Typing on its own only opens the list.
-            const [searchCardsShown, setSearchCardsShown] = useState(() => !!String(initialUrlState.q || '').trim());
-            const [searchListOpen, setSearchListOpen] = useState(false);
+            // A shared ?q= link opens the suggestion list, the same as typing.
+            const [searchCardsShown, setSearchCardsShown] = useState(false);
+            const [searchListOpen, setSearchListOpen] = useState(() => !!String(initialUrlState.q || '').trim());
             const [cardFilter, setCardFilter] = useState(MH_CARD_FILTER_EMPTY);
             const [ownershipFilter, setOwnershipFilter] = useState('');
             const cardFilterOn = mhCardFilterActive(cardFilter);
@@ -5818,13 +5818,46 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     gtag('event', 'mh_session_link', { mh_session_id: mhGetOrCreateSessionId() });
                 } catch (_) {}
             }, []);
+            // A shared ?q= lands on the suggestion list. Bring that field to the top
+            // so the list is on screen. A card or section link keeps its own scroll.
+            const scrollSearchIntoView = () => {
+                let stopped = false;
+                let obs = null;
+                const stop = () => {
+                    stopped = true;
+                    if (obs) obs.disconnect();
+                    document.removeEventListener('pointerdown', stop, true);
+                };
+                const run = () => {
+                    if (stopped) return;
+                    const el = document.getElementById('mh-search');
+                    if (!el) return;
+                    if (Math.abs(el.getBoundingClientRect().top) > 2) el.scrollIntoView({ block: 'start' });
+                };
+                // The crisis block above the field grows after the first paint (fonts,
+                // icons). Follow that until the field sits at the top, then leave it.
+                requestAnimationFrame(() => requestAnimationFrame(run));
+                const search = document.getElementById('mh-search');
+                if (search && typeof ResizeObserver === 'function') {
+                    obs = new ResizeObserver(run);
+                    let node = search.previousElementSibling;
+                    while (node) {
+                        obs.observe(node);
+                        node = node.previousElementSibling;
+                    }
+                }
+                document.addEventListener('pointerdown', stop, true);
+                window.setTimeout(stop, 1500);
+            };
             // Sync state when the browser URL changes manually or via navigation.
+            // Back or Forward to a search link opens the suggestion list, as a fresh load does.
             useEffect(() => {
                 const syncFromUrl = () => {
                     const next = mhReadUrlState();
                     setSearchTerm(prev => (prev !== next.q ? next.q : prev));
-                    setSearchCardsShown(!!next.q);
-                    setSearchListOpen(false);
+                    setSearchCardsShown(false);
+                    setSearchListOpen(!!next.q);
+                    if (next.q && !next.entry && !next.section) scrollSearchIntoView();
                     setRequestedEntryId(prev => (prev !== (next.entry || null) ? (next.entry || null) : prev));
                     setRequestedSectionId(prev => (prev !== (next.section || null) ? (next.section || null) : prev));
                     setRequestedSubsectionId(prev => (prev !== (next.subsection || null) ? (next.subsection || null) : prev));
@@ -5869,11 +5902,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
             // Shared search links open scrolled to the search field (entry deep-links handle their own scroll).
             useEffect(() => {
                 if (!initialUrlState.q || initialUrlState.entry || initialUrlState.section) return;
-                requestAnimationFrame(() => {
-                    requestAnimationFrame(() => {
-                        document.querySelector('.mh-app > .mh-search-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    });
-                });
+                scrollSearchIntoView();
             }, []);
 
             // Group-only deep link (#group): scroll to the top of the group view.
@@ -6304,7 +6333,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 });
                 return targets;
             }, [data]);
-            const LAST_UPDATED = "15.12.2026";
+            const LAST_UPDATED = "16.12.2026";
             const dateRank = (value) => {
                 const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(value || '').trim());
                 if (!match) return null;
@@ -8154,7 +8183,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
 
             // A known glossary key lists every directory card that points at that term, across the whole directory.
             const activeTermCardsKey = termCardsKey && terms[termCardsKey] ? termCardsKey : '';
-            // Full cards follow a search only after "show all", a shared ?q= link, or חרבות ברזל.
+            // Full cards follow a search only after "show all" or חרבות ברזל.
             // That pass covers the whole directory. A card filter on its own still respects the open group.
             const directorySearchOn = searchCardsShown && !!searchTerm;
             const filtered = useMemo(() => {
