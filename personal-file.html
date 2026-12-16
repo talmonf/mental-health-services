@@ -83,6 +83,8 @@
     .err { color: var(--danger); }
     .muted { color: var(--text-muted); font-size: 0.9rem; line-height: 1.55; }
     .disclaimer { margin: 0 0 var(--space-md); }
+    .disclaimer a, .page-foot a { color: var(--primary); font-weight: 600; }
+    .page-foot { margin: var(--space-lg) 0 0; }
     label { display: block; font-weight: 600; margin: 0 0 6px; font-size: 0.85rem; }
     input, select, textarea { width: 100%; min-height: var(--touch-min); padding: 10px; border: 2px solid var(--border); border-radius: var(--radius-md); font: inherit; background: #fff; color: var(--text); }
     textarea { min-height: 96px; }
@@ -1482,6 +1484,7 @@ ${body}
             : <button type="button" className="lang-opt" lang="en" onClick={() => chooseLang('en')}>English</button>}
         </div>
       );
+      const privacyLink = <a href="/privacy">{tr('מדיניות פרטיות', 'Privacy policy')}</a>;
       const gateBar = (subtitle) => (
         <header className="topbar">
           <div className="topbar-inner">
@@ -1502,6 +1505,7 @@ ${body}
           <div className="app">
             {gateBar(null)}
             <p className="muted">{tr('טוען…', 'Loading…')}</p>
+            <p className="page-foot muted">{privacyLink}</p>
           </div>
         );
       }
@@ -1521,6 +1525,7 @@ ${body}
               </form>
               <p className="muted">{tr('אין חשבון?', 'No account?')} <a href="/">{tr('הירשמו במדריך', 'Register in the guide')}</a></p>
             </div>
+            <p className="page-foot muted">{privacyLink}</p>
           </div>
         );
       }
@@ -1530,6 +1535,7 @@ ${body}
           <div className="app">
             {gateBar(null)}
             <div className="banner">{tr('נא לאשר את כתובת האימייל לפני השימוש בתיק. בדקו את תיבת הדואר או שלחו שוב מדף המדריך.', 'Confirm your email address before using the file. Check your inbox, or send the message again from the guide.')}</div>
+            <p className="page-foot muted">{privacyLink}</p>
           </div>
         );
       }
@@ -1556,6 +1562,7 @@ ${body}
                 </>
               )}
             </div>
+            <p className="page-foot muted">{privacyLink}</p>
           </div>
         );
       }
@@ -1606,7 +1613,7 @@ ${body}
             </div>
           </header>
 
-          <p className="disclaimer muted">{tr('זה אינו תיק רפואי רשמי ואינו מיועד למצב חירום. במצוקה: 1201 או 101.', 'This is not an official medical record and is not for an emergency. In distress: 1201 or 101.')}</p>
+          <p className="disclaimer muted">{tr('זה אינו תיק רפואי רשמי ואינו מיועד למצב חירום. במצוקה: 1201 או 101.', 'This is not an official medical record and is not for an emergency. In distress: 1201 or 101.')}{' · '}{privacyLink}</p>
           <div className="workspace">
           <nav className="sidenav" aria-label={tr('סעיפי התיק', 'File sections')}>
             <button className={'nav-btn' + (tab === 'summary' ? ' active' : '')} type="button" onClick={() => setTab('summary')}>
