@@ -170,9 +170,15 @@ async function sendResendEmail(subject: string, text: string): Promise<{ ok: boo
   return { ok: true };
 }
 
-function readIndexHtml(): string {
-  const p = path.join(process.cwd(), 'index.html');
-  return fs.readFileSync(p, 'utf8');
+function readSiteText(): string {
+  const index = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+  let app = '';
+  try {
+    app = fs.readFileSync(path.join(process.cwd(), 'mh-app.js'), 'utf8');
+  } catch {
+    app = '';
+  }
+  return app ? `${index}\n${app}` : index;
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -186,7 +192,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   let html: string;
   try {
-    html = readIndexHtml();
+    html = readSiteText();
   } catch (e) {
     console.error('link-check: cannot read index.html', e);
     return res.status(500).json({ error: 'Could not read index.html (check Vercel includeFiles for this function)' });

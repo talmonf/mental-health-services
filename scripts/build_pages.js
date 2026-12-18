@@ -20,8 +20,9 @@
  *                       the app itself (a copy of index.html) with that group's own title,
  *                       description and canonical, plus a static article — h1, intro and the
  *                       services — so the text is in the HTML source without JavaScript.
- *                       The JSX is compiled once into /mh-app.js. The home page still
- *                       compiles in the browser, so editing index.html needs no build.
+ *                       The JSX is compiled once into /mh-app.js. The deploy build serves
+ *                       the home page the same way, without the source script, so the
+ *                       browser does not compile it. index.html in git stays the source.
  *                       Slugs come from MH_GROUP_SLUGS. The intro text lives on CATEGORY_GROUPS.
  *   /g/<group>          not generated. vercel.json permanently redirects each one to the
  *                       group page above (/g/rightsGov -> /rights). Those redirects are the
@@ -1013,6 +1014,19 @@ function useCompiledApp(html) {
   return out;
 }
 
+/**
+ * The file in git keeps the JSX so the catalog can be edited and extracted.
+ * A build that publishes the site (and the check build) writes a shell that
+ * loads /mh-app.js instead, and leaves that source out of the download.
+ * A local build does not overwrite index.html.
+ */
+function publishCompiledHome(outRoot, html) {
+  const toSourceTree = path.resolve(outRoot) === path.resolve(ROOT);
+  if (toSourceTree && process.env.VERCEL !== '1') return false;
+  fs.writeFileSync(path.join(outRoot, 'index.html'), useCompiledApp(html), 'utf8');
+  return true;
+}
+
 function renderGroupAppPage(ctx, groupId, slug) {
   const { html, CATEGORY_GROUPS, published } = ctx;
   const group = CATEGORY_GROUPS[groupId];
@@ -1176,7 +1190,8 @@ function build(outRoot, data = load()) {
   const lastmod = isoDate(data.LAST_UPDATED) || new Date().toISOString().slice(0, 10);
   fs.writeFileSync(path.join(outRoot, 'sitemap.xml'), renderSitemap(urls, lastmod), 'utf8');
 
-  return { data, written, urls, emittedPhones, withheld, holdout, hidden };
+  const homeCompiled = publishCompiledHome(outRoot, data.html);
+  return { data, written, urls, emittedPhones, withheld, holdout, hidden, homeCompiled };
 }
 
 // ---------------------------------------------------------------- assertions
@@ -1328,6 +1343,18 @@ function assertGroupPagesAreStatic(outRoot, data) {
   if (problems.length) {
     throw new Error(`${problems.length} group-page problem(s):\n  ${problems.slice(0, 12).join('\n  ')}`);
   }
+}
+
+function assertHomeIsCompiled(outRoot) {
+  const html = fs.readFileSync(path.join(outRoot, 'index.html'), 'utf8');
+  const problems = [];
+  if (html.includes('@babel/standalone')) problems.push('still loads Babel');
+  if (html.includes('<script type="text/babel">')) problems.push('still contains the uncompiled app');
+  if (!html.includes(COMPILED_APP)) problems.push('missing /mh-app.js');
+  if (!html.includes('class="mh-boot"')) problems.push('missing the loading line');
+  if (html.length > 500000) problems.push(`is ${html.length} bytes; the app source should not be in the download`);
+  if (problems.length) throw new Error(`Home page:\n  ${problems.join('\n  ')}`);
+  return html.length;
 }
 
 function assertEmergencyReachable(written) {
@@ -1482,7 +1509,8 @@ async function main() {
   const t0 = Date.now();
   const catalog = load();
   const cardText = await overlayDirectoryCards(catalog);
-  const { data, written, urls, emittedPhones, withheld, holdout, hidden } = build(outRoot, catalog);
+  const { data, written, urls, emittedPhones, withheld, holdout, hidden, homeCompiled } = build(outRoot, catalog);
+  const homeBytes = homeCompiled ? assertHomeIsCompiled(outRoot) : null;
 
   const phoneCount = assertPhonesCameFromData(data, emittedPhones);
   assertEmergencyReachable(written);
@@ -1506,6 +1534,7 @@ async function main() {
   console.log(`  ${ld.nodes} JSON-LD nodes across ${orgCount} organisations, all phones traced`);
   console.log(`  ${ld.freeClaims} entries claim isAccessibleForFree (cost says so, funding is free, or the card is information only)`);
   console.log(`  card text: ${cardText.source} (${cardText.applied} of ${cardText.rows} database rows applied)`);
+  if (homeBytes != null) console.log(`  home page shell ${homeBytes} bytes, app in /mh-app.js`);
 
   if (data.collisions.length) {
     console.log(`\n  NOTE: ${data.collisions.length} row numbers are shared by more than one entry.`);

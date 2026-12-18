@@ -3,7 +3,8 @@
  *
  * Used when a user clicks an outbound link: the page calls this first (same-origin fetch),
  * then navigates only if the target returns a successful HTTP status. Mitigates open-proxy
- * abuse by accepting only URLs that appear literally in index.html (or decodeURI variant).
+ * abuse by accepting only URLs that appear literally in index.html or mh-app.js
+ * (or a decodeURI variant). The deploy build moves the catalog into mh-app.js.
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fs from 'fs';
@@ -14,9 +15,17 @@ const UA =
 
 let cachedHtml: string | null = null;
 
+function readIfPresent(name: string): string {
+  try {
+    return fs.readFileSync(path.join(process.cwd(), name), 'utf8');
+  } catch {
+    return '';
+  }
+}
+
 function getIndexHtml(): string {
   if (cachedHtml === null) {
-    cachedHtml = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+    cachedHtml = `${readIfPresent('index.html')}\n${readIfPresent('mh-app.js')}`;
   }
   return cachedHtml;
 }

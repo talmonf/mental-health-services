@@ -17,11 +17,11 @@
   "functions": {
     "api/link-check.ts": {
       "maxDuration": 60,
-      "includeFiles": "index.html"
+      "includeFiles": "{index.html,mh-app.js}"
     },
     "api/link-probe.ts": {
       "maxDuration": 15,
-      "includeFiles": "index.html"
+      "includeFiles": "{index.html,mh-app.js}"
     }
   },
   "rewrites": [
