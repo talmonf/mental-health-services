@@ -1018,7 +1018,9 @@ function useCompiledApp(html) {
  * The file in git keeps the JSX so the catalog can be edited and extracted.
  * A build that publishes the site (and the check build) writes a shell that
  * loads /mh-app.js instead, and leaves that source out of the download.
- * A local build does not overwrite index.html.
+ * On Vercel that replaces index.html, so directory.json is written first
+ * (npm run build runs build:export before build:pages). A local build does
+ * not overwrite index.html.
  */
 function publishCompiledHome(outRoot, html) {
   const toSourceTree = path.resolve(outRoot) === path.resolve(ROOT);

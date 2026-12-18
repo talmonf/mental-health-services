@@ -326,7 +326,12 @@ function load(indexPath = INDEX_PATH) {
   const literals = evaluateLiterals(html, LITERAL_NAMES);
 
   if (!literals.DATA || typeof literals.DATA !== 'object') {
-    throw new Error('DATA could not be extracted from index.html');
+    const compiledHome = html.includes('<script defer src="/mh-app.js"></script>') && !html.includes('const DATA');
+    throw new Error(
+      compiledHome
+        ? 'DATA could not be extracted from index.html because the deploy build already replaced it with the compiled home page. Run build:export before build:pages.'
+        : 'DATA could not be extracted from index.html'
+    );
   }
 
   // Paths are assigned in DATA order, then the list is sorted by row for stable output.

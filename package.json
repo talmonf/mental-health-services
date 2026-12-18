@@ -7,7 +7,7 @@
     "build:export": "node scripts/build_export.js",
     "articles:add": "node scripts/add_search_articles.js",
     "articles:pending": "node scripts/articles_pending.js",
-    "build": "npm run articles:add && npm run build:pages && npm run build:export",
+    "build": "npm run articles:add && npm run build:export && npm run build:pages",
     "check:pages": "node scripts/build_pages.js --check",
     "clean:pages": "node scripts/build_pages.js --clean",
     "facet:coverage": "node scripts/facet_coverage.js",
