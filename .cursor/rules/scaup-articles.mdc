@@ -1,0 +1,18 @@
+---
+description: Place a new Scaup article on the glossary and on directory categories. Use when the user says a Scaup article arrived, or when articles:pending lists any guide.
+alwaysApply: false
+---
+
+# A new Scaup article
+
+The guides index updates on the next build. Glossary and category links stay a reading: attach the article only when it is about that term or category, or is the next page a reader of that term needs. A mention of CBT, EMDR, medication, a helpline, or a clinic does not add the article there.
+
+When a new Scaup article arrives, or `npm run articles:pending` lists any path:
+
+1. Run `npm run articles:add`, then `npm run articles:pending`.
+2. Read each pending article.
+3. Propose the glossary terms and the categories, with the short Hebrew and English labels, before editing. Wait for a yes or a correction. If the article has no honest home, propose a line in `scripts/guide_index_only.json` instead of a link.
+4. After approval, add the `guides` entries on the terms and categories, set `LAST_UPDATED`, and update the skip file only when the article is not linked.
+5. Propose the audit entry for that article and wait, the same way as any other visitor-facing change.
+
+Do not place the links before that yes. Do not re-seed the glossary.

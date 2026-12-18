@@ -20,6 +20,7 @@ node_modules/
 /support/
 /information/
 /sitemap.xml
+/mh-app.js
 /directory.json
 /directory.schema.json
 /llms.txt

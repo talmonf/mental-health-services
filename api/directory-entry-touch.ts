@@ -63,6 +63,13 @@ function isoTime(value: unknown): string | null {
   return String(value);
 }
 
+/** Empty indicator objects used to be left out of the payload. Keep that. */
+function indicatorsOrNull(value: unknown): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  if (Object.keys(value as Record<string, unknown>).length === 0) return null;
+  return value;
+}
+
 async function handlePublicCards(res: VercelResponse) {
   if (!process.env.DATABASE_URL) {
     return res.status(500).json({ error: 'Server misconfiguration' });
@@ -73,22 +80,19 @@ async function handlePublicCards(res: VercelResponse) {
     let rows: Array<Record<string, unknown>>;
     let includeHidden = false;
     let includeSiteLanguages = false;
+    let includeIndicators = false;
+    // One read of the card table. Asking information_schema first, then reading
+    // indicators in a second pass, was an extra round trip on every page view.
     try {
-      const columns = await client.query(
-        `SELECT column_name FROM information_schema.columns
-          WHERE table_schema = 'public' AND table_name = 'directory_card_edits'
-            AND column_name = ANY($1::text[])`,
-        [['sites', 'hidden', 'translations', 'site_languages']]
-      );
-      const names = new Set(columns.rows.map((r) => String(r.column_name)));
-      includeHidden = names.has('hidden');
-      includeSiteLanguages = names.has('site_languages');
       const result = await client.query(
-        `SELECT id, card_key, row_id, public_fields, eligibility${names.has('sites') ? ', sites' : ''}, public_edited_at${includeHidden ? ', hidden' : ''}${names.has('translations') ? ', translations' : ''}${names.has('site_languages') ? ', site_languages' : ''}
+        `SELECT id, card_key, row_id, public_fields, eligibility, sites, public_edited_at, hidden, translations, site_languages, indicators
            FROM directory_card_edits
           ORDER BY row_id, id`
       );
       rows = result.rows;
+      includeHidden = true;
+      includeSiteLanguages = true;
+      includeIndicators = true;
     } catch (err) {
       const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: string }).code) : '';
       if (code !== '42703') throw err;
@@ -98,8 +102,6 @@ async function handlePublicCards(res: VercelResponse) {
           ORDER BY row_id, id`
       );
       rows = result.rows;
-      includeHidden = false;
-      includeSiteLanguages = false;
     }
     const termsByCard = new Map<string, string[]>();
     try {
@@ -115,14 +117,9 @@ async function handlePublicCards(res: VercelResponse) {
       const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: string }).code) : '';
       if (code !== '42P01') throw err;
     }
-    // Migration 077. Before it runs, cards carry no indicators and no organization members.
-    const indicatorsByCard = new Map<string, unknown>();
+    // Migration 077. Before it runs, cards carry no organization members.
     const membersByCard = new Map<string, number[]>();
     try {
-      const ind = await client.query(
-        `SELECT card_key, indicators FROM directory_card_edits WHERE indicators <> '{}'::jsonb`
-      );
-      ind.rows.forEach((r) => indicatorsByCard.set(String(r.card_key).replace(/\r/g, ''), r.indicators));
       const links = await client.query(
         `SELECT l.org_card_key, c.id
            FROM card_org_links l
@@ -155,7 +152,7 @@ async function handlePublicCards(res: VercelResponse) {
         eligibility: row.eligibility && typeof row.eligibility === 'object' ? row.eligibility : {},
         sites: Array.isArray(row.sites) ? row.sites : [],
         terms: termsByCard.get(String(row.card_key || '').replace(/\r/g, '')) || [],
-        indicators: indicatorsByCard.get(String(row.card_key || '').replace(/\r/g, '')) || null,
+        indicators: includeIndicators ? indicatorsOrNull(row.indicators) : null,
         orgMembers: (membersByCard.get(String(row.card_key || '').replace(/\r/g, '')) || []).filter((id) => !hiddenIds.has(id)),
         publicEditedAt: isoTime(row.public_edited_at),
         ...(includeHidden ? { hidden: row.hidden === true } : {}),

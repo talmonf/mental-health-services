@@ -14,11 +14,14 @@
  *   /s/<row>            one per entry
  *   /c/<category>       one per category, /c/<category>/<subsection> for treatments
  *   /term/<slug>        one per glossary term, /terms index
+ *   /guides             every search article, from lib/guide-pages.ts
  *   /directory          hub linking everything, so nothing is more than two hops from the root
  *   /emergency, /treatment, /rights, /support, /information
  *                       the app itself (a copy of index.html) with that group's own title,
  *                       description and canonical, plus a static article — h1, intro and the
  *                       services — so the text is in the HTML source without JavaScript.
+ *                       The JSX is compiled once into /mh-app.js. The home page still
+ *                       compiles in the browser, so editing index.html needs no build.
  *                       Slugs come from MH_GROUP_SLUGS. The intro text lives on CATEGORY_GROUPS.
  *   /g/<group>          not generated. vercel.json permanently redirects each one to the
  *                       group page above (/g/rightsGov -> /rights). Those redirects are the
@@ -36,8 +39,12 @@ const LD = require('./lib/jsonld');
 const PRIVACY = require('./lib/privacy_page');
 
 const ROOT = path.join(__dirname, '..');
-const GENERATED_DIRS = ['s', 'c', 'g', 'term', 'terms', 'directory', 'privacy', 'emergency', 'treatment', 'rights', 'support', 'information'];
-const GENERATED_FILES = ['sitemap.xml'];
+const GENERATED_DIRS = ['s', 'c', 'g', 'term', 'terms', 'guides', 'directory', 'privacy', 'emergency', 'treatment', 'rights', 'support', 'information'];
+const GENERATED_FILES = ['sitemap.xml', 'mh-app.js'];
+const APP_SCRIPT_OPEN = '<script type="text/babel">';
+const BABEL_SCRIPT = '<script defer src="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js"></script>';
+const BABEL_PRELOAD = '<link rel="preload" href="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js" as="script">';
+const COMPILED_APP = '<script defer src="/mh-app.js"></script>';
 
 const HEBREW_LETTER = /[\u0590-\u05FF]/;
 const LATIN_LETTER = /[A-Za-z]/;
@@ -529,6 +536,70 @@ ${platforms ? `<span class="svc">צפייה: ${platforms}</span>` : ''}
 <ul class="entry-list">${items}</ul>`;
 }
 
+function loadGuidePages() {
+  const src = fs.readFileSync(path.join(ROOT, 'lib', 'guide-pages.ts'), 'utf8');
+  const pages = [];
+  const re = /\{\s*path:\s*'((?:\\'|[^'])*)',\s*title:\s*'((?:\\'|[^'])*)'\s*\}/g;
+  let m;
+  while ((m = re.exec(src))) {
+    pages.push({
+      path: m[1].replace(/\\'/g, "'").replace(/\\\\/g, '\\'),
+      title: m[2].replace(/\\'/g, "'").replace(/\\\\/g, '\\'),
+    });
+  }
+  const declared = (src.match(/\{\s*path:\s*'/g) || []).length;
+  if (declared !== pages.length) {
+    throw new Error(`guide-pages.ts has ${declared} path entries and ${pages.length} parsed`);
+  }
+  return pages;
+}
+
+/** Hebrew guide links under a term or a category. One guide that is about the term uses the bare phrase. */
+function renderGuideHtml(guides, { bareSingle = false } = {}) {
+  const list = (Array.isArray(guides) ? guides : []).filter((g) => g && g.href && g.label);
+  if (!list.length) return '';
+  const bare = bareSingle && list.length === 1 && list[0].about;
+  if (list.length === 1) {
+    const text = bare ? 'לקריאת המדריך' : list[0].label;
+    return `<p><a href="${esc(list[0].href)}">${esc(text)}</a></p>`;
+  }
+  const items = list.map((g) => `<li><a href="${esc(g.href)}">${esc(g.label)}</a></li>`).join('');
+  return `<h2>מדריכים</h2><ul class="entry-list">${items}</ul>`;
+}
+
+function renderGuidesIndex(ctx) {
+  const { LAST_UPDATED } = ctx;
+  const pages = loadGuidePages().slice().sort((a, b) => a.title.localeCompare(b.title, 'he'));
+  const lede = 'מדריכים קצרים על מצבים נפשיים, על תמיכה בבן משפחה, ולאן פונים.';
+  const items = pages.map((p) => `<li><a href="${esc(p.path)}">${esc(p.title)}</a></li>`).join('');
+  const trail = [
+    { name: 'מדריך נפש', url: '/' },
+    { name: 'מדריכים', url: '/guides' },
+  ];
+  const itemList = {
+    '@type': 'ItemList',
+    name: 'מדריכים',
+    numberOfItems: pages.length,
+    itemListElement: pages.map((p, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: p.title,
+      url: `${T.SITE}${p.path}`,
+    })),
+  };
+  return T.renderPage({
+    title: 'מדריכים | מדריך נפש',
+    description: lede,
+    path: '/guides',
+    ogType: 'website',
+    trail,
+    body: `<h1>מדריכים</h1><p class="lede">${esc(lede)}</p><ul class="entry-list">${items}</ul>`,
+    jsonLd: LD.serialize([itemList, LD.breadcrumbList(trail)]),
+    lastUpdated: LAST_UPDATED,
+    lastUpdatedIso: isoDate(LAST_UPDATED),
+  });
+}
+
 function renderCategoryPage(ctx, categoryId, subsectionId) {
   const { DATA, CATEGORY_GROUPS, LAST_UPDATED, published } = ctx;
   const cat = DATA[categoryId];
@@ -568,6 +639,7 @@ function renderCategoryPage(ctx, categoryId, subsectionId) {
 <h1>${esc(title)}</h1>
 ${cat.desc ? `<p class="lede">${esc(cat.desc)}</p>` : ''}
 ${cat.intro ? `<div class="notes">${paragraphs(cat.intro, ctx.hiddenLinkRows)}</div>` : ''}
+${!subsectionId ? renderGuideHtml(cat.guides) : ''}
 ${subsectionLinks}
 ${members.length || !mediaCount ? `<h2>שירותים <span class="count">(${members.length})</span></h2>
 <ul class="entry-list">${entryListHtml(members)}</ul>` : ''}
@@ -632,6 +704,8 @@ ${[[term.phone, term.phoneLabel], [term.phone2, term.phoneLabel2]].filter(([p]) 
   }).join(' · ')}</p>` : ''}
 ${term.web ? `<p><a class="btn" href="${esc(term.web)}" rel="nofollow noopener">${esc(term.webLabel || 'לאתר')}</a></p>` : ''}
 ${term.web2 ? `<p><a class="btn" href="${esc(term.web2)}" rel="nofollow noopener">${esc(term.webLabel2 || 'לאתר')}</a></p>` : ''}</div>
+${renderGuideHtml(term.guides, { bareSingle: true })}
+${term.readMoreUrl ? `<p><a href="${esc(term.readMoreUrl)}" rel="nofollow noopener">קרא עוד</a></p>` : ''}
 ${services ? `<h2>שירותים במדריך</h2><ul class="entry-list">${services}</ul>` : ''}
 ${related ? `<h2>מונחים קשורים</h2><ul class="entry-list">${related}</ul>` : ''}
 <p><a class="btn btn-secondary" href="/terms">כל המונחים</a></p>
@@ -812,6 +886,8 @@ function renderStaticCategory(ctx, categoryId) {
       .join('');
     parts.push(`<ul>${links}</ul>`);
   }
+  const guides = renderGuideHtml(cat.guides);
+  if (guides) parts.push(guides);
 
   if (cat.subsections) {
     for (const [sid, sub] of Object.entries(cat.subsections)) {
@@ -865,6 +941,46 @@ ${sections}
  * Each head substitution must match exactly once, so an edit to index.html fails the build
  * instead of silently shipping the home page's metadata.
  */
+function extractAppSource(html) {
+  const start = html.indexOf(APP_SCRIPT_OPEN);
+  if (start < 0) throw new Error('index.html is missing the app script');
+  const end = html.indexOf('</script>', start);
+  if (end < 0) throw new Error('index.html app script is not closed');
+  return html.slice(start + APP_SCRIPT_OPEN.length, end);
+}
+
+/** JSX compiled once at build time, so a group page does not download Babel or compile on the phone. */
+function compileApp(source) {
+  const babel = require('@babel/core');
+  const out = babel.transformSync(source, {
+    babelrc: false,
+    configFile: false,
+    sourceType: 'script',
+    compact: true,
+    comments: false,
+    presets: [[require.resolve('@babel/preset-react'), { runtime: 'classic' }]],
+  });
+  if (!out || !out.code) throw new Error('Compiling the app produced no code');
+  return out.code;
+}
+
+function useCompiledApp(html) {
+  const start = html.indexOf(APP_SCRIPT_OPEN);
+  const end = start < 0 ? -1 : html.indexOf('</script>', start);
+  if (start < 0 || end < 0) throw new Error('Group page is missing the app script');
+  let out = html.slice(0, start) + COMPILED_APP + html.slice(end + '</script>'.length);
+  if (!out.includes(BABEL_SCRIPT)) throw new Error('Group page is missing the Babel script tag');
+  out = out.replace(BABEL_SCRIPT, '');
+  if (!out.includes(BABEL_PRELOAD)) throw new Error('Group page is missing the Babel preload');
+  out = out.replace(BABEL_PRELOAD, '<link rel="preload" href="/mh-app.js" as="script">');
+  const reactAt = out.indexOf('react-dom.production.min.js"></script>');
+  const appAt = out.indexOf(COMPILED_APP);
+  if (!(reactAt >= 0 && reactAt < appAt)) {
+    throw new Error('React must load before /mh-app.js');
+  }
+  return out;
+}
+
 function renderGroupAppPage(ctx, groupId, slug) {
   const { html, CATEGORY_GROUPS, published } = ctx;
   const group = CATEGORY_GROUPS[groupId];
@@ -1005,17 +1121,22 @@ function build(outRoot, data = load()) {
   writePage(outRoot, '/terms', renderTermsIndex(ctx, slugByKey), written);
   urls.push({ path: '/terms', priority: '0.7' });
 
+  writePage(outRoot, '/guides', renderGuidesIndex(ctx), written);
+  urls.push({ path: '/guides', priority: '0.7' });
+
   writePage(outRoot, '/directory', renderDirectoryHub(ctx), written);
   urls.push({ path: '/directory', priority: '0.9' });
 
   writePage(outRoot, '/privacy', renderPrivacyPage(), written);
   urls.push({ path: '/privacy', priority: '0.2' });
 
+  fs.writeFileSync(path.join(outRoot, 'mh-app.js'), compileApp(extractAppSource(data.html)), 'utf8');
+
   for (const groupId of Object.keys(data.CATEGORY_GROUPS)) {
     const slug = (data.MH_GROUP_SLUGS || {})[groupId];
     if (!slug) throw new Error(`MH_GROUP_SLUGS in index.html has no slug for group ${groupId}`);
     if (!GENERATED_DIRS.includes(slug)) throw new Error(`Group slug ${slug} is missing from GENERATED_DIRS, so --clean would leave it behind`);
-    writePage(outRoot, `/${slug}`, renderGroupAppPage(ctx, groupId, slug), written);
+    writePage(outRoot, `/${slug}`, useCompiledApp(renderGroupAppPage(ctx, groupId, slug)), written);
     urls.push({ path: `/${slug}`, priority: '0.9' });
   }
   urls.unshift({ path: '/', priority: '1.0' });
@@ -1144,7 +1265,7 @@ function assertGroupPagesAreStatic(outRoot, data) {
     const html = fs.readFileSync(path.join(outRoot, rel), 'utf8');
     const artAt = html.indexOf('<article id="mh-group-static">');
     const artEnd = html.indexOf('</article>');
-    const scriptAt = html.indexOf('<script type="text/babel">');
+    const scriptAt = html.indexOf(COMPILED_APP);
     const noscriptEnd = html.indexOf('</noscript>');
     if (artAt < 0 || artEnd < artAt) {
       problems.push(`/${slug}: static article missing`);
@@ -1169,6 +1290,8 @@ function assertGroupPagesAreStatic(outRoot, data) {
       }
     }
     if (/<script/i.test(article)) problems.push(`/${slug}: static article contains a script`);
+    if (html.includes('@babel/standalone')) problems.push(`/${slug}: still loads Babel in the browser`);
+    if (html.includes('<script type="text/babel">')) problems.push(`/${slug}: still contains the uncompiled app`);
   }
   if (problems.length) {
     throw new Error(`${problems.length} group-page problem(s):\n  ${problems.slice(0, 12).join('\n  ')}`);

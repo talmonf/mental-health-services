@@ -76,10 +76,12 @@
     }
     </script>
     <script type="application/ld+json" id="mh-card-eligibility">{"@context":"https://schema.org","@type":"ItemList","name":"תנאי התאמה לשירותי המדריך","itemListElement":[]}</script>
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- These start downloading with the page, and run after it, so the loading line can paint first. -->
+    <link rel="preload" href="https://unpkg.com/react@18/umd/react.production.min.js" as="script" crossorigin>
+    <link rel="preload" href="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" as="script" crossorigin>
+    <link rel="preload" href="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js" as="script">
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
     <style>
         :root {
             --primary: #2d5a7b;
@@ -153,6 +155,7 @@
         .mh-hero-text p { margin: 4px 0 0; font-size: var(--text-sm); opacity: 0.95; }
         .mh-hero-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-sm); flex: 0 1 auto; }
         .mh-hero-actions .mh-btn { min-height: 40px; padding: 6px 12px; font-size: var(--text-sm); }
+        .mh-hero-actions a.mh-btn { text-decoration: none; color: white; }
         .mh-hero-btn-ghost { background: transparent; border: 1px solid rgba(255,255,255,0.75); color: white; }
         .mh-hero-btn-ghost:hover { background: rgba(255,255,255,0.12); }
         .mh-hero-btn-ghost:focus { outline: 2px solid #fff; outline-offset: 2px; }
@@ -943,6 +946,7 @@
         .mh-category-card-badge { background: rgba(45, 90, 123, 0.15); color: var(--primary); padding: 2px 8px; border-radius: var(--radius-sm); font-size: var(--text-sm); }
         .mh-category-card-badge-urgent { background: var(--rose-bg); color: var(--rose-text); }
         .mh-helper-text { text-align: center; color: var(--text-muted); font-size: var(--text-base); margin-bottom: var(--space-lg); line-height: 1.6; }
+        .mh-boot { max-width: 1200px; margin: 0 auto; padding: 48px 16px; text-align: center; color: var(--text-muted); font-family: var(--font-hebrew); font-size: var(--text-base); line-height: 1.6; }
         .mh-subcategory-back { margin-bottom: var(--space-lg); }
         .mh-disclaimer { background: var(--primary-dark); color: white; padding: var(--space-xl); border-radius: var(--radius-md); margin-top: var(--space-3xl); text-align: center; border: 2px solid rgba(255,255,255,0.2); }
         #mh-link-toast {
@@ -1361,10 +1365,21 @@
     window.__mhGaClientId = null;
     gtag('get', 'G-J0TYE2PZ4E', 'client_id', function (id) { window.__mhGaClientId = id; });
     </script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
 </head>
 <body>
-    <div id="root"></div>
+    <div id="root"><p class="mh-boot" role="status">טוען את המדריך…</p></div>
+    <script>
+    (function () {
+        var boot = document.querySelector('.mh-boot');
+        if (boot && document.documentElement.lang === 'en') boot.textContent = 'Loading the directory…';
+        // Overlaps the directory request with downloading and compiling the app.
+        window.__mhDirectoryCards = fetch('/api/directory-cards').then(function (r) {
+            return r.ok ? r.json() : null;
+        }).catch(function () { return null; });
+    })();
+    </script>
 
     <!-- The app renders entirely through Babel-in-the-browser, so anything without
          JavaScript sees an empty #root. This block is what a distressed person gets if
@@ -1388,7 +1403,8 @@
                 <a href="/c/emergency" style="font-weight:600">עזרה דחופה</a> ·
                 <a href="/c/helplines" style="font-weight:600">קווי סיוע</a> ·
                 <a href="/directory" style="font-weight:600">כל הקטגוריות והשירותים</a> ·
-                <a href="/terms" style="font-weight:600">מילון מונחים</a>
+                <a href="/terms" style="font-weight:600">מילון מונחים</a> ·
+                <a href="/guides" style="font-weight:600">מדריכים</a>
             </p>
             <p style="color:#5a5a5a;font-size:.9rem">המידע אינו ייעוץ רפואי. אנא ודאו פרטים מול הגורם עצמו לפני פנייה.</p>
         </div>
@@ -1398,6 +1414,9 @@
 <script type="application/json" id="mh-referral-codes">{"rows":{"1":{"codes":["self_referral"],"source":"","confidence":"curated"},"2":{"codes":["self_referral"],"source":"","confidence":"curated"},"3":{"codes":["self_referral"],"source":"","confidence":"curated"},"4":{"codes":["self_referral"],"source":"ייעוץ והכנה בחינם לוועדה הרפואית","confidence":"curated"},"5":{"codes":["rehab_basket_committee"],"source":"חוק שיקום מתמודדי נפש בקהילה (התש\"ס, 2000)","confidence":"curated"},"6":{"codes":["rehab_basket_committee"],"source":"target: זכאי סל שיקום","confidence":"curated"},"7":{"codes":["rehab_basket_committee"],"source":"target: זכאי סל שיקום","confidence":"curated"},"8":{"codes":["rehab_basket_committee"],"source":"target: זכאי סל שיקום","confidence":"curated"},"9":{"codes":["rehab_basket_committee"],"source":"target: זכאי סל שיקום","confidence":"curated"},"10":{"codes":["self_referral"],"source":"זמין 24/7 לחיילים, מילואים וכוחות הביטחון","confidence":"curated"},"11":{"codes":["self_referral"],"source":"ניתן לפנות באופן אנונימי","confidence":"curated"},"12":{"codes":["unknown"],"source":"","confidence":"none"},"13":{"codes":["unknown"],"source":"","confidence":"none"},"16":{"codes":["unknown"],"source":"","confidence":"none"},"18":{"codes":["self_referral"],"source":"cost: האתר חינם","confidence":"curated"},"19":{"codes":["unknown"],"source":"","confidence":"none"},"21":{"codes":["unknown"],"source":"","confidence":"none"},"24":{"codes":["self_referral"],"source":"","confidence":"curated"},"28":{"codes":["gp_referral"],"source":"מסובסד עם המלצה מרופא משפחה","confidence":"curated"},"29":{"codes":["self_referral"],"source":"אין צורך בהפניית רופא: פונים למרפאה בטופס מקוון, והצוות חוזר תוך 5 ימי עבודה.","confidence":"curated"},"31":{"codes":["self_referral"],"source":"","confidence":"curated"},"32":{"codes":["self_referral"],"source":"","confidence":"curated"},"33":{"codes":["self_referral"],"source":"","confidence":"curated"},"34":{"codes":["self_referral"],"source":"","confidence":"curated"},"35":{"codes":["unknown"],"source":"","confidence":"none"},"36":{"codes":["unknown"],"source":"","confidence":"none"},"37":{"codes":["self_referral"],"source":"","confidence":"curated"},"38":{"codes":["self_referral","gp_referral","psychiatrist_referral"],"source":"","confidence":"curated"},"39":{"codes":["self_referral","mod_rehab_worker"],"source":"הבתים נמצאים בתוך בתי חולים, פעילים 24/7, ואפשר לשהות בהם עד 10 ימים, ללא עלות.","confidence":"curated"},"40":{"codes":["hmo_form17"],"source":"cost: לאומית ומאוחדת","confidence":"curated"},"41":{"codes":["self_referral"],"source":"שירות פרטי. פגישה עם פסיכיאטר ב-Zoom תוך 48 שעות ממועד הפנייה.","confidence":"curated"},"42":{"codes":["mod_rehab_worker"],"source":"ייעוץ וטיפולי מעקב בוידאו לחיילים משוחררים באישור אגף השיקום.","confidence":"curated"},"43":{"codes":["gp_referral","psychiatrist_referral","hmo_form17"],"source":"cost: ללא תשלום בהפניה של קופת החולים (כללית, מאוחדת ולאומית).","confidence":"curated"},"45":{"codes":["self_referral"],"source":"שירות פרטי","confidence":"curated"},"46":{"codes":["gp_referral","psychiatrist_referral","hmo_form17","self_referral"],"source":"ההפניה מרופא משפחה או מפסיכיאטר מטפל.","confidence":"curated"},"47":{"codes":["mod_rehab_worker"],"source":"cost: זכאי משרד הבטחון","confidence":"curated"},"48":{"codes":["psychiatrist_referral","hmo_form17"],"source":"cost: ממונן ע\"י הקופות: מכבי, מאוחדת ולאומית","confidence":"curated"},"49":{"codes":["unknown"],"source":"","confidence":"none"},"50":{"codes":["self_referral"],"source":"","confidence":"curated"},"51":{"codes":["unknown"],"source":"","confidence":"none"},"52":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"53":{"codes":["gp_referral","psychiatrist_referral","hmo_form17"],"source":"cost: במימון קופת החולים (טופס 17), עם השתתפות עצמית של כמה עשרות שקלים","confidence":"curated"},"56":{"codes":["unknown"],"source":"","confidence":"none"},"57":{"codes":["unknown"],"source":"","confidence":"none"},"59":{"codes":["unknown"],"source":"","confidence":"none"},"60":{"codes":["unknown"],"source":"","confidence":"none"},"61":{"codes":["self_referral"],"source":"","confidence":"curated"},"62":{"codes":["unknown"],"source":"","confidence":"curated"},"63":{"codes":["self_referral","hmo_form17"],"source":"נוער וצעירים בגילאי 10-25, הצוות המקצועי שלנו ישמח לעזור לכם להתמודד עם תקופות מאתגרות בחיים בהתערבות רגשית ממוקדת וללא עלות.","confidence":"curated"},"64":{"codes":["unknown"],"source":"","confidence":"none"},"65":{"codes":["unknown"],"source":"","confidence":"none"},"66":{"codes":["unknown"],"source":"","confidence":"none"},"67":{"codes":["unknown"],"source":"","confidence":"none"},"68":{"codes":["unknown"],"source":"","confidence":"none"},"69":{"codes":["unknown"],"source":"","confidence":"none"},"70":{"codes":["self_referral"],"source":"","confidence":"curated"},"71":{"codes":["unknown"],"source":"","confidence":"none"},"72":{"codes":["unknown"],"source":"","confidence":"none"},"73":{"codes":["self_referral"],"source":"","confidence":"curated"},"74":{"codes":["rehab_basket_committee","mod_rehab_worker","self_referral"],"source":"cost: במסגרת סל שיקום, אגף השיקום במשרד הביטחון, או באופן פרטי","confidence":"curated"},"76":{"codes":["self_referral"],"source":"","confidence":"curated"},"78":{"codes":["unknown"],"source":"","confidence":"curated"},"79":{"codes":["unknown"],"source":"","confidence":"none"},"80":{"codes":["gp_referral"],"source":"מסובסד עם המלצה מרופא משפחה","confidence":"curated"},"81":{"codes":["gp_referral"],"source":"מסובסד עם המלצה מרופא משפחה","confidence":"curated"},"82":{"codes":["unknown"],"source":"","confidence":"none"},"83":{"codes":["unknown"],"source":"","confidence":"none"},"84":{"codes":["unknown"],"source":"","confidence":"none"},"85":{"codes":["unknown"],"source":"","confidence":"none"},"87":{"codes":["self_referral"],"source":"","confidence":"curated"},"88":{"codes":["self_referral"],"source":"","confidence":"curated"},"90":{"codes":["self_referral"],"source":"","confidence":"curated"},"94":{"codes":["unknown"],"source":"","confidence":"none"},"95":{"codes":["unknown"],"source":"","confidence":"none"},"96":{"codes":["unknown"],"source":"","confidence":"none"},"102":{"codes":["unknown"],"source":"","confidence":"none"},"104":{"codes":["self_referral"],"source":"","confidence":"curated"},"105":{"codes":["unknown"],"source":"","confidence":"none"},"106":{"codes":["unknown"],"source":"","confidence":"none"},"107":{"codes":["unknown"],"source":"","confidence":"none"},"108":{"codes":["self_referral"],"source":"","confidence":"curated"},"109":{"codes":["psychiatrist_referral"],"source":"הפניה פסיכיאטרית; מימון דרך הקופה והמרכז המטפל.","confidence":"curated"},"201":{"codes":["self_referral"],"source":"קווי המענה הארציים 1202/1203","confidence":"curated"},"202":{"codes":["unknown"],"source":"","confidence":"none"},"203":{"codes":["unknown"],"source":"","confidence":"none"},"204":{"codes":["self_referral"],"source":"","confidence":"curated"},"205":{"codes":["self_referral"],"source":"","confidence":"curated"},"206":{"codes":["unknown"],"source":"","confidence":"none"},"210":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"211":{"codes":["self_referral","mod_rehab_worker"],"source":"cost: במימון מלא של אגף השיקום, משרד הביטחון (למתאימים)","confidence":"curated"},"212":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"213":{"codes":["unknown"],"source":"","confidence":"none"},"214":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"215":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"217":{"codes":["self_referral"],"source":"","confidence":"curated"},"218":{"codes":["mod_rehab_worker"],"source":"במימון משרד הביטחון","confidence":"curated"},"219":{"codes":["unknown"],"source":"","confidence":"none"},"220":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"221":{"codes":["gp_referral","hmo_form17"],"source":"cost: ללא עלות, בהפניה מרופא משפחה וטופס 17 (כל הקופות)","confidence":"curated"},"222":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"223":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"224":{"codes":["self_referral"],"source":"","confidence":"curated"},"225":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"226":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"228":{"codes":["unknown"],"source":"","confidence":"none"},"229":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"230":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"231":{"codes":["unknown"],"source":"","confidence":"none"},"232":{"codes":["unknown"],"source":"","confidence":"none"},"233":{"codes":["unknown"],"source":"","confidence":"none"},"234":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"235":{"codes":["unknown"],"source":"","confidence":"none"},"237":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"238":{"codes":["unknown"],"source":"","confidence":"none"},"239":{"codes":["self_referral"],"source":"","confidence":"curated"},"243":{"codes":["self_referral"],"source":"מאוחדת *3833 · לאומית *507 (קו כוננים 24/7).","confidence":"curated"},"244":{"codes":["self_referral"],"source":"אתר עם שאלון התאמה לספקי שירות","confidence":"curated"},"247":{"codes":["self_referral"],"source":"הכוונה ראשונית ללא עלות וללא התחייבות","confidence":"curated"},"248":{"codes":["unknown"],"source":"","confidence":"none"},"249":{"codes":["unknown"],"source":"","confidence":"none"},"250":{"codes":["unknown"],"source":"","confidence":"none"},"251":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"252":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"253":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"254":{"codes":["self_referral"],"source":"קו חם מאויש 24/7 כולל סופי שבוע","confidence":"curated"},"257":{"codes":["self_referral"],"source":"","confidence":"curated"},"263":{"codes":["unknown"],"source":"","confidence":"none"},"264":{"codes":["unknown"],"source":"","confidence":"none"},"268":{"codes":["psychiatrist_referral"],"source":"נדרשת אבחנה של פסיכיאטר.","confidence":"curated"},"269":{"codes":["self_referral"],"source":"","confidence":"curated"},"270":{"codes":["psychiatrist_referral","hmo_form17"],"source":"נדרש מרשם פסיכיאטר ואישור הקופה.","confidence":"curated"},"271":{"codes":["psychiatrist_referral"],"source":"נדרשת הערכה פסיכיאטרית.","confidence":"curated"},"272":{"codes":["unknown"],"source":"","confidence":"none"},"273":{"codes":["psychiatrist_referral","hmo_form17"],"source":"הפניה מפסיכיאטר או נוירולוג.","confidence":"curated"},"274":{"codes":["psychiatrist_referral","hmo_form17"],"source":"לכל פנייה יש לצרף מכתב הפניה מפסיכיאטר מטפל וטופס 17 מהקופה.","confidence":"curated"},"275":{"codes":["psychiatrist_referral"],"source":"ההפניה להערכה ברמב״ם מהפסיכיאטר המטפל.","confidence":"curated"},"278":{"codes":["rehab_basket_committee"],"source":"target: זכאי סל שיקום","confidence":"curated"},"279":{"codes":["hmo_form17","psychiatrist_referral","mod_rehab_worker"],"source":"קופת החולים (טופס 17) או משרד הביטחון, וגם פרטי. הפניה מפסיכיאטר.","confidence":"curated"},"280":{"codes":["gp_referral"],"source":"הפנייה מרופא משפחה דרך קופת החולים.","confidence":"curated"},"281":{"codes":["mod_rehab_worker","nii_referral"],"source":"הפניה דרך עובדות השיקום של משרד הביטחון או ביטוח לאומי (פעולות איבה).","confidence":"curated"},"282":{"codes":["unknown"],"source":"","confidence":"none"},"283":{"codes":["rehab_basket_committee","mod_rehab_worker"],"source":"זכאי סל שיקום; נכי צה\"ל (באישור עובד השיקום)","confidence":"curated"},"290":{"codes":["unknown"],"source":"","confidence":"none"},"291":{"codes":["self_referral"],"source":"פרטי כל מרפאה באתר","confidence":"curated"},"292":{"codes":["unknown"],"source":"","confidence":"none"},"293":{"codes":["hmo_form17"],"source":"טופס 17 — כללית ומאוחדת","confidence":"curated"},"296":{"codes":["self_referral","rehab_basket_committee"],"source":"מוקד *9913. מכינת הד: גילאי 18–28, זכאי סל שיקום","confidence":"curated"},"297":{"codes":["psychiatrist_referral","hmo_form17"],"source":"הפניה מפסיכיאטר. טופס 17, קוד L0771.","confidence":"curated"},"298":{"codes":["gp_referral"],"source":"אשפוז יום ניתן רק לאחר הפניית רופא.","confidence":"curated"},"299":{"codes":["gp_referral","psychiatrist_referral","hmo_form17"],"source":"טופס 17, קוד L0822. הפניה מגורם בבריאות הנפש, מנוירולוג או מרופא משפחה; אם יש פסיכיאטר מטפל — לצרף מכתב.","confidence":"curated"},"300":{"codes":["gp_referral","hmo_form17"],"source":"כללית ומכבי: הפניה מרופא מטפל. מאוחדת ולאומית: טופס 17.","confidence":"curated"},"301":{"codes":["unknown"],"source":"","confidence":"none"},"302":{"codes":["psychiatrist_referral","hmo_form17"],"source":"נדרשת הפניה מהפסיכיאטר המטפל או גורם מוסמך אחר בבריאות הנפש, וטופס התחייבות.","confidence":"curated"},"303":{"codes":["gp_referral"],"source":"בהפניית רופא.","confidence":"curated"},"304":{"codes":["unknown"],"source":"","confidence":"none"},"305":{"codes":["rehab_basket_committee"],"source":"זכאי סל שיקום","confidence":"keyword"},"306":{"codes":["self_referral","rehab_basket_committee"],"source":"סל שיקום, דיור, תעסוקה וסיוע להורים מתמודדים. מוקד 1599-504949.","confidence":"curated"},"307":{"codes":["rehab_basket_committee"],"source":"ניתן אל מול אישור ועדת סל שיקום לדיור מוגן.","confidence":"curated"},"309":{"codes":["hmo_form17"],"source":"טופס 17","confidence":"keyword"},"310":{"codes":["hmo_form17"],"source":"טופס 17","confidence":"keyword"},"311":{"codes":["hmo_form17"],"source":"טופס 17","confidence":"keyword"},"312":{"codes":["unknown"],"source":"","confidence":"none"},"313":{"codes":["unknown"],"source":"","confidence":"none"},"314":{"codes":["unknown"],"source":"","confidence":"none"},"315":{"codes":["unknown"],"source":"","confidence":"none"},"316":{"codes":["unknown"],"source":"","confidence":"none"},"317":{"codes":["unknown"],"source":"","confidence":"none"},"318":{"codes":["unknown"],"source":"","confidence":"none"},"319":{"codes":["unknown"],"source":"","confidence":"none"},"320":{"codes":["unknown"],"source":"","confidence":"none"},"321":{"codes":["unknown"],"source":"","confidence":"none"},"322":{"codes":["unknown"],"source":"","confidence":"none"},"323":{"codes":["unknown"],"source":"","confidence":"none"},"324":{"codes":["unknown"],"source":"","confidence":"none"},"325":{"codes":["unknown"],"source":"","confidence":"none"},"326":{"codes":["unknown"],"source":"","confidence":"none"},"327":{"codes":["unknown"],"source":"","confidence":"none"},"328":{"codes":["unknown"],"source":"","confidence":"none"},"329":{"codes":["unknown"],"source":"","confidence":"none"},"330":{"codes":["unknown"],"source":"","confidence":"none"},"331":{"codes":["unknown"],"source":"","confidence":"none"},"332":{"codes":["unknown"],"source":"","confidence":"none"},"333":{"codes":["unknown"],"source":"","confidence":"none"},"334":{"codes":["unknown"],"source":"","confidence":"none"},"335":{"codes":["unknown"],"source":"","confidence":"none"},"336":{"codes":["unknown"],"source":"","confidence":"none"},"337":{"codes":["unknown"],"source":"","confidence":"none"},"338":{"codes":["unknown"],"source":"","confidence":"none"},"339":{"codes":["unknown"],"source":"","confidence":"none"},"340":{"codes":["hmo_form17"],"source":"טופס 17","confidence":"keyword"},"341":{"codes":["unknown"],"source":"","confidence":"none"},"342":{"codes":["unknown"],"source":"","confidence":"none"},"356":{"codes":["unknown"],"source":"","confidence":"none"},"755":{"codes":["unknown"],"source":"","confidence":"curated"},"756":{"codes":["self_referral"],"source":"מצטרפים באפליקציה","confidence":"curated"},"757":{"codes":["unknown"],"source":"","confidence":"curated"},"758":{"codes":["self_referral"],"source":"פנייה לנפש אחת או לעובדת השיקום","confidence":"curated"},"759":{"codes":["mod_rehab_worker"],"source":"פנייה למחלקת השיקום במחוז","confidence":"curated"},"760":{"codes":["mod_rehab_worker"],"source":"הצטרפות דרך עובדת השיקום","confidence":"curated"},"761":{"codes":["mod_rehab_worker"],"source":"התחייבות מעובדת השיקום","confidence":"curated"},"762":{"codes":["mod_rehab_worker"],"source":"אישור הרופא המחוזי","confidence":"curated"},"763":{"codes":["mod_rehab_worker"],"source":"רישום דרך יועצת הקבוצות במחוז","confidence":"curated"},"764":{"codes":["mod_rehab_worker"],"source":"פנייה לעובדת השיקום","confidence":"curated"},"765":{"codes":["self_referral"],"source":"בחירת מטפל באפליקציה","confidence":"curated"},"766":{"codes":["self_referral"],"source":"פנייה עצמית למטפל מוסמך","confidence":"curated"},"767":{"codes":["mod_rehab_worker"],"source":"התחייבות דרך האזור האישי או מרפאת המחוז","confidence":"curated"},"768":{"codes":["self_referral"],"source":"מימוש מול האגף","confidence":"curated"},"769":{"codes":["mod_rehab_worker"],"source":"התחייבות אחרי המלצת רופא מומחה","confidence":"curated"},"771":{"codes":["self_referral"],"source":"","confidence":"curated"},"772":{"codes":["self_referral"],"source":"פנייה באימייל; הקבוצות לפי יחידה","confidence":"curated"},"773":{"codes":["self_referral"],"source":"","confidence":"curated"},"777":{"codes":["rehab_basket_committee"],"source":"זכאי סל שיקום; אישור ועדה לתעסוקה נתמכת","confidence":"curated"},"780":{"codes":["self_referral"],"source":"פנייה בטלפון, באימייל או בקבוצת הוואטסאפ, לפי האתר","confidence":"curated"}}}</script>
 <!-- REFERRAL_CODES_END -->
 
+    <script defer crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script defer crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script defer src="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js"></script>
     <script type="text/babel">
         const { useState, useMemo, useEffect, useLayoutEffect, useRef } = React;
 
@@ -1504,6 +1523,9 @@
                 ironSwordsTip2: 'הרחיבו את המקטעים בתוצאות כדי לראות את כל השירותים.',
                 notAlone: 'אתם לא לבד',
                 glossary: 'מילון מונחים',
+                guides: 'מדריכים',
+                readGuide: 'לקריאת המדריך',
+                guidesHeading: 'מדריכים',
                 ask: 'שאלה?',
                 emergency: 'עזרה דחופה',
                 showLines: 'הצגת כל הקווים ▼',
@@ -1644,6 +1666,9 @@
                 ironSwordsTip2: 'Open the sections in the results to see all of them.',
                 notAlone: 'You are not alone',
                 glossary: 'Glossary',
+                guides: 'Guides',
+                readGuide: 'Read our guide',
+                guidesHeading: 'Guides',
                 ask: 'A question?',
                 emergency: 'Emergency help',
                 showLines: 'Show all lines ▼',
@@ -3467,8 +3492,34 @@
         const SHIKUM_ACHER_777 = {"row":777,"org":"שיקום אחר","svc":"שיקום תעסוקתי ופיתוח קריירה לזכאי סל שיקום. בתוכנית, בעיר של המשתתף.","meeting":"in_person","target":"זכאי סל שיקום","region":"כל הארץ","founded":"2006","cost":"סל שיקום","specialty":"","approaches":"","notes":"וורקאיט לגילאי 18–35. ג׳ובי היא תעסוקה נתמכת בשוק החופשי. אמצע החיים מגיל 45. המרץ 20, פתח תקווה.","languages":"","diseases":"","phone":"073-3745040","phoneLabel":"טלפון","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false,"email":"info@shikumacher.org.il","emailLabel":"אימייל","emailShowAddress":false,"email2":"","emailLabel2":"","emailShowAddress2":false,"email3":"","emailLabel3":"","emailShowAddress3":false,"web":"https://shikumacher.org.il/","web2":"https://shikumacher.org.il/programs/","webLabel2":"תכניות","add":"","cardTranslations":{"en":{"org":"Shikum Acher","svc":"Vocational rehabilitation and career development for rehabilitation-basket recipients. In the program, in their city.","web":"https://shikumacher.org.il/en/","web2":"https://shikumacher.org.il/en/","webLabel2":"Programs","phoneLabel":"Phone","emailLabel":"Email","target":"Rehabilitation-basket recipients","region":"Nationwide","cost":"The rehabilitation basket","notes":"WorkIt is for ages 18-35. Joby is supported employment in the open market. Midlife is from age 45. 20 HaMeretz St, Petah Tikva.","siteLabels":["Petah Tikva"],"siteAddresses":["HaMartz 20, Kiryat Aryeh, Petah Tikva"],"meeting":"in_person","founded":"2006","phone":"073-3745040","phone2":"","phoneLabel2":"","phone3":"","phoneLabel3":"","phone4":"","phoneLabel4":"","phone5":"","phoneLabel5":"","phone6":"","phoneLabel6":"","email":"info@shikumacher.org.il","email2":"","emailLabel2":"","email3":"","emailLabel3":""}}};
 
         // Embedded data
+        const MH_GUIDES = {
+            eating: { href: '/eating-disorders-signs-treatment-where-to-turn', label: 'הפרעת אכילה: סימנים, טיפול ולמי פונים', labelEn: 'Eating disorders: signs, treatment, and where to turn' },
+            social: { href: '/coping-with-social-anxiety-guide', label: 'חרדה חברתית', labelEn: 'Social anxiety' },
+            panic: { href: '/coping-with-panic-attacks-treatment-guide', label: 'התקפי פאניקה', labelEn: 'Panic attacks' },
+            heart: { href: '/panic-attack-vs-heart-attack-what-to-do', label: 'התקף חרדה או התקף לב', labelEn: 'A panic attack or a heart attack' },
+            ptsd: { href: '/coping-with-ptsd-symptoms-treatment-where-to-turn', label: 'פוסט טראומה: סימנים, טיפול ולמי פונים', labelEn: 'PTSD: signs, treatment, and where to turn' },
+            ptsdShort: { href: '/coping-with-ptsd-symptoms-treatment-where-to-turn', label: 'פוסט טראומה', labelEn: 'PTSD' },
+            war: { href: '/coping-with-anxiety-after-war-israel', label: 'חרדה אחרי מלחמה', labelEn: 'Anxiety after war' },
+            addictionFam: { href: '/family-member-addiction-guide', label: 'התמכרות של בן משפחה', labelEn: 'A family member with an addiction' },
+            depFam: { href: '/how-to-support-family-member-with-depression', label: 'בן משפחה עם דיכאון', labelEn: 'A family member with depression' },
+            depFamShort: { href: '/how-to-support-family-member-with-depression', label: 'לבני משפחה', labelEn: 'For family members' },
+            anxFam: { href: '/how-to-support-family-member-with-anxiety', label: 'בן משפחה עם חרדה', labelEn: 'A family member with anxiety' },
+            anxFamShort: { href: '/how-to-support-family-member-with-anxiety', label: 'לבני משפחה', labelEn: 'For family members' },
+            crisis: { href: '/how-to-recognize-mental-crisis-family-member-what-to-do', label: 'משבר נפשי אצל בן משפחה', labelEn: 'A mental-health crisis in the family' },
+            crisisSpot: { href: '/how-to-recognize-mental-crisis-family-member-what-to-do', label: 'זיהוי משבר אצל בן משפחה', labelEn: 'Recognising a crisis in the family' },
+            suicide: { href: '/coping-with-suicidal-thoughts-where-to-turn', label: 'מחשבות אובדניות: מה עושים עכשיו', labelEn: 'Suicidal thoughts: what to do now' },
+            suicideShort: { href: '/coping-with-suicidal-thoughts-where-to-turn', label: 'מחשבות אובדניות', labelEn: 'Suicidal thoughts' },
+            postpartum: { href: '/postpartum-depression-guide', label: 'דיכאון אחרי לידה', labelEn: 'Postpartum depression' },
+            ocd: { href: '/coping-with-ocd-signs-treatment-where-to-turn', label: 'OCD: סימנים, טיפול ולמי פונים', labelEn: 'OCD: signs, treatment, and where to turn' },
+            psych: { href: '/psychologist-psychiatrist-difference-israel', label: 'פסיכולוג או פסיכיאטר', labelEn: 'Psychologist or psychiatrist' },
+            child: { href: '/helping-child-teen-emotional-distress-israel', label: 'ילד או נער במצוקה', labelEn: 'A child or teenager in distress' },
+            sleep: { href: '/insomnia-sleep-problems-mental-health', label: 'שינה ונדודי שינה', labelEn: 'Sleep and insomnia' },
+            dopamine: { href: '/dopamine-and-mood-explained', label: 'דופמין ומצב רוח', labelEn: 'Dopamine and mood' },
+            dopamineAdhd: { href: '/dopamine-and-mood-explained', label: 'דופמין, מוטיבציה וקשב', labelEn: 'Dopamine, motivation, and attention' }
+        };
+
         const DATA = {
-         "emergency": {"icon": "🆘", "title": "עזרה דחופה", "titleEn": "Emergency Assistance", "desc": "במצב משבר - התקשרו מיד", "descEn": "In a crisis, call now", "services": [
+         "emergency": {"icon": "🆘", "title": "עזרה דחופה", "titleEn": "Emergency Assistance", "desc": "במצב משבר - התקשרו מיד", "descEn": "In a crisis, call now", "guides": [MH_GUIDES.suicideShort, MH_GUIDES.crisisSpot], "services": [
          MOD_MT_360,
          {"row":10,"org":"מערך בריאות הנפש, צה״ל","svc":"מענה דחוף של קב״ן, 24/7. בטלפון.","target":"חיילים בסדיר ובמילואים","region":"כל הארץ","cost":"ללא עלות","specialty":"","approaches":"","languages":"","diseases":"","notes":"*6690, שלוחה 4, במוקד מקול הלב. למקרה שאינו דחוף פונים לקב״ן דרך המפקד או מרפאת היחידה. חיילים משוחררים פונים ליחידה לתגובות קרב או לנפש אחת, בכרטיסים נפרדים.","meeting":"","web":"https://www.idf.il/%D7%90%D7%AA%D7%A8%D7%99-%D7%99%D7%97%D7%99%D7%93%D7%95%D7%AA/%D7%90%D7%92%D7%A3-%D7%94%D7%98%D7%9B%D7%A0%D7%95%D7%9C%D7%95%D7%92%D7%99%D7%94-%D7%95%D7%94%D7%9C%D7%95%D7%92%D7%99%D7%A1%D7%98%D7%99%D7%A7%D7%94/%D7%9B%D7%9C-%D7%94%D7%9B%D7%AA%D7%91%D7%95%D7%AA/2025/%D7%A1%D7%99%D7%95%D7%A2-%D7%A0%D7%A4%D7%A9%D7%99-%D7%91%D7%A6%D7%94-%D7%9C-%D7%90%D7%99%D7%9A-%D7%A4%D7%95%D7%A0%D7%99%D7%9D-%D7%9C%D7%A7%D7%91-%D7%9F-%D7%95%D7%9C%D7%90%D7%9F-%D7%9E%D7%AA%D7%A7%D7%A9%D7%A8%D7%99%D7%9D/","add":"","addLabel":"","phone":"*6690","phoneLabel":"שלוחה 4","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
          {"row":11,"org":"נפש אחת (אגף השיקום, משרד הבטחון)","svc":"תמיכה נפשית ראשונית, 24/7. בטלפון.","target":"נכי צה״ל וכוחות הביטחון, חיילים משוחררים עם פוסט טראומה, מי שהגיש בקשה להכרה, ובני משפחה","region":"כל הארץ","cost":"ללא עלות","specialty":"","approaches":"","languages":"","diseases":"","notes":"אפשר לפנות בעילום שם. המענה של נט״ל. צוות מתן בכרטיס נפרד.","meeting":"","web":"https://shikum.mod.gov.il/ContactUs/helpline","add":"","addLabel":"","phone":"*8944","phoneLabel":"טלפון","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
@@ -3761,7 +3812,7 @@
          {"row":74,"org":"חברת נתן","svc":"שיקום בקהילה למתמודדי נפש: דיור, חונכות, סומכות וליווי בלימודים. בקהילה.","meeting":"in_person","target":"","region":"כל הארץ","cost":"סל שיקום, אגף השיקום, או פרטי","specialty":"","approaches":"","notes":"","languages":"","diseases":"","phone":"072-3926558","phoneLabel":"מוקד","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false,"web":"https://nathan.co.il/%d7%a9%d7%99%d7%a7%d7%95%d7%9d-%d7%95%d7%91%d7%a8%d7%99%d7%90%d7%95%d7%aa-%d7%94%d7%a0%d7%a4%d7%a9/","add":""}
         ]}, 
          
-         "therapists": {"icon": "💊", "title": "איתור מטפלים", "titleEn": "Finding a Practitioner", "desc": "אינדקסי מטפלים", "services": [
+         "therapists": {"icon": "💊", "title": "איתור מטפלים", "titleEn": "Finding a Practitioner", "desc": "אינדקסי מטפלים", "guides": [MH_GUIDES.psych], "services": [
          {"row":16,"org":"פורטל בריאות הנפש בישראל","svc":"מידע על שירותי בריאות הנפש, ואינדקס מטפלים.","target":"","region":"כל הארץ","cost":"","specialty":"","approaches":"","languages":"","diseases":"","notes":"","meeting":"","web":"https://www.mh-israel.co.il/","phone":"","phoneLabel":"","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
          {"row":19,"org":"בטיפולנט","svc":"רשימת מענים נפשיים לחיילי סדיר, למילואים ולמשוחררים, וגם למשפחות.","target":"חיילי סדיר, מילואים ומשוחררים, ובני משפחה","region":"כל הארץ","cost":"","specialty":"","approaches":"","languages":"","diseases":"","notes":"ההמלצה בעמוד היא לפנות קודם למענים של הצבא. הקווים עצמם בכרטיסים נפרדים.","meeting":"","web":"https://www.betipulnet.co.il/articles/%D7%97%D7%A8%D7%93%D7%94_%D7%95%D7%A4%D7%95%D7%A1%D7%98_%D7%98%D7%A8%D7%90%D7%95%D7%9E%D7%94_%D7%A2%D7%9C_%D7%A8%D7%A7%D7%A2_%D7%9C%D7%90%D7%95%D7%9E%D7%99/","phone":"","phoneLabel":"","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
          {"row":37,"org":"רקליני","svc":"אינדקס מטפלים קליניים עם תואר שני טיפולי: פסיכולוגים, עובדים סוציאליים, מטפלים באמצעות אמנויות וקרימינולוגים קליניים.","phone":"","web":"https://www.raclini.co.il/","target":"","region":"","cost":"","specialty":"","notes":"","languages":"","diseases":"","add":"","founded":"","meeting":"","approaches":"","phoneLabel":"","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"email":"","emailLabel":"","emailShowAddress":false,"email2":"","emailLabel2":"","emailShowAddress2":false,"whatsapp":"","whatsappLabel":""},
@@ -3843,7 +3894,7 @@
         {"row":36,"org":"משרד הבריאות","svc":"אינדקס מהפנטים בעלי רישיון.","target":"","region":"","cost":"","specialty":"","approaches":"","languages":"","diseases":"","notes":"","meeting":"","web":"https://practitioners.health.gov.il/Hypnotists/901","add":"","addLabel":"","phone":"","phoneLabel":"","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false}
         ]}}}, 
          
-         "addictions": {"icon": "💊", "title": "התמכרויות", "titleEn": "Addictions", "desc": "טיפול במכורים, תמיכה למשפחות, קבוצות עזרה עצמית ומחקר", "services": [
+         "addictions": {"icon": "💊", "title": "התמכרויות", "titleEn": "Addictions", "desc": "טיפול במכורים, תמיכה למשפחות, קבוצות עזרה עצמית ומחקר", "guides": [MH_GUIDES.addictionFam], "services": [
          SHIVTAYA_785,
          {"row":94,"org":"ICA – המרכז הישראלי להתמכרויות ובריאות הנפש","svc":"מרפאה להתמכרויות: טיפול רפואי, וגם פסיכותרפיה. במרפאה.","phone":"09-9789510","phoneLabel":"כללי","phone2":"09-9789500","phoneLabel2":"מרפאה","phoneShowNumber2":false,"email":"info@ica.org.il","web":"https://ica.org.il/","iconOnly":true,"whatsapp":"","whatsappLabel":"","cost":"","founded":"2018","meeting":"in_person","specialty":"התמכרויות, וגם פוסט־טראומה, קשב ודיכאון כשהם באים עם ההתמכרות","approaches":"גישה מוטיבציונית, טיפול מיודע טראומה, חיזוק קהילתי, מזעור נזקים, CBT, פסיכודינמית","languages":"","notes":"מרפאת מבוגרים, מרפאת נוער «נטע», ותוכנית מעג״ל. גם הכשרה, מחקר ומניעה. הצורן 2, נתניה.","target":"מבוגרים ונוער","region":"נתניה","phoneShowNumber":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false,"emailLabel":"כללי","emailShowAddress":false,"email2":"clinic@ica.org.il","emailLabel2":"מרפאה","emailShowAddress2":false,"email3":"","emailLabel3":"","emailShowAddress3":false},
          {"row":95,"org":"אחרת","svc":"מרכז גמילה פרטי: פסיכותרפיה, ולעיתים גם מעקב פסיכיאטרי. בשהייה מלאה במרכז.","phone":"050-2244220","phone2":"050-5350387","whatsapp":"","email":"beniaheret@gmail.com","web":"https://hacheret.com/","target":"","region":"אור עקיבא","cost":"פרטי","specialty":"סמים, אלכוהול, הימורים","notes":"עמותת צעדים «אחרת». עד 15 מטופלים. העצמאות 34, אור עקיבא.","languages":"","diseases":"","add":"","whatsappLabel":"","founded":"","meeting":"in_person","approaches":"12 הצעדים, גישות רוחניות","phoneLabel":"פניות","phoneShowNumber":false,"phoneLabel2":"פניות","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false,"emailLabel":"אימייל","emailShowAddress":false,"email2":"","emailLabel2":"","emailShowAddress2":false,"email3":"","emailLabel3":"","emailShowAddress3":false},
@@ -3857,7 +3908,7 @@
          {"row":254,"org":"נוה מלכישוע","svc":"גמילה פיזית וקהילה טיפולית. בשהייה מלאה במרכז.","phone":"052-3081133","phoneLabel":"קו חם","phoneShowNumber":false,"phone2":"04-6488224","phoneLabel2":"גמילה","phoneShowNumber2":false,"phone3":"04-6488226","phoneLabel3":"נוער","phoneShowNumber3":false,"email":"","web":"https://malkishua.org.il/","target":"נוער, צעירים ומבוגרים, וגם נערות","region":"גלבוע","cost":"","specialty":"סמים, אלכוהול והתמכרויות נוספות","notes":"קו חם מאויש 24/7, כולל סופי שבוע. בית בטירה וקווי קבלה נמצאים בעמוד הקשר.","languages":"","diseases":"","add":"https://www.facebook.com/malkisuha","addLabel":"פייסבוק","whatsapp":"","whatsappLabel":"","founded":"1990","meeting":"in_person","approaches":"קהילה טיפולית, גמילה פיזית","phone4":"04-6488230","phoneLabel4":"אפיק","phoneShowNumber4":false,"phone5":"04-6488204","phoneLabel5":"מבוגרים","phoneShowNumber5":false,"phone6":"04-6488255","phoneLabel6":"נשים","phoneShowNumber6":false,"emailLabel":"","emailShowAddress":false,"email2":"","emailLabel2":"","emailShowAddress2":false,"email3":"","emailLabel3":"","emailShowAddress3":false}
         ]}, 
          
-         "trauma": {"icon": "💥", "title": "טראומה", "titleEn": "Trauma", "desc": "PTSD, C-PTSD", "services": [
+         "trauma": {"icon": "💥", "title": "טראומה", "titleEn": "Trauma", "desc": "PTSD, C-PTSD", "guides": [MH_GUIDES.ptsdShort, MH_GUIDES.war], "services": [
          MOD_MT_361,
          MOD_MT_371,
          {"row":11,"org":"נפש אחת (אגף השיקום, משרד הבטחון)","svc":"תמיכה נפשית ראשונית, 24/7. בטלפון.","target":"נכי צה״ל וכוחות הביטחון, חיילים משוחררים עם פוסט טראומה, מי שהגיש בקשה להכרה, ובני משפחה","region":"כל הארץ","cost":"ללא עלות","specialty":"","approaches":"","languages":"","diseases":"","notes":"אפשר לפנות בעילום שם. המענה של נט״ל. צוות מתן בכרטיס נפרד.","meeting":"","web":"https://shikum.mod.gov.il/ContactUs/helpline","add":"","addLabel":"","phone":"*8944","phoneLabel":"טלפון","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
@@ -3887,7 +3938,7 @@
          FRIEDLANDER_790
         ]}, 
          
-         "families": {"icon": "👨‍👩‍👧", "title": "תמיכה למשפחות", "titleEn": "Family Support", "desc": "ייעוץ והכוונה", "services": [
+         "families": {"icon": "👨‍👩‍👧", "title": "תמיכה למשפחות", "titleEn": "Family Support", "desc": "ייעוץ והכוונה", "guides": [MH_GUIDES.crisis, MH_GUIDES.depFam, MH_GUIDES.anxFam, MH_GUIDES.addictionFam], "services": [
          MOD_MT_368,
          {"row":17,"org":"החלמה","svc":"הנגשת מידע למתמודדים ולבני משפחה, על הגופים שיכולים לסייע. בעלון.","target":"","region":"כל הארץ","founded":"2025","cost":"","specialty":"","approaches":"","languages":"","diseases":"","notes":"פנייה ליוסי שמעונוביץ. המשרד במשעול עוזרד 20, ירושלים.","meeting":"","web":"","phone":"054-4749809","phoneLabel":"טלפון","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
          {"row":21,"org":"נט״ל","svc":"עזרה ראשונה נפשית אנונימית לנפגעי טראומה ממלחמה וטרור, 24/7. בטלפון.","target":"נפגעי טראומה על רקע מלחמה וטרור, ובני משפחותיהם","region":"כל הארץ","cost":"ללא עלות","specialty":"","approaches":"","languages":"","diseases":"","notes":"גם צ׳אט באתר. אפשר לפנות בעילום שם, חוץ ממקרה חירום.","meeting":"","web":"https://www.natal.org.il/קו-הסיוע-של-נטל/","add":"","addLabel":"","phone":"*3362","phoneLabel":"טלפון","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
@@ -3911,7 +3962,7 @@
          {"row":774,"org":"אור לב","svc":"קבוצת תמיכה והדרכה להורים למתמודדים עם OCD. בזום.","target":"הורים למתמודדים עם OCD","meeting":"online","cost":"ההורה המשתתף","specialty":"OCD","languages":"עברית","notes":"מפגש של שעה עד שעה וחצי, עד 10 משתתפים. מחזור של 4 מפגשים, וההצטרפות בתחילת מחזור. המפגשים אינם מוקלטים. זו קבוצת תמיכה להורים, לא טיפול לילד. קבוצה למבוגרים בכרטיס נפרד.","web":"https://fighting-ocd.com/pereants-sec/","iconOnly":true,"ownership":"private"}
         ]}, 
         
-        "youth": {"icon": "👶", "title": "נוער וצעירים", "titleEn": "Teenagers & Young Adults", "desc": "שירותים לגילאי 10-35", "services": [
+        "youth": {"icon": "👶", "title": "נוער וצעירים", "titleEn": "Teenagers & Young Adults", "desc": "שירותים לגילאי 10-35", "guides": [MH_GUIDES.child], "services": [
          {"row":45,"org":"שרן רפואה עד הבית","svc":"טיפול ביתי למשפחות במשבר נפשי: טיפול רגשי, ומעקב פסיכיאטרי. בבית.","phone":"03-7545928","web":"https://www.voiceover-israel.com/","target":"צעירים ובגירים, ובני משפחה","region":"תל אביב, חיפה, רמת גן, גבעתיים, חולון, ראשון לציון, הרצליה, נתניה, רמת השרון, כפר סבא, פתח תקווה, רעננה, מודיעין, באר שבע, אשקלון, עמק יזרעאל, טבעון, פרדס חנה","cost":"","specialty":"דיכאון, חרדה, פסיכוזה, סכיזופרניה, פוסט־טראומה, הסתגרות","notes":"כרגע לא מקבלים פניות חדשות. המפגשים שבועיים, ויש גם זמינות דיגיטלית.","languages":"","diseases":"","add":"","meeting":"in_person","phoneLabel":"טלפון","phoneShowNumber":false,"email":"nefesh@med-trix.com","emailLabel":"אימייל","emailShowAddress":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
          {"row":63,"org":"הדספייס","svc":"טיפול רגשי ממוקד לנוער ולצעירים. במרכז.","target":"נוער וצעירים בגילאי 10 עד 25","region":"בת ים, ירושלים","cost":"ללא תשלום ישיר. בחלק מהמקרים נדרשת התחייבות מקופת החולים.","specialty":"","approaches":"","languages":"","diseases":"","notes":"רוטשילד 29, בת ים. פייר קינג 33, ירושלים. יש גם מפגשים מרחוק. אפשר גם וואטסאפ למספרים של בת ים ושל ירושלים.","meeting":"in_person","web":"https://headspace.org.il/","add":"","addLabel":"","phone":"050-9693460","phoneLabel":"כללי","phoneShowNumber":false,"phone2":"054-9299723","phoneLabel2":"בת ים","phoneShowNumber2":false,"phone3":"03-5040900","phoneLabel3":"בת ים","phoneShowNumber3":false,"phone4":"054-9299740","phoneLabel4":"ירושלים","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false,"email":"info@headspace.org.il","emailLabel":"כללי","emailShowAddress":false,"email2":"kabala@headspace.org.il","emailLabel2":"בת ים","emailShowAddress2":false,"email3":"jerusalem@headspace.org.il","emailLabel3":"ירושלים","emailShowAddress3":false},
          {"row":291,"org":"נויגייט","svc":"תוכנית קהילתית אחרי אפיזודה פסיכוטית ראשונה: טיפול תרופתי, וגם פסיכותרפיה. במרפאה.","phone":"","web":"https://www.navigateisrael.com/","target":"צעירים","region":"הוד השרון, באר יעקב, ירושלים, פתח תקווה, חיפה, בת ים, השרון, עכו","cost":"","specialty":"אפיזודה פסיכוטית ראשונה","notes":"גם ליווי משפחתי, תעסוקה והשכלה. פרטי כל מרפאה באתר. מרפאת בת ים פועלת בהדספייס.","languages":"","diseases":"","add":"","founded":"","meeting":"in_person","approaches":"","phoneLabel":"","phoneShowNumber":false},
@@ -6043,8 +6094,11 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
 
             useEffect(() => {
                 let cancelled = false;
-                fetch('/api/directory-cards')
-                    .then((r) => (r.ok ? r.json() : null))
+                const started = window.__mhDirectoryCards;
+                const request = started && typeof started.then === 'function'
+                    ? started
+                    : fetch('/api/directory-cards').then((r) => (r.ok ? r.json() : null));
+                request
                     .then((body) => {
                         if (cancelled) return;
                         if (!body || !Array.isArray(body.cards)) {
@@ -6334,7 +6388,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 });
                 return targets;
             }, [data]);
-            const LAST_UPDATED = "16.12.2026";
+            const LAST_UPDATED = "18.12.2026";
             const dateRank = (value) => {
                 const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(value || '').trim());
                 if (!match) return null;
@@ -6549,14 +6603,16 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     title: "פסיכיאטר",
                     text: "רופא מומחה בבריאות הנפש בעל רישיון לרפואה. הפסיכיאטר יכול לאבחן הפרעות נפשיות, לרשום תרופות פסיכיאטריות, ולבצע טיפולים פסיכותרפויטיים.\nההפניה לפסיכיאטר נעשית בדרך כלל דרך רופא משפחה. ניתן לקבל טיפול דרך קופות החולים (מסובסד) או באופן פרטי.\nחשוב להבדיל בין פסיכיאטר לפסיכולוג - פסיכיאטר הוא רופא ויכול לרשום תרופות.",
                     category: "professionals",
-                    related: ["psychologist", "therapy", "medication"]
+                    related: ["psychologist", "therapy", "medication"],
+                    guides: [{ ...MH_GUIDES.psych, about: true }]
                 },
                 psychologist: {
                     title: "פסיכולוג קליני",
                     aliases: ["פסיכולוג", "פסיכולוגית", "פסיכולוגים"],
                     text: "מטפל נפשי בעל תואר שני או שלישי בפסיכולוגיה קלינית. הפסיכולוג הקליני יכול לבצע אבחונים פסיכולוגיים, טיפולים פסיכותרפויטיים, אך לא יכול לרשום תרופות.\nההכשרה כוללת התמחות קלינית מעמיקה. ניתן לקבל טיפול דרך קופות החולים (מסובסד עם הפניה) או באופן פרטי.\nחשוב לבדוק שהמטפל רשום בפנקס הפסיכולוגים של משרד הבריאות.",
                     category: "professionals",
-                    related: ["psychiatrist", "therapy", "cbt", "psychodynamic"]
+                    related: ["psychiatrist", "therapy", "cbt", "psychodynamic"],
+                    guides: [{ ...MH_GUIDES.psych, about: true }]
                 },
                 social_worker: {
                     title: "עובד סוציאלי פסיכיאטרי",
@@ -6639,7 +6695,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     aliases: ["צוותי משבר"],
                     text: "צוות מקצועי המגיע לבית המטופל במצב משבר נפשי חריף. מהווה חלופה לחדר מיון פסיכיאטרי ומאפשר התערבות מהירה בסביבה הטבעית.\nהצוות כולל פסיכיאטר, עובד סוציאלי, ואחיות. מתאים למצבי חירום נפשיים הדורשים התערבות מיידית.\nזמין דרך קופות החולים (לאומית ומאוחדת) או שירותים פרטיים.",
                     category: "hospitalization",
-                    related: ["hospitalization", "alternatives", "home_hosp"]
+                    related: ["hospitalization", "alternatives", "home_hosp"],
+                    guides: [MH_GUIDES.crisisSpot]
                 },
                 alternatives: { 
                     title: "חלופות אשפוז", 
@@ -6731,7 +6788,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     text: "הפרעה נפשית המתפתחת אחרי חשיפה לאירוע טראומטי (מלחמה, תאונה, פיגוע, תקיפה, אונס). התסמינים כוללים: זיכרונות חודרניים וחלומות, הימנעות מגירויים הקשורים לטראומה, ערנות יתר, ושינויים במצב רוח ובחשיבה.\nהטיפול כולל: CBT, EMDR, תרופות (SSRI), וטיפול סומטי. חשוב לפנות לטיפול מוקדם.\nנט\"ל - ארגון תמיכה לנפגעי טראומה: *3362.",
                     category: "conditions",
                     phone: "*3362",
-                    related: ["cptsd", "trauma", "cbt", "emdr", "somatic"]
+                    related: ["cptsd", "trauma", "cbt", "emdr", "somatic"],
+                    guides: [MH_GUIDES.ptsd, MH_GUIDES.war]
                 },
                 cptsd: { 
                     title: "C-PTSD - פוסט טראומה מורכבת", 
@@ -6743,20 +6801,23 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     title: "דיכאון",
                     text: "הפרעה נפשית המתאפיינת במצב רוח מדוכא, אובדן עניין והנאה, עייפות, קשיי ריכוז, ושינויים בתיאבון ובשינה. יכול להיות קל, בינוני, או חמור.\nהטיפול כולל: פסיכותרפיה (בעיקר CBT), תרופות נוגדות דיכאון (SSRI), ולעיתים שילוב של שניהם. חשוב לפנות לטיפול מוקדם.\nניתן לקבל טיפול דרך קופות החולים או פרטי. במקרים חמורים יש צורך באשפוז.",
                     category: "conditions",
-                    related: ["cbt", "therapy", "psychiatrist", "medication"]
+                    related: ["cbt", "therapy", "psychiatrist", "medication"],
+                    guides: [MH_GUIDES.depFamShort, MH_GUIDES.postpartum, MH_GUIDES.sleep, MH_GUIDES.dopamine]
                 },
                 anxiety: {
                     title: "חרדה",
                     text: "הפרעה נפשית המתאפיינת בדאגה מוגזמת, פחד, מתח, ותסמינים גופניים (דפיקות לב, הזעה, קוצר נשימה). קיימים סוגים שונים: הפרעת חרדה כללית, הפרעת פאניקה, פוביות, חרדה חברתית.\nהטיפול כולל: CBT (יעיל מאוד), תרופות (SSRI, בנזודיאזפינים), וטיפולים נוספים. ניתן לקבל טיפול דרך קופות החולים או פרטי.\nחשוב לא להזניח חרדה כרונית.",
                     category: "conditions",
-                    related: ["cbt", "therapy", "psychiatrist", "medication"]
+                    related: ["cbt", "therapy", "psychiatrist", "medication"],
+                    guides: [MH_GUIDES.social, MH_GUIDES.panic, MH_GUIDES.heart, MH_GUIDES.war, MH_GUIDES.anxFamShort, MH_GUIDES.sleep]
                 },
                 eating_disorders: {
                     title: "הפרעות אכילה",
                     aliases: ["אנורקסיה", "בולימיה", "הפרעת אכילה"],
                     text: "הפרעות נפשיות הקשורות לאכילה ולדימוי גוף. כוללות: אנורקסיה נרבוזה, בולימיה נרבוזה, והפרעת אכילה כפייתית (BED).\nמתאפיינות בהתנהגויות אכילה לא תקינות, דאגה מוגזמת ממשקל ודימוי גוף, ופגיעה בתפקוד. הטיפול כולל: טיפול פסיכותרפויטי (CBT), טיפול תזונתי, ולעיתים תרופות או אשפוז.\nדורש טיפול מקצועי מיוחד. ניתן דרך קופות החולים או מרכזים מיוחדים.",
                     category: "conditions",
-                    related: ["cbt", "therapy", "psychiatrist"]
+                    related: ["cbt", "therapy", "psychiatrist"],
+                    guides: [{ ...MH_GUIDES.eating, about: true }]
                 },
                 bipolar: {
                     title: "הפרעה דו-קוטבית",
@@ -6774,14 +6835,16 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     title: "OCD - הפרעה אובססיבית קומפולסיבית",
                     text: "הפרעה נפשית המתאפיינת במחשבות טורדניות (אובססיות) והתנהגויות כפייתיות (קומפולסיות). המחשבות הטורדניות גורמות חרדה וההתנהגויות הכפייתיות נועדו להפחית את החרדה.\nהטיפול היעיל ביותר הוא CBT עם חשיפה ומניעת תגובה (ERP). גם תרופות SSRI יכולות לעזור.\nהטיפול יכול להיות ארוך אך יעיל מאוד. ניתן דרך קופות החולים או פרטי.",
                     category: "conditions",
-                    related: ["cbt", "anxiety", "therapy", "psychiatrist"]
+                    related: ["cbt", "anxiety", "therapy", "psychiatrist"],
+                    guides: [{ ...MH_GUIDES.ocd, about: true }]
                 },
                 adhd: {
                     title: "ADHD - הפרעת קשב וריכוז",
                     aliases: ["הפרעת קשב", "הפרעות קשב"],
                     text: "הפרעה נוירו-התפתחותית המתאפיינת בקשיי קשב, היפראקטיביות, ואימפולסיביות. יכולה להופיע בילדות ולהמשיך לבגרות.\nהטיפול כולל: תרופות (ריטלין, קונצרטה, אדרל), טיפול התנהגותי, וסיוע בלימודים/עבודה. דורש אבחון מקצועי (נוירולוג, פסיכיאטר).\nניתן טיפול דרך קופות החולים או פרטי. חשוב להבין שזו הפרעה אמיתית ולא בעיית התנהגות.",
                     category: "conditions",
-                    related: ["psychiatrist", "medication"]
+                    related: ["psychiatrist", "medication"],
+                    guides: [MH_GUIDES.dopamineAdhd]
                 },
                 // Other Important Terms
                 mental_health_clinic: {
@@ -6811,7 +6874,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     aliases: ["מרכזי חוסן", "מרכז החוסן"],
                     text: "מרכזים של ביטוח לאומי המספקים תמיכה נפשית וטיפול למתמודדי נפש. כוללים צוותים מקצועיים, טיפולים פסיכותרפויטיים, ופעילויות שיקומיות.\nמיועדים למי שזקוק לתמיכה נפשית נוספת מעבר למה שקיים בקופות החולים. ניתן למצוא רשימת מרכזי החוסן באתר ביטוח הלאומי.",
                     category: "other",
-                    related: ["hmo", "therapy"]
+                    related: ["hmo", "therapy"],
+                    guides: [MH_GUIDES.war]
                 },
                 helpline: {
                     title: "קו סיוע",
@@ -6895,6 +6959,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     text: "הרופא הראשוני בקופת החולים. אפשר לפנות אליו עם קושי נפשי: הוא יכול לתת טיפול תרופתי ראשוני, להפנות לפסיכיאטר, לפסיכולוג או למרפאת בריאות הנפש, ולעזור בטפסים ובאישורים.\nלחלק משירותי בריאות הנפש צריך הפניה ממנו, ולחלקם אפשר לפנות ישירות.",
                     category: "hmo",
                     related: ["hmo", "mental_health_clinic", "psychiatrist", "form17"],
+                    guides: [MH_GUIDES.psych],
                     aliases: ["רופא משפחה", "רופאת משפחה", "רופא המשפחה"]
                 },
                 rehab_committee: {
@@ -6957,6 +7022,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     phone: "1201",
                     web: "https://www.eran.org.il/",
                     related: ["helpline", "mental_support"],
+                    guides: [MH_GUIDES.suicide],
                     aliases: ["ער\"ן", "ער״ן"]
                 },
                 postpartum_depression: {
@@ -6965,7 +7031,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     category: "conditions",
                     related: ["depression", "family_doctor", "mental_health_clinic"],
                     aliases: ["דיכאון אחרי לידה", "דיכאון לאחר לידה", "דיכאון פוסט פרטום", "postpartum depression"],
-                    readMoreUrl: "/postpartum-depression-guide"
+                    guides: [{ ...MH_GUIDES.postpartum, about: true }]
                 },
                 health_basket: {
                     title: "סל הבריאות",
@@ -6987,21 +7053,24 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     text: "פגיעה נפשית בעקבות אירוע מאיים או קשה מנשוא: מלחמה, פיגוע, תאונה, אלימות, פגיעה מינית או אובדן פתאומי. רוב האנשים חווים תגובות חזקות בימים ובשבועות שאחרי האירוע, ורובם מתאוששים.\nכשהתסמינים נמשכים יותר מחודש ופוגעים בתפקוד, זו יכולה להיות פוסט טראומה (PTSD). טיפולים שממוקדים בטראומה, כמו CBT ממוקד טראומה ו-EMDR, יעילים גם שנים אחרי האירוע.",
                     category: "conditions",
                     related: ["ptsd", "cptsd", "sexual_trauma", "emdr", "resilience_center"],
-                    aliases: ["טראומה", "טראומה נפשית", "אירוע טראומטי"]
+                    aliases: ["טראומה", "טראומה נפשית", "אירוע טראומטי"],
+                    guides: [MH_GUIDES.ptsd, MH_GUIDES.war]
                 },
                 family_support: {
                     title: "תמיכה במשפחות",
                     text: "בני משפחה של מי שמתמודד עם קושי נפשי זקוקים גם הם לתמיכה. יש להם זכות לקבל מידע (בהסכמת המטופל), הדרכה וליווי.\nבארץ פועלים מרכזי ייעוץ למשפחות של משרד הבריאות, בקהילה ובבתי החולים, וגם קבוצות תמיכה והדרכה של ארגוני משפחות. חלק מהשירותים ניתנים ללא עלות.",
                     category: "other",
                     related: ["family_therapy", "mental_support", "rights_utilization"],
-                    aliases: ["מרכז ייעוץ למשפחות", "מרכזי ייעוץ למשפחות", "בני משפחה", "תמיכה במשפחות"]
+                    aliases: ["מרכז ייעוץ למשפחות", "מרכזי ייעוץ למשפחות", "בני משפחה", "תמיכה במשפחות"],
+                    guides: [MH_GUIDES.crisis, MH_GUIDES.depFam, MH_GUIDES.anxFam, MH_GUIDES.addictionFam, MH_GUIDES.child]
                 },
                 addictions: {
                     title: "התמכרויות",
                     text: "התמכרות היא שימוש כפייתי בחומר (אלכוהול, סמים, תרופות) או בהתנהגות (הימורים, מסכים) שנמשך למרות הנזק. היא מופיעה הרבה יחד עם דיכאון, חרדה ופוסט טראומה, ולעיתים משמשת כדי להקל עליהם, ואז מדברים על «תחלואה כפולה».\nהטיפול כולל גמילה גופנית כשצריך, טיפול נפשי, קבוצות כמו AA ו-NA, ומסגרות בקהילה ובקהילות טיפוליות.",
                     category: "conditions",
                     related: ["group_therapy", "depression", "anxiety"],
-                    aliases: ["התמכרות", "התמכרויות", "גמילה", "תחלואה כפולה"]
+                    aliases: ["התמכרות", "התמכרויות", "גמילה", "תחלואה כפולה"],
+                    guides: [MH_GUIDES.addictionFam]
                 }
             };
 
@@ -8118,11 +8187,41 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     </button>
                 );
             };
+            const renderGuideLinks = (guides, { bareSingle = false, tracking = 'terms_read_more' } = {}) => {
+                const list = (Array.isArray(guides) ? guides : []).filter((g) => g && g.href && (g.label || g.labelEn));
+                if (!list.length) return null;
+                const labelOf = (g) => (locale === 'en' && g.labelEn ? g.labelEn : g.label);
+                const bare = bareSingle && list.length === 1 && list[0].about;
+                const link = (g, text) => (
+                    <a href={g.href} style={{ color: 'var(--primary)', fontWeight: 600, textDecoration: 'underline' }} data-tracking-name={tracking}>
+                        {text}
+                    </a>
+                );
+                if (list.length === 1) {
+                    return (
+                        <p style={{ lineHeight: 1.8, fontSize: 'var(--text-base)', color: 'var(--text)', margin: bareSingle ? '0 0 var(--space-md)' : 'var(--space-md) 0 0' }}>
+                            {link(list[0], bare ? t('readGuide') : labelOf(list[0]))}
+                        </p>
+                    );
+                }
+                return (
+                    <div style={{ margin: bareSingle ? '0 0 var(--space-md)' : 'var(--space-md) 0 0' }}>
+                        <p style={{ margin: '0 0 var(--space-xs)', fontWeight: 600, color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>{t('guidesHeading')}</p>
+                        <ul style={{ margin: 0, paddingInlineStart: '1.2em' }}>
+                            {list.map((g) => (
+                                <li key={`${g.href}|${g.label}`} style={{ marginBottom: 'var(--space-xs)' }}>{link(g, labelOf(g))}</li>
+                            ))}
+                        </ul>
+                    </div>
+                );
+            };
+
             const CategoryIntro = ({ cat, showSectionLinks }) => {
                 const intro = locale !== 'he' && cat.introEn ? cat.introEn : cat.intro;
                 const desc = locale !== 'he' && cat.descEn ? cat.descEn : cat.desc;
                 const english = locale !== 'he' && !!(cat.introEn || cat.descEn);
-                if (!intro && !desc && !(showSectionLinks && cat.sectionLinks?.length)) return null;
+                const guideBlock = renderGuideLinks(cat.guides, { tracking: 'category_guide' });
+                if (!intro && !desc && !(showSectionLinks && cat.sectionLinks?.length) && !guideBlock) return null;
                 return (
                     <div className="mh-cat-desc" lang={english ? 'en' : (locale === 'en' ? 'he' : undefined)} dir={english ? 'ltr' : (locale === 'en' ? 'rtl' : undefined)}>
                         {intro && <p style={{ margin: '0 0 var(--space-md)' }}>{intro}</p>}
@@ -8143,6 +8242,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                             </ul>
                         )}
                         {desc && <p style={{ margin: 0 }}>{desc}</p>}
+                        {guideBlock}
                     </div>
                 );
             };
@@ -9478,8 +9578,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
             }, [locale]);
 
             const renderTermReadMore = (term) => {
-                if (!term?.readMoreUrl) return null;
-                return (
+                const guides = renderGuideLinks(term?.guides, { bareSingle: true });
+                const more = term?.readMoreUrl ? (
                     <p style={{
                         lineHeight: 1.8,
                         fontSize: 'var(--text-base)',
@@ -9497,7 +9597,9 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                             {t('readMore')}
                         </a>
                     </p>
-                );
+                ) : null;
+                if (!guides && !more) return null;
+                return <React.Fragment>{guides}{more}</React.Fragment>;
             };
 
             const renderTermParagraphs = (text, keyPrefix) => {
@@ -10668,6 +10770,9 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                                 }} className="mh-btn mh-hero-btn-ghost" data-tracking-name="מילון מונחים">
                                     <i className="fas fa-book"></i> {t('glossary')}
                                 </button>
+                                <a href="/guides" className="mh-btn mh-hero-btn-ghost" data-tracking-name="guides">
+                                    <i className="fas fa-book-open"></i> {t('guides')}
+                                </a>
                                 <button type="button" onClick={openAsk} className="mh-btn mh-hero-btn-ghost" data-tracking-name="ask_open">
                                     <i className="fas fa-comments"></i> {t('ask')}
                                 </button>

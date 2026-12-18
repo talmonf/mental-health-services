@@ -26,6 +26,7 @@ export const GUIDE_PAGES: GuidePage[] = [
   { path: '/coping-with-panic-attacks-treatment-guide', title: 'איך מתמודדים עם התקפי פאניקה: מה עושים וסוגי טיפול' },
   { path: '/coping-with-social-anxiety-guide', title: 'חרדה חברתית: סימנים, טיפול ולמי פונים' },
   { path: '/eating-disorders-signs-treatment-where-to-turn', title: 'איך מתמודדים עם הפרעת אכילה: סימנים, סוגי טיפול ולמי פונים' },
+  { path: '/dopamine-and-mood-explained', title: 'דופמין ומצב רוח: מה זה אומר ומתי פונים לעזרה' },
 ];
 
 const GUIDE_BY_PATH = new Map(GUIDE_PAGES.map((page) => [page.path, page]));
