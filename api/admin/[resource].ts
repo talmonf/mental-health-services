@@ -39,6 +39,7 @@ import {
   classifyDestination,
   classifySource,
   GUIDE_PAGES,
+  GUIDE_PAGES_EN,
   normalizePath,
   pageLabel,
   sourceDetail,
@@ -336,7 +337,7 @@ async function loadGuidePages(client: Client, filters: SqlFilter) {
     destPairs: { label: string; n: number }[];
   };
   const slots = new Map<string, Slot>();
-  for (const page of GUIDE_PAGES) {
+  for (const page of [...GUIDE_PAGES, ...GUIDE_PAGES_EN]) {
     slots.set(page.path, {
       path: page.path,
       title: page.title,

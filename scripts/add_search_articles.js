@@ -2,16 +2,18 @@
 /**
  * Registers search articles for the admin visit report.
  *
- * A search article is a root HTML file. Scaup's pages carry scaup-article.
- * Pages already wired carry /article-analytics.js. Either mark is enough, so a
- * new page is found before it has the script, and an older page stays listed
- * after the markup changes. index.html, the admin, and the other app pages
- * have neither mark and are left alone.
+ * A Hebrew search article is a root HTML file. An English one is the same
+ * slug under en/. Scaup's pages carry scaup-article. Pages already wired
+ * carry /article-analytics.js. Either mark is enough, so a new page is found
+ * before it has the script, and an older page stays listed after the markup
+ * changes. index.html, the admin, and the other app pages have neither mark
+ * and are left alone. en/index.html is not created: /en stays the directory.
  *
- * The script tag is inserted when it is missing, and the page is appended to
- * lib/guide-pages.ts. The stored title is the document <title>, without a
- * trailing " - נפש" brand suffix. A title already stored is replaced when the
- * document title changes. A page whose HTML file is gone is dropped.
+ * The script tag is inserted when it is missing. Hebrew pages are written to
+ * GUIDE_PAGES and English pages to GUIDE_PAGES_EN in lib/guide-pages.ts.
+ * The stored title is the document <title>, without a trailing " - נפש"
+ * brand suffix. A title already stored is replaced when the document title
+ * changes. A page whose HTML file is gone is dropped from its own list.
  *
  *   node scripts/add_search_articles.js           write
  *   node scripts/add_search_articles.js --check   exit 1 if a write is needed
@@ -66,59 +68,44 @@ function withScript(html) {
   return head + tag + html.slice(close);
 }
 
-function parseCatalog(src) {
+function exportPattern(name) {
+  return new RegExp(`export const ${name}: GuidePage\\[\\] = \\[([\\s\\S]*?)\\];`);
+}
+
+function parseList(body, label) {
   const pages = [];
   const re = /\{\s*path:\s*'((?:\\'|[^'])*)',\s*title:\s*'((?:\\'|[^'])*)'\s*\}/g;
   let m;
-  while ((m = re.exec(src))) {
+  while ((m = re.exec(body))) {
     pages.push({ path: unescapeTs(m[1]), title: unescapeTs(m[2]) });
   }
-  const declared = (src.match(/\{\s*path:\s*'/g) || []).length;
+  const declared = (body.match(/\{\s*path:\s*'/g) || []).length;
   if (declared !== pages.length) {
-    throw new Error(`guide-pages.ts has ${declared} path entries and ${pages.length} parsed`);
+    throw new Error(`${label} has ${declared} path entries and ${pages.length} parsed`);
   }
   return pages;
 }
 
-function renderCatalog(pages) {
+function parseNamed(src, name) {
+  const m = src.match(exportPattern(name));
+  if (!m) throw new Error(`${name} array not found in lib/guide-pages.ts`);
+  return parseList(m[1], name);
+}
+
+function renderNamed(name, pages) {
   const lines = pages.map((p) => `  { path: ${tsString(p.path)}, title: ${tsString(p.title)} },`);
   const body = lines.length ? `\n${lines.join('\n')}\n` : '';
-  return `export const GUIDE_PAGES: GuidePage[] = [${body}];`;
+  return `export const ${name}: GuidePage[] = [${body}];`;
 }
 
-function replaceCatalog(src, pages) {
-  const next = renderCatalog(pages);
-  if (!/export const GUIDE_PAGES: GuidePage\[\] = \[[\s\S]*?\];/.test(src)) {
-    throw new Error('GUIDE_PAGES array not found in lib/guide-pages.ts');
-  }
-  return src.replace(/export const GUIDE_PAGES: GuidePage\[\] = \[[\s\S]*?\];/, next);
+function replaceNamed(src, name, pages) {
+  const pattern = exportPattern(name);
+  if (!pattern.test(src)) throw new Error(`${name} array not found in lib/guide-pages.ts`);
+  return src.replace(pattern, renderNamed(name, pages));
 }
 
-function isArticle(html) {
-  return html.includes('scaup-article') || html.includes('/article-analytics.js');
-}
-
-function collect() {
-  const catalogSrc = fs.readFileSync(CATALOG, 'utf8');
-  const catalog = parseCatalog(catalogSrc);
+function mergeList(catalog, found) {
   const byPath = new Map(catalog.map((p) => [p.path, p]));
-  const files = fs.readdirSync(ROOT).filter((name) => name.endsWith('.html'));
-  const found = [];
-  const htmlWrites = [];
-
-  for (const name of files) {
-    const full = path.join(ROOT, name);
-    const html = fs.readFileSync(full, 'utf8');
-    const pagePath = `/${name.slice(0, -'.html'.length)}`;
-    if (!isArticle(html) && !byPath.has(pagePath)) continue;
-    if (!isArticle(html)) continue;
-    const title = documentTitle(html);
-    if (!title) throw new Error(`${name} has no <title>`);
-    const nextHtml = withScript(html);
-    if (nextHtml !== html) htmlWrites.push({ full, name, html: nextHtml });
-    found.push({ path: pagePath, title });
-  }
-
   const foundPaths = new Set(found.map((p) => p.path));
   const removed = catalog.filter((p) => !foundPaths.has(p.path));
   const kept = catalog
@@ -130,12 +117,51 @@ function collect() {
   const added = found
     .filter((p) => !byPath.has(p.path))
     .sort((a, b) => a.path.localeCompare(b.path));
-  const pages = kept.concat(added);
-  const nextSrc = replaceCatalog(catalogSrc, pages);
-  const catalogChanged = nextSrc !== catalogSrc;
   const retitled = kept.filter((p) => byPath.get(p.path).title !== p.title);
+  return { pages: kept.concat(added), added, removed, retitled };
+}
 
-  return { catalogSrc, nextSrc, catalogChanged, htmlWrites, added, removed, retitled };
+function isArticle(html) {
+  return html.includes('scaup-article') || html.includes('/article-analytics.js');
+}
+
+function scanArticles(dir, pathFor) {
+  if (!fs.existsSync(dir)) return { found: [], htmlWrites: [] };
+  const found = [];
+  const htmlWrites = [];
+  for (const name of fs.readdirSync(dir)) {
+    if (!name.endsWith('.html')) continue;
+    const full = path.join(dir, name);
+    if (!fs.statSync(full).isFile()) continue;
+    const html = fs.readFileSync(full, 'utf8');
+    if (!isArticle(html)) continue;
+    const title = documentTitle(html);
+    const label = path.relative(ROOT, full);
+    if (!title) throw new Error(`${label} has no <title>`);
+    const nextHtml = withScript(html);
+    if (nextHtml !== html) htmlWrites.push({ full, name: label, html: nextHtml });
+    found.push({ path: pathFor(name), title });
+  }
+  return { found, htmlWrites };
+}
+
+function collect() {
+  const catalogSrc = fs.readFileSync(CATALOG, 'utf8');
+  const hebrew = scanArticles(ROOT, (name) => `/${name.slice(0, -'.html'.length)}`);
+  const english = scanArticles(path.join(ROOT, 'en'), (name) => `/en/${name.slice(0, -'.html'.length)}`);
+  const he = mergeList(parseNamed(catalogSrc, 'GUIDE_PAGES'), hebrew.found);
+  let nextSrc = replaceNamed(catalogSrc, 'GUIDE_PAGES', he.pages);
+  const en = mergeList(parseNamed(nextSrc, 'GUIDE_PAGES_EN'), english.found);
+  nextSrc = replaceNamed(nextSrc, 'GUIDE_PAGES_EN', en.pages);
+
+  return {
+    nextSrc,
+    catalogChanged: nextSrc !== catalogSrc,
+    htmlWrites: hebrew.htmlWrites.concat(english.htmlWrites),
+    added: he.added.concat(en.added),
+    removed: he.removed.concat(en.removed),
+    retitled: he.retitled.concat(en.retitled),
+  };
 }
 
 function main() {

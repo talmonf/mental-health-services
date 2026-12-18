@@ -1,6 +1,7 @@
 /**
  * Search articles, and how a visit is described in admin analytics.
- * scripts/add_search_articles.js rewrites the list below from the article HTML.
+ * scripts/add_search_articles.js rewrites the lists below from the article HTML.
+ * GUIDE_PAGES is the Hebrew catalog. GUIDE_PAGES_EN is the same articles in English.
  * Classification happens when the rows are read, so a new referrer can be named
  * without rewriting events already stored.
  */
@@ -29,7 +30,29 @@ export const GUIDE_PAGES: GuidePage[] = [
   { path: '/dopamine-and-mood-explained', title: 'דופמין ומצב רוח: מה זה אומר ומתי פונים לעזרה' },
 ];
 
-const GUIDE_BY_PATH = new Map(GUIDE_PAGES.map((page) => [page.path, page]));
+export const GUIDE_PAGES_EN: GuidePage[] = [
+  { path: '/en/coping-with-anxiety-after-war-israel', title: 'Anxiety after war: when you do not feel like yourself, and where to turn' },
+  { path: '/en/coping-with-grief-and-loss', title: 'Grief and loss: when the pain is expected, and when to get help' },
+  { path: '/en/coping-with-ocd-signs-treatment-where-to-turn', title: 'OCD: signs, treatment, and where to turn' },
+  { path: '/en/coping-with-panic-attacks-treatment-guide', title: 'Panic attacks: what to do, and kinds of treatment' },
+  { path: '/en/coping-with-ptsd-symptoms-treatment-where-to-turn', title: 'PTSD: signs, treatment, and where to turn' },
+  { path: '/en/coping-with-social-anxiety-guide', title: 'Social anxiety: signs, treatment, and where to turn' },
+  { path: '/en/coping-with-suicidal-thoughts-where-to-turn', title: 'Suicidal thoughts: what to do now, and where to turn' },
+  { path: '/en/dopamine-and-mood-explained', title: 'Dopamine and mood: what it means, and when to get help' },
+  { path: '/en/eating-disorders-signs-treatment-where-to-turn', title: 'Eating disorders: signs, treatment, and where to turn' },
+  { path: '/en/family-member-addiction-guide', title: 'When a family member has an addiction' },
+  { path: '/en/gaslighting-guide-israel', title: 'Gaslighting: how to recognize emotional manipulation, and where to get help' },
+  { path: '/en/helping-child-teen-emotional-distress-israel', title: 'How to help a child or teenager in emotional distress' },
+  { path: '/en/how-to-recognize-mental-crisis-family-member-what-to-do', title: 'How to recognize a mental-health crisis in the family, and what to do now' },
+  { path: '/en/how-to-support-family-member-with-anxiety', title: 'How to support a family member with anxiety' },
+  { path: '/en/how-to-support-family-member-with-depression', title: 'How to support a family member with depression' },
+  { path: '/en/insomnia-sleep-problems-mental-health', title: 'Sleep problems and insomnia: when it is a mental-health problem, and where to turn' },
+  { path: '/en/panic-attack-vs-heart-attack-what-to-do', title: 'A panic attack or a heart attack: how to tell them apart' },
+  { path: '/en/postpartum-depression-guide', title: 'Postpartum depression: signs, when to get help, and where to turn' },
+  { path: '/en/psychologist-psychiatrist-difference-israel', title: 'Psychologist or psychiatrist: the difference, and who to see' },
+];
+
+const GUIDE_BY_PATH = new Map([...GUIDE_PAGES, ...GUIDE_PAGES_EN].map((page) => [page.path, page]));
 
 /** Pathname only: no query, no hash, no trailing slash, no .html. */
 export function normalizePath(raw: string | null | undefined): string {

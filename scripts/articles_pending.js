@@ -20,18 +20,21 @@ const CATALOG = path.join(ROOT, 'lib', 'guide-pages.ts');
 const SKIP = path.join(__dirname, 'guide_index_only.json');
 
 function parseCatalog(src) {
+  const block = src.match(/export const GUIDE_PAGES: GuidePage\[\] = \[([\s\S]*?)\];/);
+  if (!block) throw new Error('GUIDE_PAGES array not found in lib/guide-pages.ts');
+  const body = block[1];
   const pages = [];
   const re = /\{\s*path:\s*'((?:\\'|[^'])*)',\s*title:\s*'((?:\\'|[^'])*)'\s*\}/g;
   let m;
-  while ((m = re.exec(src))) {
+  while ((m = re.exec(body))) {
     pages.push({
       path: m[1].replace(/\\'/g, "'").replace(/\\\\/g, '\\'),
       title: m[2].replace(/\\'/g, "'").replace(/\\\\/g, '\\'),
     });
   }
-  const declared = (src.match(/\{\s*path:\s*'/g) || []).length;
+  const declared = (body.match(/\{\s*path:\s*'/g) || []).length;
   if (declared !== pages.length) {
-    throw new Error(`guide-pages.ts has ${declared} path entries and ${pages.length} parsed`);
+    throw new Error(`GUIDE_PAGES has ${declared} path entries and ${pages.length} parsed`);
   }
   return pages;
 }

@@ -1447,14 +1447,18 @@
         const mhIsGlossaryPath = (pathname) => String(pathname || '').replace(/\/+$/, '') === MH_GLOSSARY_PATH;
         const mhIsGuidesPath = (pathname) => String(pathname || '').replace(/\/+$/, '') === MH_GUIDES_PATH;
         // Titles for /guides. The home page keeps an empty list; the built copy fills #mh-guide-index.
+        // An array is the older Hebrew-only payload. The built page sends { he, en }.
         const MH_GUIDE_INDEX = (() => {
+            const keep = (list) => (Array.isArray(list) ? list : []).filter((item) => item && typeof item.path === 'string' && item.path && typeof item.title === 'string' && item.title);
+            const empty = { he: [], en: [] };
             try {
                 const node = document.getElementById('mh-guide-index');
                 const parsed = JSON.parse(node && node.textContent ? node.textContent : '[]');
-                if (!Array.isArray(parsed)) return [];
-                return parsed.filter((item) => item && typeof item.path === 'string' && item.path && typeof item.title === 'string' && item.title);
+                if (Array.isArray(parsed)) return { he: keep(parsed), en: [] };
+                if (parsed && typeof parsed === 'object') return { he: keep(parsed.he), en: keep(parsed.en) };
+                return empty;
             } catch (_) {
-                return [];
+                return empty;
             }
         })();
         // Glossary share values stay ASCII (term keys and category ids). Hebrew is never written into these URLs.
@@ -1682,7 +1686,7 @@
                 notAlone: 'You are not alone',
                 glossary: 'Glossary',
                 guides: 'Guides',
-                guidesSoon: 'Coming Soon',
+                guidesLede: 'Short guides on mental-health conditions, on supporting a family member, and where to turn.',
                 readGuide: 'Read our guide',
                 guidesHeading: 'Guides',
                 ask: 'A question?',
@@ -8218,9 +8222,10 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 const list = (Array.isArray(guides) ? guides : []).filter((g) => g && g.href && (g.label || g.labelEn));
                 if (!list.length) return null;
                 const labelOf = (g) => (locale === 'en' && g.labelEn ? g.labelEn : g.label);
+                const hrefOf = (g) => (locale === 'en' ? `/en${g.href}` : g.href);
                 const bare = bareSingle && list.length === 1 && list[0].about;
                 const link = (g, text) => (
-                    <a href={g.href} style={{ color: 'var(--primary)', fontWeight: 600, textDecoration: 'underline' }} data-tracking-name={tracking}>
+                    <a href={hrefOf(g)} style={{ color: 'var(--primary)', fontWeight: 600, textDecoration: 'underline' }} data-tracking-name={tracking}>
                         {text}
                     </a>
                 );
@@ -10302,7 +10307,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
             }
 
             if (showGuides) {
-                const guideList = MH_GUIDE_INDEX.slice().sort((a, b) => a.title.localeCompare(b.title, 'he'));
+                const guideRows = locale === 'en' ? MH_GUIDE_INDEX.en : MH_GUIDE_INDEX.he;
+                const guideList = guideRows.slice().sort((a, b) => a.title.localeCompare(b.title, locale === 'en' ? 'en' : 'he'));
                 return (
                     <div className="mh-app" style={{ maxWidth: '1000px' }}>
                         <div className="mh-hero-account-cluster" style={{ marginBottom: 'var(--space-xl)' }}>
@@ -10317,20 +10323,14 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                                     <i className="fas fa-book-open"></i>
                                     <span style={{ flex: 1 }}>{t('guides')}</span>
                                 </h1>
-                                {locale === 'en' ? (
-                                    <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-lg)', margin: 0 }}>{t('guidesSoon')}</p>
-                                ) : (
-                                    <>
-                                        <p style={{ color: 'var(--text-muted)', marginBottom: 'var(--space-xl)', fontSize: 'var(--text-base)' }}>{t('guidesLede')}</p>
-                                        <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                                            {guideList.map((guide) => (
-                                                <li key={guide.path} style={{ borderTop: '1px solid var(--border)', padding: '10px 0' }}>
-                                                    <a href={guide.path} style={{ color: 'var(--primary)', fontWeight: 600, textDecoration: 'none' }}>{guide.title}</a>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </>
-                                )}
+                                <p style={{ color: 'var(--text-muted)', marginBottom: 'var(--space-xl)', fontSize: 'var(--text-base)' }}>{t('guidesLede')}</p>
+                                <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                                    {guideList.map((guide) => (
+                                        <li key={guide.path} style={{ borderTop: '1px solid var(--border)', padding: '10px 0' }}>
+                                            <a href={guide.path} style={{ color: 'var(--primary)', fontWeight: 600, textDecoration: 'none' }}>{guide.title}</a>
+                                        </li>
+                                    ))}
+                                </ul>
                             </div>
                         </div>
                     </div>

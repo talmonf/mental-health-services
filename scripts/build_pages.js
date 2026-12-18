@@ -537,22 +537,33 @@ ${platforms ? `<span class="svc">צפייה: ${platforms}</span>` : ''}
 <ul class="entry-list">${items}</ul>`;
 }
 
-function loadGuidePages() {
+function loadNamedGuidePages(name) {
   const src = fs.readFileSync(path.join(ROOT, 'lib', 'guide-pages.ts'), 'utf8');
+  const block = src.match(new RegExp(`export const ${name}: GuidePage\\[\\] = \\[([\\s\\S]*?)\\];`));
+  if (!block) throw new Error(`${name} array not found in lib/guide-pages.ts`);
+  const body = block[1];
   const pages = [];
   const re = /\{\s*path:\s*'((?:\\'|[^'])*)',\s*title:\s*'((?:\\'|[^'])*)'\s*\}/g;
   let m;
-  while ((m = re.exec(src))) {
+  while ((m = re.exec(body))) {
     pages.push({
       path: m[1].replace(/\\'/g, "'").replace(/\\\\/g, '\\'),
       title: m[2].replace(/\\'/g, "'").replace(/\\\\/g, '\\'),
     });
   }
-  const declared = (src.match(/\{\s*path:\s*'/g) || []).length;
+  const declared = (body.match(/\{\s*path:\s*'/g) || []).length;
   if (declared !== pages.length) {
-    throw new Error(`guide-pages.ts has ${declared} path entries and ${pages.length} parsed`);
+    throw new Error(`${name} has ${declared} path entries and ${pages.length} parsed`);
   }
   return pages;
+}
+
+function loadGuidePages() {
+  return loadNamedGuidePages('GUIDE_PAGES');
+}
+
+function loadGuidePagesEn() {
+  return loadNamedGuidePages('GUIDE_PAGES_EN');
 }
 
 /** Hebrew guide links under a term or a category. One guide that is about the term uses the bare phrase. */
@@ -577,6 +588,7 @@ const GUIDES_LEDE = 'מדריכים קצרים על מצבים נפשיים, ע�
 function renderGuidesAppPage(ctx) {
   const { html } = ctx;
   const pages = loadGuidePages().slice().sort((a, b) => a.title.localeCompare(b.title, 'he'));
+  const pagesEn = loadGuidePagesEn().slice().sort((a, b) => a.title.localeCompare(b.title, 'en'));
   const url = `${T.SITE}/guides`;
   const siteTitle = 'מדריך בריאות הנפש בישראל';
   const title = `מדריכים | ${siteTitle}`;
@@ -586,7 +598,10 @@ function renderGuidesAppPage(ctx) {
 <div class="mh-group-lede"><p>${esc(GUIDES_LEDE)}</p></div>
 <ul class="entry-list">${items}</ul>
 </article>`;
-  const payload = JSON.stringify(pages.map((p) => ({ path: p.path, title: p.title }))).replace(/</g, '\\u003c');
+  const payload = JSON.stringify({
+    he: pages.map((p) => ({ path: p.path, title: p.title })),
+    en: pagesEn.map((p) => ({ path: p.path, title: p.title })),
+  }).replace(/</g, '\\u003c');
 
   const subs = [
     [/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`],
