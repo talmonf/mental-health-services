@@ -3,9 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- Marks that JavaScript started, so the pre-rendered group article can stay in the
-         source for crawlers and still not sit on top of the app. -->
-    <script>document.documentElement.classList.add('mh-js');</script>
+    <!-- mh-js marks that JavaScript started. A group page keeps its article in the source
+         for crawlers. A ?section= link leaves that article on screen, already at the section,
+         until the app is ready to take over. -->
+    <script>
+    document.documentElement.classList.add('mh-js');
+    try {
+        var mhSection = (new URLSearchParams(location.search).get('section') || '').trim();
+        if (mhSection) document.documentElement.classList.add('mh-section-pending');
+    } catch (e) {}
+    </script>
     <script>
     (function () {
         try {
@@ -129,11 +136,16 @@
            pre-rendered article (and the noscript crisis block) are what a no-JS visit shows. */
         html:not(.mh-js) #root { display: none; }
         html.mh-js #mh-group-static { display: none !important; }
+        /* Section links: the article is already at the section while the app starts.
+           The empty app root must not push that article down a viewport. */
+        html.mh-section-pending #mh-group-static { display: block !important; }
+        html.mh-section-pending:not(.mh-app-ready) #root { min-height: 0; height: 0; overflow: hidden; }
+        html.mh-app-ready #mh-group-static { display: none !important; }
         #mh-group-static { max-width: 820px; margin: 0 auto; padding: 16px 16px 8px; color: var(--text); line-height: 1.7; }
         #mh-group-static h1 { font-size: 1.5rem; margin: 0 0 12px; color: var(--primary); }
-        #mh-group-static h2 { font-size: 1.2rem; margin: 28px 0 8px; }
+        #mh-group-static h2 { font-size: 1.2rem; margin: 28px 0 8px; scroll-margin-top: 12px; }
         #mh-group-static h2 a { color: var(--primary); text-decoration: none; }
-        #mh-group-static h3 { font-size: 1.05rem; margin: 18px 0 6px; }
+        #mh-group-static h3 { font-size: 1.05rem; margin: 18px 0 6px; scroll-margin-top: 12px; }
         #mh-group-static h3 a { color: var(--primary-dark); text-decoration: none; }
         #mh-group-static .mh-group-lede p { margin: 0 0 12px; }
         #mh-group-static .entry-list { list-style: none; margin: 0; padding: 0; }
@@ -1393,12 +1405,30 @@
         </div>
     </noscript>
     <!-- MH_GROUP_STATIC -->
+    <script>
+    // The article is in the HTML. Land on its section before Babel compiles the app.
+    (function () {
+        var article = document.getElementById('mh-group-static');
+        if (!article) return;
+        var params;
+        try { params = new URLSearchParams(location.search); } catch (e) { return; }
+        var section = (params.get('section') || '').trim();
+        var subsection = (params.get('subsection') || '').trim();
+        if (!/^[A-Za-z0-9_-]{1,80}$/.test(section)) return;
+        var target = null;
+        if (subsection && /^[A-Za-z0-9_-]{1,80}$/.test(subsection)) {
+            target = document.getElementById('mh-section-' + section + '-' + subsection);
+        }
+        if (!target) target = document.getElementById('mh-section-' + section);
+        if (target) target.scrollIntoView({ block: 'start' });
+    })();
+    </script>
     <!-- REFERRAL_CODES_START -->
 <script type="application/json" id="mh-referral-codes">{"rows":{"1":{"codes":["self_referral"],"source":"","confidence":"curated"},"2":{"codes":["self_referral"],"source":"","confidence":"curated"},"3":{"codes":["self_referral"],"source":"","confidence":"curated"},"4":{"codes":["self_referral"],"source":"ייעוץ והכנה בחינם לוועדה הרפואית","confidence":"curated"},"5":{"codes":["rehab_basket_committee"],"source":"חוק שיקום מתמודדי נפש בקהילה (התש\"ס, 2000)","confidence":"curated"},"6":{"codes":["rehab_basket_committee"],"source":"target: זכאי סל שיקום","confidence":"curated"},"7":{"codes":["rehab_basket_committee"],"source":"target: זכאי סל שיקום","confidence":"curated"},"8":{"codes":["rehab_basket_committee"],"source":"target: זכאי סל שיקום","confidence":"curated"},"9":{"codes":["rehab_basket_committee"],"source":"target: זכאי סל שיקום","confidence":"curated"},"10":{"codes":["self_referral"],"source":"זמין 24/7 לחיילים, מילואים וכוחות הביטחון","confidence":"curated"},"11":{"codes":["self_referral"],"source":"ניתן לפנות באופן אנונימי","confidence":"curated"},"12":{"codes":["unknown"],"source":"","confidence":"none"},"13":{"codes":["unknown"],"source":"","confidence":"none"},"16":{"codes":["unknown"],"source":"","confidence":"none"},"18":{"codes":["self_referral"],"source":"cost: האתר חינם","confidence":"curated"},"19":{"codes":["unknown"],"source":"","confidence":"none"},"21":{"codes":["unknown"],"source":"","confidence":"none"},"24":{"codes":["self_referral"],"source":"","confidence":"curated"},"28":{"codes":["gp_referral"],"source":"מסובסד עם המלצה מרופא משפחה","confidence":"curated"},"29":{"codes":["self_referral"],"source":"אין צורך בהפניית רופא: פונים למרפאה בטופס מקוון, והצוות חוזר תוך 5 ימי עבודה.","confidence":"curated"},"31":{"codes":["self_referral"],"source":"","confidence":"curated"},"32":{"codes":["self_referral"],"source":"","confidence":"curated"},"33":{"codes":["self_referral"],"source":"","confidence":"curated"},"34":{"codes":["self_referral"],"source":"","confidence":"curated"},"35":{"codes":["unknown"],"source":"","confidence":"none"},"36":{"codes":["unknown"],"source":"","confidence":"none"},"37":{"codes":["self_referral"],"source":"","confidence":"curated"},"38":{"codes":["self_referral","gp_referral","psychiatrist_referral"],"source":"","confidence":"curated"},"39":{"codes":["self_referral","mod_rehab_worker"],"source":"הבתים נמצאים בתוך בתי חולים, פעילים 24/7, ואפשר לשהות בהם עד 10 ימים, ללא עלות.","confidence":"curated"},"40":{"codes":["hmo_form17"],"source":"cost: לאומית ומאוחדת","confidence":"curated"},"41":{"codes":["self_referral"],"source":"שירות פרטי. פגישה עם פסיכיאטר ב-Zoom תוך 48 שעות ממועד הפנייה.","confidence":"curated"},"42":{"codes":["mod_rehab_worker"],"source":"ייעוץ וטיפולי מעקב בוידאו לחיילים משוחררים באישור אגף השיקום.","confidence":"curated"},"43":{"codes":["gp_referral","psychiatrist_referral","hmo_form17"],"source":"cost: ללא תשלום בהפניה של קופת החולים (כללית, מאוחדת ולאומית).","confidence":"curated"},"45":{"codes":["self_referral"],"source":"שירות פרטי","confidence":"curated"},"46":{"codes":["gp_referral","psychiatrist_referral","hmo_form17","self_referral"],"source":"ההפניה מרופא משפחה או מפסיכיאטר מטפל.","confidence":"curated"},"47":{"codes":["mod_rehab_worker"],"source":"cost: זכאי משרד הבטחון","confidence":"curated"},"48":{"codes":["psychiatrist_referral","hmo_form17"],"source":"cost: ממונן ע\"י הקופות: מכבי, מאוחדת ולאומית","confidence":"curated"},"49":{"codes":["unknown"],"source":"","confidence":"none"},"50":{"codes":["self_referral"],"source":"","confidence":"curated"},"51":{"codes":["unknown"],"source":"","confidence":"none"},"52":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"53":{"codes":["gp_referral","psychiatrist_referral","hmo_form17"],"source":"cost: במימון קופת החולים (טופס 17), עם השתתפות עצמית של כמה עשרות שקלים","confidence":"curated"},"56":{"codes":["unknown"],"source":"","confidence":"none"},"57":{"codes":["unknown"],"source":"","confidence":"none"},"59":{"codes":["unknown"],"source":"","confidence":"none"},"60":{"codes":["unknown"],"source":"","confidence":"none"},"61":{"codes":["self_referral"],"source":"","confidence":"curated"},"62":{"codes":["unknown"],"source":"","confidence":"curated"},"63":{"codes":["self_referral","hmo_form17"],"source":"נוער וצעירים בגילאי 10-25, הצוות המקצועי שלנו ישמח לעזור לכם להתמודד עם תקופות מאתגרות בחיים בהתערבות רגשית ממוקדת וללא עלות.","confidence":"curated"},"64":{"codes":["unknown"],"source":"","confidence":"none"},"65":{"codes":["unknown"],"source":"","confidence":"none"},"66":{"codes":["unknown"],"source":"","confidence":"none"},"67":{"codes":["unknown"],"source":"","confidence":"none"},"68":{"codes":["unknown"],"source":"","confidence":"none"},"69":{"codes":["unknown"],"source":"","confidence":"none"},"70":{"codes":["self_referral"],"source":"","confidence":"curated"},"71":{"codes":["unknown"],"source":"","confidence":"none"},"72":{"codes":["unknown"],"source":"","confidence":"none"},"73":{"codes":["self_referral"],"source":"","confidence":"curated"},"74":{"codes":["rehab_basket_committee","mod_rehab_worker","self_referral"],"source":"cost: במסגרת סל שיקום, אגף השיקום במשרד הביטחון, או באופן פרטי","confidence":"curated"},"76":{"codes":["self_referral"],"source":"","confidence":"curated"},"78":{"codes":["unknown"],"source":"","confidence":"curated"},"79":{"codes":["unknown"],"source":"","confidence":"none"},"80":{"codes":["gp_referral"],"source":"מסובסד עם המלצה מרופא משפחה","confidence":"curated"},"81":{"codes":["gp_referral"],"source":"מסובסד עם המלצה מרופא משפחה","confidence":"curated"},"82":{"codes":["unknown"],"source":"","confidence":"none"},"83":{"codes":["unknown"],"source":"","confidence":"none"},"84":{"codes":["unknown"],"source":"","confidence":"none"},"85":{"codes":["unknown"],"source":"","confidence":"none"},"87":{"codes":["self_referral"],"source":"","confidence":"curated"},"88":{"codes":["self_referral"],"source":"","confidence":"curated"},"90":{"codes":["self_referral"],"source":"","confidence":"curated"},"94":{"codes":["unknown"],"source":"","confidence":"none"},"95":{"codes":["unknown"],"source":"","confidence":"none"},"96":{"codes":["unknown"],"source":"","confidence":"none"},"102":{"codes":["unknown"],"source":"","confidence":"none"},"104":{"codes":["self_referral"],"source":"","confidence":"curated"},"105":{"codes":["unknown"],"source":"","confidence":"none"},"106":{"codes":["unknown"],"source":"","confidence":"none"},"107":{"codes":["unknown"],"source":"","confidence":"none"},"108":{"codes":["self_referral"],"source":"","confidence":"curated"},"109":{"codes":["psychiatrist_referral"],"source":"הפניה פסיכיאטרית; מימון דרך הקופה והמרכז המטפל.","confidence":"curated"},"201":{"codes":["self_referral"],"source":"קווי המענה הארציים 1202/1203","confidence":"curated"},"202":{"codes":["unknown"],"source":"","confidence":"none"},"203":{"codes":["unknown"],"source":"","confidence":"none"},"204":{"codes":["self_referral"],"source":"","confidence":"curated"},"205":{"codes":["self_referral"],"source":"","confidence":"curated"},"206":{"codes":["unknown"],"source":"","confidence":"none"},"210":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"211":{"codes":["self_referral","mod_rehab_worker"],"source":"cost: במימון מלא של אגף השיקום, משרד הביטחון (למתאימים)","confidence":"curated"},"212":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"213":{"codes":["unknown"],"source":"","confidence":"none"},"214":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"215":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"217":{"codes":["self_referral"],"source":"","confidence":"curated"},"218":{"codes":["mod_rehab_worker"],"source":"במימון משרד הביטחון","confidence":"curated"},"219":{"codes":["unknown"],"source":"","confidence":"none"},"220":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"221":{"codes":["gp_referral","hmo_form17"],"source":"cost: ללא עלות, בהפניה מרופא משפחה וטופס 17 (כל הקופות)","confidence":"curated"},"222":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"223":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"224":{"codes":["self_referral"],"source":"","confidence":"curated"},"225":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"226":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"228":{"codes":["unknown"],"source":"","confidence":"none"},"229":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"230":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"231":{"codes":["unknown"],"source":"","confidence":"none"},"232":{"codes":["unknown"],"source":"","confidence":"none"},"233":{"codes":["unknown"],"source":"","confidence":"none"},"234":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"235":{"codes":["unknown"],"source":"","confidence":"none"},"237":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"238":{"codes":["unknown"],"source":"","confidence":"none"},"239":{"codes":["self_referral"],"source":"","confidence":"curated"},"243":{"codes":["self_referral"],"source":"מאוחדת *3833 · לאומית *507 (קו כוננים 24/7).","confidence":"curated"},"244":{"codes":["self_referral"],"source":"אתר עם שאלון התאמה לספקי שירות","confidence":"curated"},"247":{"codes":["self_referral"],"source":"הכוונה ראשונית ללא עלות וללא התחייבות","confidence":"curated"},"248":{"codes":["unknown"],"source":"","confidence":"none"},"249":{"codes":["unknown"],"source":"","confidence":"none"},"250":{"codes":["unknown"],"source":"","confidence":"none"},"251":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"252":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"253":{"codes":["self_referral"],"source":"cost: חינם","confidence":"curated"},"254":{"codes":["self_referral"],"source":"קו חם מאויש 24/7 כולל סופי שבוע","confidence":"curated"},"257":{"codes":["self_referral"],"source":"","confidence":"curated"},"263":{"codes":["unknown"],"source":"","confidence":"none"},"264":{"codes":["unknown"],"source":"","confidence":"none"},"268":{"codes":["psychiatrist_referral"],"source":"נדרשת אבחנה של פסיכיאטר.","confidence":"curated"},"269":{"codes":["self_referral"],"source":"","confidence":"curated"},"270":{"codes":["psychiatrist_referral","hmo_form17"],"source":"נדרש מרשם פסיכיאטר ואישור הקופה.","confidence":"curated"},"271":{"codes":["psychiatrist_referral"],"source":"נדרשת הערכה פסיכיאטרית.","confidence":"curated"},"272":{"codes":["unknown"],"source":"","confidence":"none"},"273":{"codes":["psychiatrist_referral","hmo_form17"],"source":"הפניה מפסיכיאטר או נוירולוג.","confidence":"curated"},"274":{"codes":["psychiatrist_referral","hmo_form17"],"source":"לכל פנייה יש לצרף מכתב הפניה מפסיכיאטר מטפל וטופס 17 מהקופה.","confidence":"curated"},"275":{"codes":["psychiatrist_referral"],"source":"ההפניה להערכה ברמב״ם מהפסיכיאטר המטפל.","confidence":"curated"},"278":{"codes":["rehab_basket_committee"],"source":"target: זכאי סל שיקום","confidence":"curated"},"279":{"codes":["hmo_form17","psychiatrist_referral","mod_rehab_worker"],"source":"קופת החולים (טופס 17) או משרד הביטחון, וגם פרטי. הפניה מפסיכיאטר.","confidence":"curated"},"280":{"codes":["gp_referral"],"source":"הפנייה מרופא משפחה דרך קופת החולים.","confidence":"curated"},"281":{"codes":["mod_rehab_worker","nii_referral"],"source":"הפניה דרך עובדות השיקום של משרד הביטחון או ביטוח לאומי (פעולות איבה).","confidence":"curated"},"282":{"codes":["unknown"],"source":"","confidence":"none"},"283":{"codes":["rehab_basket_committee","mod_rehab_worker"],"source":"זכאי סל שיקום; נכי צה\"ל (באישור עובד השיקום)","confidence":"curated"},"290":{"codes":["unknown"],"source":"","confidence":"none"},"291":{"codes":["self_referral"],"source":"פרטי כל מרפאה באתר","confidence":"curated"},"292":{"codes":["unknown"],"source":"","confidence":"none"},"293":{"codes":["hmo_form17"],"source":"טופס 17 — כללית ומאוחדת","confidence":"curated"},"296":{"codes":["self_referral","rehab_basket_committee"],"source":"מוקד *9913. מכינת הד: גילאי 18–28, זכאי סל שיקום","confidence":"curated"},"297":{"codes":["psychiatrist_referral","hmo_form17"],"source":"הפניה מפסיכיאטר. טופס 17, קוד L0771.","confidence":"curated"},"298":{"codes":["gp_referral"],"source":"אשפוז יום ניתן רק לאחר הפניית רופא.","confidence":"curated"},"299":{"codes":["gp_referral","psychiatrist_referral","hmo_form17"],"source":"טופס 17, קוד L0822. הפניה מגורם בבריאות הנפש, מנוירולוג או מרופא משפחה; אם יש פסיכיאטר מטפל — לצרף מכתב.","confidence":"curated"},"300":{"codes":["gp_referral","hmo_form17"],"source":"כללית ומכבי: הפניה מרופא מטפל. מאוחדת ולאומית: טופס 17.","confidence":"curated"},"301":{"codes":["unknown"],"source":"","confidence":"none"},"302":{"codes":["psychiatrist_referral","hmo_form17"],"source":"נדרשת הפניה מהפסיכיאטר המטפל או גורם מוסמך אחר בבריאות הנפש, וטופס התחייבות.","confidence":"curated"},"303":{"codes":["gp_referral"],"source":"בהפניית רופא.","confidence":"curated"},"304":{"codes":["unknown"],"source":"","confidence":"none"},"305":{"codes":["rehab_basket_committee"],"source":"זכאי סל שיקום","confidence":"keyword"},"306":{"codes":["self_referral","rehab_basket_committee"],"source":"סל שיקום, דיור, תעסוקה וסיוע להורים מתמודדים. מוקד 1599-504949.","confidence":"curated"},"307":{"codes":["rehab_basket_committee"],"source":"ניתן אל מול אישור ועדת סל שיקום לדיור מוגן.","confidence":"curated"},"309":{"codes":["hmo_form17"],"source":"טופס 17","confidence":"keyword"},"310":{"codes":["hmo_form17"],"source":"טופס 17","confidence":"keyword"},"311":{"codes":["hmo_form17"],"source":"טופס 17","confidence":"keyword"},"312":{"codes":["unknown"],"source":"","confidence":"none"},"313":{"codes":["unknown"],"source":"","confidence":"none"},"314":{"codes":["unknown"],"source":"","confidence":"none"},"315":{"codes":["unknown"],"source":"","confidence":"none"},"316":{"codes":["unknown"],"source":"","confidence":"none"},"317":{"codes":["unknown"],"source":"","confidence":"none"},"318":{"codes":["unknown"],"source":"","confidence":"none"},"319":{"codes":["unknown"],"source":"","confidence":"none"},"320":{"codes":["unknown"],"source":"","confidence":"none"},"321":{"codes":["unknown"],"source":"","confidence":"none"},"322":{"codes":["unknown"],"source":"","confidence":"none"},"323":{"codes":["unknown"],"source":"","confidence":"none"},"324":{"codes":["unknown"],"source":"","confidence":"none"},"325":{"codes":["unknown"],"source":"","confidence":"none"},"326":{"codes":["unknown"],"source":"","confidence":"none"},"327":{"codes":["unknown"],"source":"","confidence":"none"},"328":{"codes":["unknown"],"source":"","confidence":"none"},"329":{"codes":["unknown"],"source":"","confidence":"none"},"330":{"codes":["unknown"],"source":"","confidence":"none"},"331":{"codes":["unknown"],"source":"","confidence":"none"},"332":{"codes":["unknown"],"source":"","confidence":"none"},"333":{"codes":["unknown"],"source":"","confidence":"none"},"334":{"codes":["unknown"],"source":"","confidence":"none"},"335":{"codes":["unknown"],"source":"","confidence":"none"},"336":{"codes":["unknown"],"source":"","confidence":"none"},"337":{"codes":["unknown"],"source":"","confidence":"none"},"338":{"codes":["unknown"],"source":"","confidence":"none"},"339":{"codes":["unknown"],"source":"","confidence":"none"},"340":{"codes":["hmo_form17"],"source":"טופס 17","confidence":"keyword"},"341":{"codes":["unknown"],"source":"","confidence":"none"},"342":{"codes":["unknown"],"source":"","confidence":"none"},"356":{"codes":["unknown"],"source":"","confidence":"none"},"755":{"codes":["unknown"],"source":"","confidence":"curated"},"756":{"codes":["self_referral"],"source":"מצטרפים באפליקציה","confidence":"curated"},"757":{"codes":["unknown"],"source":"","confidence":"curated"},"758":{"codes":["self_referral"],"source":"פנייה לנפש אחת או לעובדת השיקום","confidence":"curated"},"759":{"codes":["mod_rehab_worker"],"source":"פנייה למחלקת השיקום במחוז","confidence":"curated"},"760":{"codes":["mod_rehab_worker"],"source":"הצטרפות דרך עובדת השיקום","confidence":"curated"},"761":{"codes":["mod_rehab_worker"],"source":"התחייבות מעובדת השיקום","confidence":"curated"},"762":{"codes":["mod_rehab_worker"],"source":"אישור הרופא המחוזי","confidence":"curated"},"763":{"codes":["mod_rehab_worker"],"source":"רישום דרך יועצת הקבוצות במחוז","confidence":"curated"},"764":{"codes":["mod_rehab_worker"],"source":"פנייה לעובדת השיקום","confidence":"curated"},"765":{"codes":["self_referral"],"source":"בחירת מטפל באפליקציה","confidence":"curated"},"766":{"codes":["self_referral"],"source":"פנייה עצמית למטפל מוסמך","confidence":"curated"},"767":{"codes":["mod_rehab_worker"],"source":"התחייבות דרך האזור האישי או מרפאת המחוז","confidence":"curated"},"768":{"codes":["self_referral"],"source":"מימוש מול האגף","confidence":"curated"},"769":{"codes":["mod_rehab_worker"],"source":"התחייבות אחרי המלצת רופא מומחה","confidence":"curated"},"771":{"codes":["self_referral"],"source":"","confidence":"curated"},"772":{"codes":["self_referral"],"source":"פנייה באימייל; הקבוצות לפי יחידה","confidence":"curated"},"773":{"codes":["self_referral"],"source":"","confidence":"curated"},"777":{"codes":["rehab_basket_committee"],"source":"זכאי סל שיקום; אישור ועדה לתעסוקה נתמכת","confidence":"curated"},"780":{"codes":["self_referral"],"source":"פנייה בטלפון, באימייל או בקבוצת הוואטסאפ, לפי האתר","confidence":"curated"}}}</script>
 <!-- REFERRAL_CODES_END -->
 
     <script type="text/babel">
-        const { useState, useMemo, useEffect, useRef } = React;
+        const { useState, useMemo, useEffect, useLayoutEffect, useRef } = React;
 
         // Lightweight privacy-friendly analytics helper
         const MH_ANALYTICS_CONFIG = {
@@ -8379,47 +8409,56 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 };
                 requestAnimationFrame(() => requestAnimationFrame(runScroll));
             }, [resolvedEntryTarget, selectedCategoryGroup, expandedCats, expandedSubsections, directorySource, searchTerm, requestedEntryId, data]);
-            // Section deep links (?section=…&subsection=…#group): expand path and scroll to section top.
-            useEffect(() => {
-                if (!requestedSectionId || requestedEntryId || searchTerm) return;
+            // Section deep links (?section=): open the section and land on its heading.
+            // The heading is not in the page until the directory leaves its loading state,
+            // so an earlier attempt never found it and the visit stayed at the top.
+            // Until then, a group page keeps its pre-rendered article on that section.
+            useLayoutEffect(() => {
+                const root = document.documentElement;
+                const pending = root.classList.contains('mh-section-pending');
                 const categoryId = requestedSectionId;
-                if (!Object.prototype.hasOwnProperty.call(DATA, categoryId)) return;
-                const groupId = mhGetCategoryGroupForCategory(categoryId);
-                const subsectionId = requestedSubsectionId || null;
-                const cat = DATA[categoryId];
-                const validSubsection = subsectionId
-                    && cat?.subsections
-                    && Object.prototype.hasOwnProperty.call(cat.subsections, subsectionId)
-                    ? subsectionId
-                    : null;
-                const subsectionKey = validSubsection ? `${categoryId}_${validSubsection}` : null;
+                const canOpen = categoryId && !requestedEntryId && !searchTerm
+                    && Object.prototype.hasOwnProperty.call(DATA, categoryId);
                 let changed = false;
-                if (groupId && selectedCategoryGroup !== groupId) {
-                    setSelectedCategoryGroup(groupId);
-                    changed = true;
-                }
-                if (!expandedCats.includes(categoryId)) {
-                    setExpandedCats((prev) => (prev.includes(categoryId) ? prev : [...prev, categoryId]));
-                    changed = true;
-                }
-                if (subsectionKey && !expandedSubsections.includes(subsectionKey)) {
-                    setExpandedSubsections((prev) => (prev.includes(subsectionKey) ? prev : [...prev, subsectionKey]));
-                    changed = true;
+                let groupId = '';
+                let validSubsection = null;
+                if (canOpen) {
+                    groupId = mhGetCategoryGroupForCategory(categoryId) || '';
+                    const subsectionId = requestedSubsectionId || null;
+                    const cat = DATA[categoryId];
+                    validSubsection = subsectionId
+                        && cat?.subsections
+                        && Object.prototype.hasOwnProperty.call(cat.subsections, subsectionId)
+                        ? subsectionId
+                        : null;
+                    const subsectionKey = validSubsection ? `${categoryId}_${validSubsection}` : null;
+                    if (groupId && selectedCategoryGroup !== groupId) {
+                        setSelectedCategoryGroup(groupId);
+                        changed = true;
+                    }
+                    if (!expandedCats.includes(categoryId)) {
+                        setExpandedCats((prev) => (prev.includes(categoryId) ? prev : [...prev, categoryId]));
+                        changed = true;
+                    }
+                    if (subsectionKey && !expandedSubsections.includes(subsectionKey)) {
+                        setExpandedSubsections((prev) => (prev.includes(subsectionKey) ? prev : [...prev, subsectionKey]));
+                        changed = true;
+                    }
                 }
                 if (changed) return;
+                if (pending && directorySource === 'loading') return;
+                root.classList.add('mh-app-ready');
+                if (!canOpen) return;
                 const handledKey = `section:${groupId || ''}:${categoryId}:${validSubsection || ''}`;
                 if (handledDeepLinkRef.current === handledKey) return;
-                const runScroll = () => {
-                    const selector = validSubsection
-                        ? `[data-section-anchor="subsection_${categoryId}_${validSubsection}"]`
-                        : `[data-analytics-id="subcategory_${categoryId}"]`;
-                    const targetEl = document.querySelector(selector);
-                    if (!targetEl) return;
-                    handledDeepLinkRef.current = handledKey;
-                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                };
-                requestAnimationFrame(() => requestAnimationFrame(runScroll));
-            }, [requestedSectionId, requestedSubsectionId, requestedEntryId, searchTerm, selectedCategoryGroup, expandedCats, expandedSubsections]);
+                const selector = validSubsection
+                    ? `[data-section-anchor="subsection_${categoryId}_${validSubsection}"]`
+                    : `[data-analytics-id="subcategory_${categoryId}"]`;
+                const targetEl = document.querySelector(selector);
+                if (!targetEl) return;
+                handledDeepLinkRef.current = handledKey;
+                targetEl.scrollIntoView({ block: 'start' });
+            }, [requestedSectionId, requestedSubsectionId, requestedEntryId, searchTerm, selectedCategoryGroup, expandedCats, expandedSubsections, directorySource]);
             useEffect(() => {
                 if (!highlightedEntryKey) return undefined;
                 if (highlightTimeoutRef.current) window.clearTimeout(highlightTimeoutRef.current);

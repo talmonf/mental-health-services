@@ -817,7 +817,7 @@ function renderStaticCategory(ctx, categoryId) {
     for (const [sid, sub] of Object.entries(cat.subsections)) {
       const members = hebrewListed(published).filter((e) => e.subsections.includes(`${categoryId}/${sid}`));
       parts.push(
-        `<h3><a href="/c/${esc(categoryId)}/${esc(sid)}">${esc(sub.title)}</a> <span class="count">(${members.length})</span></h3>${renderStaticServiceList(members, ctx)}`
+        `<h3 id="mh-section-${esc(categoryId)}-${esc(sid)}"><a href="/c/${esc(categoryId)}/${esc(sid)}">${esc(sub.title)}</a> <span class="count">(${members.length})</span></h3>${renderStaticServiceList(members, ctx)}`
       );
     }
   } else if (!cat.resourceHub) {
@@ -829,7 +829,7 @@ function renderStaticCategory(ctx, categoryId) {
     parts.push(mediaListHtml(ctx.FILMS || []).replace('<h2>', '<h3>').replace('</h2>', '</h3>'));
   }
 
-  return `<section>
+  return `<section id="mh-section-${esc(categoryId)}">
 <h2><a href="/c/${esc(categoryId)}">${esc(cat.title)}</a></h2>
 ${parts.join('\n')}
 </section>`;
