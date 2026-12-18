@@ -700,6 +700,11 @@
         return q ? `Search: ${q}` : 'Search';
       }
       if (r.event_type === 'click') {
+        if (r.element_id === 'guides') {
+          const lang = r.ui_lang === 'en' ? 'English' : (r.ui_lang === 'he' ? 'Hebrew' : '');
+          const label = r.element_text_short || 'Guides';
+          return lang ? `Click: ${label} (${lang})` : `Click: ${label}`;
+        }
         if (r.element_type === 'guide_nav') {
           const id = String(r.element_id || '');
           if (id.charAt(0) === '/') {

@@ -14,7 +14,7 @@
  *   /s/<row>            one per entry
  *   /c/<category>       one per category, /c/<category>/<subsection> for treatments
  *   /term/<slug>        one per glossary term, /terms index
- *   /guides             every search article, from lib/guide-pages.ts
+ *   /guides             the app, with the article list in the HTML for a visit without JavaScript
  *   /directory          hub linking everything, so nothing is more than two hops from the root
  *   /emergency, /treatment, /rights, /support, /information
  *                       the app itself (a copy of index.html) with that group's own title,
@@ -567,37 +567,69 @@ function renderGuideHtml(guides, { bareSingle = false } = {}) {
   return `<h2>מדריכים</h2><ul class="entry-list">${items}</ul>`;
 }
 
-function renderGuidesIndex(ctx) {
-  const { LAST_UPDATED } = ctx;
+const GUIDES_LEDE = 'מדריכים קצרים על מצבים נפשיים, על תמיכה בבן משפחה, ולאן פונים.';
+
+/**
+ * /guides is a copy of the app, like a group page. The article list is in the HTML for a
+ * visit without JavaScript, and in #mh-guide-index for the screen the app draws.
+ */
+function renderGuidesAppPage(ctx) {
+  const { html } = ctx;
   const pages = loadGuidePages().slice().sort((a, b) => a.title.localeCompare(b.title, 'he'));
-  const lede = 'מדריכים קצרים על מצבים נפשיים, על תמיכה בבן משפחה, ולאן פונים.';
+  const url = `${T.SITE}/guides`;
+  const siteTitle = 'מדריך בריאות הנפש בישראל';
+  const title = `מדריכים | ${siteTitle}`;
   const items = pages.map((p) => `<li><a href="${esc(p.path)}">${esc(p.title)}</a></li>`).join('');
-  const trail = [
-    { name: 'מדריך נפש', url: '/' },
-    { name: 'מדריכים', url: '/guides' },
+  const article = `<article id="mh-group-static">
+<h1>מדריכים</h1>
+<div class="mh-group-lede"><p>${esc(GUIDES_LEDE)}</p></div>
+<ul class="entry-list">${items}</ul>
+</article>`;
+  const payload = JSON.stringify(pages.map((p) => ({ path: p.path, title: p.title }))).replace(/</g, '\\u003c');
+
+  const subs = [
+    [/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`],
+    [/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(GUIDES_LEDE)}">`],
+    [/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${url}">`],
+    [/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${url}">`],
+    [/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${esc(title)}">`],
+    [/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${esc(GUIDES_LEDE)}">`],
+    [/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${esc(title)}">`],
+    [/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${esc(GUIDES_LEDE)}">`],
+    [
+      /"@id": "https:\/\/nefesh-il\.org\/#webpage",(\s*)"url": "[^"]*",(\s*)"name": "[^"]*"/,
+      `"@id": "${url}#webpage",$1"url": "${url}",$2"name": ${JSON.stringify(title)}`,
+    ],
   ];
-  const itemList = {
-    '@type': 'ItemList',
-    name: 'מדריכים',
-    numberOfItems: pages.length,
-    itemListElement: pages.map((p, i) => ({
-      '@type': 'ListItem',
-      position: i + 1,
-      name: p.title,
-      url: `${T.SITE}${p.path}`,
-    })),
-  };
-  return T.renderPage({
-    title: 'מדריכים | מדריך נפש',
-    description: lede,
-    path: '/guides',
-    ogType: 'website',
-    trail,
-    body: `<h1>מדריכים</h1><p class="lede">${esc(lede)}</p><ul class="entry-list">${items}</ul>`,
-    jsonLd: LD.serialize([itemList, LD.breadcrumbList(trail)]),
-    lastUpdated: LAST_UPDATED,
-    lastUpdatedIso: isoDate(LAST_UPDATED),
-  });
+
+  let out = html;
+  for (const [re, replacement] of subs) {
+    const count = (out.match(new RegExp(re.source, 'g')) || []).length;
+    if (count !== 1) throw new Error(`Guides page: expected one match for ${re} in index.html, found ${count}`);
+    out = out.replace(re, replacement);
+  }
+
+  const marker = '<!-- MH_GROUP_STATIC -->';
+  const markerCount = out.split(marker).length - 1;
+  if (markerCount !== 1) throw new Error(`Guides page: expected one ${marker} in index.html, found ${markerCount}`);
+  out = out.replace(marker, () => article);
+
+  const indexMarker = '<script type="application/json" id="mh-guide-index">[]</script>';
+  const indexCount = out.split(indexMarker).length - 1;
+  if (indexCount !== 1) throw new Error(`Guides page: expected one empty mh-guide-index, found ${indexCount}`);
+  out = out.replace(indexMarker, `<script type="application/json" id="mh-guide-index">${payload}</script>`);
+
+  const crisisH1 = '<h1 style="font-size:1.1rem;color:#c0392b;margin:0 0 8px">במצב משבר — עזרה מיידית</h1>';
+  if (!out.includes(crisisH1)) throw new Error('Guides page: noscript crisis heading not found');
+  out = out.replace(crisisH1, '<h2 style="font-size:1.1rem;color:#c0392b;margin:0 0 8px">במצב משבר — עזרה מיידית</h2>');
+
+  const noscriptLead = '<p>המדריך המלא דורש JavaScript. הגרסה הנגישה ללא JavaScript זמינה כאן:</p>';
+  if (!out.includes(noscriptLead)) throw new Error('Guides page: noscript lead not found');
+  out = out.replace(
+    noscriptLead,
+    '<p>רשימת המדריכים בעמוד הזה כתובה למטה גם בלי JavaScript. עמודים נפרדים:</p>'
+  );
+  return out;
 }
 
 function renderCategoryPage(ctx, categoryId, subsectionId) {
@@ -1121,9 +1153,6 @@ function build(outRoot, data = load()) {
   writePage(outRoot, '/terms', renderTermsIndex(ctx, slugByKey), written);
   urls.push({ path: '/terms', priority: '0.7' });
 
-  writePage(outRoot, '/guides', renderGuidesIndex(ctx), written);
-  urls.push({ path: '/guides', priority: '0.7' });
-
   writePage(outRoot, '/directory', renderDirectoryHub(ctx), written);
   urls.push({ path: '/directory', priority: '0.9' });
 
@@ -1131,6 +1160,9 @@ function build(outRoot, data = load()) {
   urls.push({ path: '/privacy', priority: '0.2' });
 
   fs.writeFileSync(path.join(outRoot, 'mh-app.js'), compileApp(extractAppSource(data.html)), 'utf8');
+
+  writePage(outRoot, '/guides', useCompiledApp(renderGuidesAppPage(ctx)), written);
+  urls.push({ path: '/guides', priority: '0.7' });
 
   for (const groupId of Object.keys(data.CATEGORY_GROUPS)) {
     const slug = (data.MH_GROUP_SLUGS || {})[groupId];

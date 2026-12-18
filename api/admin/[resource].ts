@@ -269,6 +269,7 @@ type GuideEventRow = {
   referrer_path: string;
   device_type: string;
   country: string;
+  ui_lang: string;
 };
 
 async function loadGuidePages(client: Client, filters: SqlFilter) {
@@ -452,7 +453,8 @@ async function handleAnalytics(req: VercelRequest, res: VercelResponse) {
                 coalesce(referrer_domain, '') AS referrer_domain,
                 coalesce(extra->>'referrer_path', '') AS referrer_path,
                 coalesce(device_type, '') AS device_type,
-                coalesce(country, '') AS country
+                coalesce(country, '') AS country,
+                coalesce(extra->>'ui_lang', '') AS ui_lang
            FROM events
           WHERE session_id IN (
                   SELECT session_id FROM sessions WHERE user_pseudo_id = $${visitorParam}
@@ -480,6 +482,7 @@ async function handleAnalytics(req: VercelRequest, res: VercelResponse) {
           source_detail: sourceDetail(row.referrer_domain, row.referrer_path),
           device_type: row.device_type,
           country: row.country,
+          ui_lang: row.ui_lang === 'en' || row.ui_lang === 'he' ? row.ui_lang : '',
         })),
       });
     }
