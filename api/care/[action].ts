@@ -1792,6 +1792,7 @@ function mapGrant(row: Record<string, unknown>) {
     status: grantStatus(row),
     expiresAt: isoTs(row.expires_at),
     acceptedAt: isoTs(row.accepted_at),
+    revokedAt: isoTs(row.revoked_at),
     createdAt: isoTs(row.created_at),
     ownerEmail: row.owner_email || null,
   };

@@ -872,6 +872,13 @@ ${body}
       const d = String(iso).slice(0, 10).split('-');
       return d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : iso;
     };
+    const fmtDateTime = (iso) => {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    };
     const toDateInput = (iso) => iso ? String(iso).slice(0, 10) : '';
     const ymdToDmy = (ymd) => {
       const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd || ''));
@@ -1934,7 +1941,7 @@ ${body}
                   <h3>{tr('מה אפשר לשמור', 'What you can keep')}</h3>
                   <p className="muted">{tr('סיכום שנפתח מיד, ציר זמן של פגישות ואירועים, מסמכים, תרופות, בדיקות דם ומדדים, אשפוזים ודיור, נכות, שירותים מיוחדים (שר״מ), סל שיקום, איבה וסיעוד, פרטים אישיים וקופת חולים, משפחה, אבחנות, טיפולים, פעילות גופנית, אנשי קשר ומחברת.', 'A summary that opens first, a timeline of meetings and events, documents, medications, blood tests and measures, hospital stays and housing, disability, special services, the rehabilitation basket, hostilities, and long-term care, personal details and health fund, family, diagnoses, treatments, physical activity, contacts, and a notebook.')}</p>
                   <h3>{tr('שיתוף', 'Sharing')}</h3>
-                  <p className="muted">{tr('אפשר להזמין אדם רשום, או ליצור קישור לאדם בלי חשבון. בשניהם בוחרים אילו סעיפים ייפתחו, קריאה או הוספה ועריכה, ולמשך זמן או עד ביטול. הקישור בלי חשבון מוצג פעם אחת ונפתח רק אחרי קוד שנשלח לאימייל שציינתם. אפשר לבטל גישה בכל עת. ביטול לא מוחק את מה שכבר נכתב בתיק.', 'You can invite a registered person, or create a link for a person without an account. For both, you choose which sections open, read-only or adding and editing, and a time limit or until you revoke it. A link without an account is shown once and opens only after a code sent to the email you name. You can revoke access at any time. Revoking does not delete what is already in the file.')}</p>
+                  <p className="muted">{tr('אפשר להזמין אדם רשום, או ליצור קישור לאדם בלי חשבון. בשניהם בוחרים אילו סעיפים ייפתחו, קריאה או הוספה ועריכה, ולמשך זמן או עד ביטול. הקישור בלי חשבון מוצג פעם אחת ונפתח רק אחרי קוד שנשלח לאימייל שציינתם. אפשר לבטל גישה בכל עת. ביטול לא מוחק את מה שכבר נכתב בתיק. אי אפשר לערוך הרשאה קיימת. כדי לשנות סעיפים, קריאה או כתיבה, או משך, בטלו את הגישה וצרו הרשאה חדשה. כך נשמרת הרשומה של מה שניתן, ומתי.', 'You can invite a registered person, or create a link for a person without an account. For both, you choose which sections open, read-only or adding and editing, and a time limit or until you revoke it. A link without an account is shown once and opens only after a code sent to the email you name. You can revoke access at any time. Revoking does not delete what is already in the file. A permission cannot be edited. To change sections, read or write, or duration, revoke access and create a new permission. That keeps the record of what was given, and when.')}</p>
                   <h3>{tr('הורדה', 'Download')}</h3>
                   <p className="muted">
                     <button className="text-link" type="button" disabled={busy} onClick={exportZip}>{tr('ייצוא ZIP', 'Export ZIP')}</button>
@@ -2350,38 +2357,57 @@ ${body}
       const [hours, setHours] = useState(24 * 7);
       const [secs, setSecs] = useState(SHARE_SECTIONS);
       const toggle = (id) => setSecs((s) => s.includes(id) ? s.filter((x) => x !== id) : [...s, id]);
-      const untilLabel = (rowKind, expiresAt) => (
-        rowKind === 'proxy' ? tr('עד ביטול', 'Until revoked') : (expiresAt ? fmtDate(expiresAt) : '')
-      );
+      const untilLabel = (rowKind, expiresAt, revokedAt, status) => {
+        if (revokedAt || status === 'revoked') return revokedAt ? fmtDateTime(revokedAt) : '';
+        if (rowKind === 'proxy') return tr('עד ביטול', 'Until revoked');
+        return expiresAt ? fmtDateTime(expiresAt) : '';
+      };
+      const sectionsLabel = (sections) => {
+        const list = sections || [];
+        if (SHARE_SECTIONS.every((id) => list.includes(id))) return tr('כל התיק', 'The whole file');
+        return list.map((s) => sectionLabel(s)).join(' · ');
+      };
+      const confirmRevoke = (who) => window.confirm(tr(
+        `לבטל את הגישה של ${who}? אחרי הביטול אפשר ליצור הרשאה חדשה אם צריך.`,
+        `Revoke access for ${who}? After that you can create a new permission if needed.`
+      ));
       const accessRows = [
-        ...grants.map((g) => ({
-          key: 'g-' + g.id,
-          who: g.granteeEmail,
-          how: tr('אדם רשום', 'Registered person'),
-          kind: g.kind,
-          canWrite: g.canWrite,
-          until: untilLabel(g.kind, g.expiresAt),
-          sections: g.sections || [],
-          status: g.status,
-          createdAt: g.createdAt || '',
-          canRevoke: g.status === 'pending' || g.status === 'active',
-          revoke: () => onRevokeGrant(g.id)
-        })),
+        ...grants.map((g) => {
+          const revokeNow = () => onRevokeGrant(g.id);
+          return {
+            key: 'g-' + g.id,
+            who: g.granteeEmail,
+            how: tr('אדם רשום', 'Registered person'),
+            kind: g.kind,
+            canWrite: g.canWrite,
+            from: fmtDateTime(g.createdAt),
+            until: untilLabel(g.kind, g.expiresAt, g.revokedAt, g.status),
+            sections: g.sections || [],
+            status: g.status,
+            createdAt: g.createdAt || '',
+            canRevoke: g.status === 'pending' || g.status === 'active',
+            revokeNow,
+            revoke: () => confirmRevoke(g.granteeEmail) ? revokeNow() : false
+          };
+        }),
         ...links.map((l) => {
           const linkKind = l.kind === 'proxy' ? 'proxy' : 'timed';
           const status = l.revokedAt ? 'revoked' : l.active ? 'active' : 'expired';
+          const revokeNow = () => onRevokeLink(l.id);
           return {
             key: 'l-' + l.id,
             who: l.recipientEmail,
             how: tr('בלי חשבון', 'No account'),
             kind: linkKind,
             canWrite: l.canWrite,
-            until: untilLabel(linkKind, l.expiresAt),
+            from: fmtDateTime(l.createdAt),
+            until: untilLabel(linkKind, l.expiresAt, l.revokedAt, status),
             sections: l.sections || [],
             status,
             createdAt: l.createdAt || '',
             canRevoke: Boolean(l.active),
-            revoke: () => onRevokeLink(l.id)
+            revokeNow,
+            revoke: () => confirmRevoke(l.recipientEmail) ? revokeNow() : false
           };
         })
       ].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
@@ -2401,7 +2427,7 @@ ${body}
           ));
           if (!replace) return;
           for (const row of existing) {
-            if (!(await row.revoke())) return;
+            if (!(await row.revokeNow())) return;
           }
         }
         if (channel === 'link') {
@@ -2416,6 +2442,7 @@ ${body}
       return (
         <div className="card">
           <h2>{tr('מי רואה את התיק', 'Who can see the file')}</h2>
+          <p className="muted">{tr('אי אפשר לערוך הרשאה קיימת. כדי לשנות סעיפים, קריאה או כתיבה, או משך, בטלו את הגישה וצרו הרשאה חדשה. כך נשמרת הרשומה של מה שניתן, ומתי.', 'A permission cannot be edited. To change sections, read or write, or duration, revoke access and create a new permission. That keeps the record of what was given, and when.')}</p>
           <button className="btn" type="button" onClick={toggleForm}>
             {open ? tr('ביטול', 'Cancel') : tr('הוספת הרשאה', 'Add a permission')}
           </button>
@@ -2485,6 +2512,7 @@ ${body}
                     <th>{tr('אופן', 'How')}</th>
                     <th>{tr('סוג', 'Type')}</th>
                     <th>{tr('הרשאה', 'Permission')}</th>
+                    <th>{tr('מ', 'From')}</th>
                     <th>{tr('עד', 'Until')}</th>
                     <th>{tr('סעיפים', 'Sections')}</th>
                     <th>{tr('סטטוס', 'Status')}</th>
@@ -2498,8 +2526,9 @@ ${body}
                       <td>{row.how}</td>
                       <td>{row.kind === 'proxy' ? tr('משפחה', 'Family') : tr('מוגבל בזמן', 'Time limited')}</td>
                       <td>{row.canWrite ? tr('כתיבה', 'Write') : tr('קריאה', 'Read')}</td>
+                      <td>{row.from}</td>
                       <td>{row.until}</td>
-                      <td>{row.sections.map((s) => sectionLabel(s)).join(' · ')}</td>
+                      <td>{sectionsLabel(row.sections)}</td>
                       <td>{L(GRANT_STATUS, row.status) || row.status}</td>
                       <td>{row.canRevoke && <button className="btn danger" type="button" onClick={row.revoke}>{tr('ביטול גישה', 'Revoke access')}</button>}</td>
                     </tr>
