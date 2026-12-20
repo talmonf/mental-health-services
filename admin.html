@@ -155,6 +155,26 @@
     details.dir-section[open] > summary { border-bottom: 1px solid var(--border); }
     details.dir-section > .dir-section-body { padding: 12px 14px 14px; }
     details.dir-section > .dir-section-body > .dir-actions:first-child { margin-top: 0; }
+    details.analytics-fold { margin: 28px 0 12px; }
+    details.analytics-fold > summary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--primary);
+      list-style: none;
+      margin: 0 0 12px;
+    }
+    details.analytics-fold > summary::-webkit-details-marker { display: none; }
+    details.analytics-fold > summary::before {
+      content: "▶";
+      font-size: 0.65rem;
+      line-height: 1;
+    }
+    details.analytics-fold[open] > summary::before { content: "▼"; }
+    details.analytics-fold > h2 { margin-top: 20px; }
     @media (max-width: 700px) { .dir-grid { grid-template-columns: 1fr; } }
     .users-table-wrap { overflow-x: auto; }
     .users-table-wrap table { min-width: 1240px; }
@@ -478,6 +498,7 @@
       guidePath: null,
       guidePathError: '',
       guidePathLoading: false,
+      searchArticlesOpen: false,
       userQ: '',
       userSort: 'created_at',
       userDir: 'desc',
@@ -515,10 +536,10 @@
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
       return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
     }
-    function dateBox(id, name, ymd, extra) {
+    function dateBox(id, name, ymd, extra, pickerLabel) {
       const iso = String(ymd || '').slice(0, 10);
       const shown = ymdToDmy(iso);
-      return `<span class="date-field"><input id="${esc(id)}"${name ? ` name="${esc(name)}"` : ''} class="date-text" type="text" inputmode="numeric" dir="ltr" placeholder="dd/mm/yyyy" autocomplete="off" value="${esc(shown)}"${extra || ''}><input class="date-picker" type="date" aria-label="בחירת תאריך" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : '')}"></span>`;
+      return `<span class="date-field"><input id="${esc(id)}"${name ? ` name="${esc(name)}"` : ''} class="date-text" type="text" inputmode="numeric" dir="ltr" placeholder="dd/mm/yyyy" autocomplete="off" value="${esc(shown)}"${extra || ''}><input class="date-picker" type="date" aria-label="${esc(pickerLabel || 'בחירת תאריך')}" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : '')}"></span>`;
     }
     document.addEventListener('input', (ev) => {
       const el = ev.target;
@@ -529,18 +550,34 @@
       const next = ymd || '';
       if (picker.value !== next) picker.value = next;
     });
+    function formatDateText(el) {
+      if (!el || !el.classList || !el.classList.contains('date-text')) return;
+      const ymd = dmyToYmd(el.value);
+      if (!ymd) return;
+      const shown = ymdToDmy(ymd);
+      if (el.value === shown) return;
+      el.value = shown;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     document.addEventListener('change', (ev) => {
       const el = ev.target;
+      if (el.classList && el.classList.contains('date-text')) {
+        formatDateText(el);
+        return;
+      }
       if (!el.classList || !el.classList.contains('date-picker')) return;
       const text = el.parentNode && el.parentNode.querySelector('.date-text');
       if (!text) return;
       text.value = ymdToDmy(el.value);
       text.dispatchEvent(new Event('input', { bubbles: true }));
     });
+    document.addEventListener('focusout', (ev) => {
+      formatDateText(ev.target);
+    });
     function dmyToYmd(dmy) {
       const s = String(dmy || '').trim();
       if (!s) return '';
-      const m = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(s);
+      const m = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(s) || /^(\d{2})(\d{2})(\d{4})$/.exec(s);
       if (!m) return null;
       const dd = m[1].padStart(2, '0');
       const mm = m[2].padStart(2, '0');
@@ -942,11 +979,11 @@
             </div>
             <div>
               <label for="from">From</label>
-              <input id="from" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" autocomplete="off" value="${esc(ymdToDmy(state.from))}">
+              ${dateBox('from', '', state.from, '', 'Choose a date')}
             </div>
             <div>
               <label for="to">To</label>
-              <input id="to" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" autocomplete="off" value="${esc(ymdToDmy(state.to))}">
+              ${dateBox('to', '', state.to, '', 'Choose a date')}
             </div>
             <div>
               <label for="eventType">Event type</label>
@@ -1019,60 +1056,62 @@
         </div>
         <h2>Daily volume</h2>
         <div class="card" id="volume">${barChart(d.volume)}</div>
-        <h2>Search articles</h2>
-        <p class="lede">Openings of the search articles, where the visitor came from, and where they went next. The path of one visitor continues into the directory. An empty referrer stays unknown. These counts follow the date, device, country, and audience filters.</p>
-        <div class="card">${table(
-          ['Article', 'Openings', 'Visitors', 'From', 'Went on to', 'Last opened'],
-          (d.guidePages && d.guidePages.articles) || [],
-          (r) => [
-            openLink(r.path, r.title, true),
-            r.openings,
-            r.visitors,
-            countList(r.sources),
-            countList(r.next),
-            esc(fmtDate(r.last_opened))
-          ],
-          'No search articles in this window.'
-        )}</div>
-        <h2>Recent article openings</h2>
-        <div class="card">${table(
-          ['When', 'Article', 'From', 'Device', 'Path'],
-          (d.guidePages && d.guidePages.recent) || [],
-          (r) => [
-            esc(fmtDate(r.occurred_at)),
-            openLink(r.path, r.title, true),
-            `<span dir="auto">${esc(sourceText(r.source, r.source_detail))}</span>`,
-            esc(DEVICE[r.device_type] || r.device_type || '—'),
-            r.visitor_id
-              ? `<button type="button" class="secondary" data-guide-visitor="${esc(r.visitor_id)}" style="min-height:30px;padding:2px 10px">Path</button>`
-              : '—'
-          ]
-        )}</div>
-        <div id="guide-path">${state.guideVisitor ? `
-          <h2>This visitor</h2>
-          <p class="lede">What this browser did in the current window, oldest first, including the directory afterwards. A new visit number is a new tab or a later visit.</p>
-          ${state.guidePathError ? `<p class="err">${esc(state.guidePathError)}</p>` : ''}
-          ${state.guidePathLoading ? '<p class="lede">Loading this visitor…</p>' : (state.guidePath ? table(
-            ['When', 'Visit', 'Page', 'What', 'From'],
-            (function () {
-              let prev = '';
-              let n = 0;
-              return state.guidePath.map((r) => {
-                if (r.session_id !== prev) { n += 1; prev = r.session_id; }
-                return Object.assign({}, r, { visit: n });
-              });
-            })(),
+        <details class="analytics-fold" id="search-articles"${state.searchArticlesOpen ? ' open' : ''}>
+          <summary>Search articles</summary>
+          <p class="lede">Openings of the search articles, where the visitor came from, and where they went next. The path of one visitor continues into the directory. An empty referrer stays unknown. These counts follow the date, device, country, and audience filters.</p>
+          <div class="card">${table(
+            ['Article', 'Openings', 'Visitors', 'From', 'Went on to', 'Last opened'],
+            (d.guidePages && d.guidePages.articles) || [],
+            (r) => [
+              openLink(r.path, r.title, true),
+              r.openings,
+              r.visitors,
+              countList(r.sources),
+              countList(r.next),
+              esc(fmtDate(r.last_opened))
+            ],
+            'No search articles in this window.'
+          )}</div>
+          <h2>Recent article openings</h2>
+          <div class="card">${table(
+            ['When', 'Article', 'From', 'Device', 'Path'],
+            (d.guidePages && d.guidePages.recent) || [],
             (r) => [
               esc(fmtDate(r.occurred_at)),
-              r.visit,
-              `<span dir="auto">${esc(r.page_label === '/' ? 'the directory' : (r.page_label === '/en' ? 'the directory (English)' : (r.page_label || r.page_route || '')))}</span>`,
-              `<span dir="auto">${esc(guideWhat(r))}</span>`,
-              guideShowsSource(r) ? `<span dir="auto">${esc(sourceText(r.source, r.source_detail))}</span>` : '—'
-            ],
-            'No events for this visitor in this window.'
-          ) : '')}
-          <p><button type="button" class="secondary" id="guide-path-clear">Hide path</button></p>
-        ` : ''}</div>
+              openLink(r.path, r.title, true),
+              `<span dir="auto">${esc(sourceText(r.source, r.source_detail))}</span>`,
+              esc(DEVICE[r.device_type] || r.device_type || '—'),
+              r.visitor_id
+                ? `<button type="button" class="secondary" data-guide-visitor="${esc(r.visitor_id)}" style="min-height:30px;padding:2px 10px">Path</button>`
+                : '—'
+            ]
+          )}</div>
+          <div id="guide-path">${state.guideVisitor ? `
+            <h2>This visitor</h2>
+            <p class="lede">What this browser did in the current window, oldest first, including the directory afterwards. A new visit number is a new tab or a later visit.</p>
+            ${state.guidePathError ? `<p class="err">${esc(state.guidePathError)}</p>` : ''}
+            ${state.guidePathLoading ? '<p class="lede">Loading this visitor…</p>' : (state.guidePath ? table(
+              ['When', 'Visit', 'Page', 'What', 'From'],
+              (function () {
+                let prev = '';
+                let n = 0;
+                return state.guidePath.map((r) => {
+                  if (r.session_id !== prev) { n += 1; prev = r.session_id; }
+                  return Object.assign({}, r, { visit: n });
+                });
+              })(),
+              (r) => [
+                esc(fmtDate(r.occurred_at)),
+                r.visit,
+                `<span dir="auto">${esc(r.page_label === '/' ? 'the directory' : (r.page_label === '/en' ? 'the directory (English)' : (r.page_label || r.page_route || '')))}</span>`,
+                `<span dir="auto">${esc(guideWhat(r))}</span>`,
+                guideShowsSource(r) ? `<span dir="auto">${esc(sourceText(r.source, r.source_detail))}</span>` : '—'
+              ],
+              'No events for this visitor in this window.'
+            ) : '')}
+            <p><button type="button" class="secondary" id="guide-path-clear">Hide path</button></p>
+          ` : ''}</div>
+        </details>
         <div class="split">
           <div>
             <h2>Device</h2>
@@ -1181,6 +1220,13 @@
       root.querySelector('#device').value = state.device;
       root.querySelector('#audience').value = state.audience;
       root.querySelector('#excludeUsers').value = (state.excludeUserIds || [])[0] || '';
+
+      const searchArticles = root.querySelector('#search-articles');
+      if (searchArticles) {
+        searchArticles.addEventListener('toggle', () => {
+          state.searchArticlesOpen = searchArticles.open;
+        });
+      }
 
       root.querySelector('#filters').addEventListener('submit', async (ev) => {
         ev.preventDefault();
