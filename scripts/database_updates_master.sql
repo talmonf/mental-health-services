@@ -1,3 +1,5 @@
+[x] 182_webinar_cards.sql
+[x] 181_glossary_webinar.sql
 [x] 180_glossary_guides.sql
 [x] 179_search_link_suggestions.sql
 [x] 178_care_share_same_terms.sql

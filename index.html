@@ -2412,7 +2412,9 @@
             784: [{ label: "תל אביב", address: "ברודצקי 43, תל אביב, 6905234", lat: 32.111776, lng: 34.797624 }],
             785: [{ label: "באר שבע", address: "גרשון דובנבוים 24, באר שבע", lat: 31.240536, lng: 34.792970 }],
             789: [{ label: "תל אביב", address: "שדרות רוטשילד 11, תל אביב", lat: 32.063137, lng: 34.770399 }],
-            799: [{ label: "חיפה", address: "צביה ויצחק 1, חיפה", lat: 32.79434, lng: 34.965556 }]
+            799: [{ label: "חיפה", address: "צביה ויצחק 1, חיפה", lat: 32.79434, lng: 34.965556 }],
+            800: [{ label: "רחובות", address: "הגליל 44, רחובות", lat: 31.8731332, lng: 34.8189383 }, { label: "ירושלים", address: "ארתור הנטקה 28, ירושלים", lat: 31.7689695, lng: 35.1753894 }, { label: "באר שבע", address: "שושנה דמארי 30, באר שבע", lat: 31.2746877, lng: 34.7526848 }],
+            801: [{ label: "יבנה", address: "האקליפטוס 23, יבנה", lat: 31.8793664, lng: 34.7436301 }]
         };
         const mhGetLocationsForRow = (row) => ENTRY_LOCATIONS[Number(row)] || [];
         const mhNormPlace = (s) => String(s || '').replace(/\s+/g, ' ').trim();
@@ -3512,6 +3514,8 @@
 
         const MAYANEI_ED_796 = {"row":796,"org":"מעייני הישועה","svc":"מחלקה להפרעות אכילה בילדים: מעקב פסיכיאטרי, וגם פסיכותרפיה. בשהייה במחלקה.","target":"ילדים","region":"בני ברק","founded":"","meeting":"in_person","cost":"קופת החולים, בטופס התחייבות","specialty":"הפרעות אכילה","approaches":"","languages":"","diseases":"","notes":"יש כיתה של משרד החינוך. סדר היום כולל תפילת שחרית.","phone":"073-3398126","phoneLabel":"טלפון","phoneShowNumber":false,"web":"https://mymc.co.il/wp-content/uploads/2026/01/10_-77100883.pdf","webLabel":"חוברת להורים","ownership":"hospital","cardTranslations":{"en":{"org":"Mayanei Hayeshua","svc":"A department for eating disorders in children: psychiatric follow-up, and also psychotherapy. A stay on the ward.","target":"Children","region":"Bnei Brak","cost":"The health fund, with a commitment form","specialty":"Eating disorders","notes":"There is a Ministry of Education class. The day includes the morning prayer.","phoneLabel":"Phone","webLabel":"A booklet for parents","siteLabels":["Bnei Brak"],"siteAddresses":["17 HaRav Povarsky St, Bnei Brak"]}}};
 
+        const ENOSH_HOMES_800 = {"row":800,"org":"אנוש, בתים מאזנים","svc":"בית מאזן: מעקב פסיכיאטרי, וגם פסיכותרפיה. בשהייה בבית.","target":"מבוגרים, ונוער בבתים הייעודיים","region":"רחובות, ירושלים, באר שבע, כפר חסידים, נתיבות","founded":"","meeting":"in_person","cost":"קופת החולים או משרד הביטחון, לפי הבית, בכפוף לאישור","specialty":"","approaches":"","languages":"","diseases":"","notes":"גומא לגברים ברחובות, מגיל 18. גומא לנשים בירושלים, מגיל 18. גומא לנשים בבאר שבע, מגיל 18: לאומית, והסכמים עם קופות אחרות ומשרד הביטחון בתהליך. בית שחר ברחובות, לנכי צה״ל וכוחות הביטחון עם פוסט־טראומה, במימון משרד הביטחון. בית נווה בכפר חסידים, גיל 14–18. בית ניצנים בנתיבות, גיל 12–18, למבוטחי כללית. הפניה מפסיכיאטר, ואחר כך בדיקת התאמה במרכז המידע. גומא אינו מקבל שימוש פעיל בחומרים, הפרעת אכילה, או פסיכוזה פעילה שדורשת השגחה צמודה.","phone":"*5873","phoneLabel":"מרכז מידע","phoneShowNumber":false,"phone2":"074-7556155","phoneLabel2":"מרכז מידע","phoneShowNumber2":false,"email":"info@enosh.org.il","emailLabel":"אימייל","emailShowAddress":false,"web":"https://www.enosh.org.il/%D7%91%D7%99%D7%AA-%D7%9E%D7%90%D7%96%D7%9F/","ownership":"nonprofit","cardTranslations":{"en":{"org":"Enosh, balancing homes","svc":"A balancing home: psychiatric follow-up, and also psychotherapy. A stay at the home.","target":"Adults, and youth in the dedicated homes","region":"Rehovot, Jerusalem, Be'er Sheva, Kfar Hasidim, Netivot","cost":"The health fund or the Ministry of Defense, depending on the home, subject to approval","notes":"Gome for men in Rehovot, from age 18. Gome for women in Jerusalem, from age 18. Gome for women in Be'er Sheva, from age 18: Leumit, and agreements with other funds and the Ministry of Defense in process. Beit Shahar in Rehovot, for disabled IDF and security-forces veterans with PTSD, funded by the Ministry of Defense. Beit Nave in Kfar Hasidim, ages 14–18. Beit Nitzanim in Netivot, ages 12–18, for Clalit members. Referral from a psychiatrist, then a suitability check at the information center. Gome does not admit active substance use, an eating disorder, or active psychosis that needs constant supervision.","phoneLabel":"Information center","phoneLabel2":"Information center","emailLabel":"Email","siteLabels":["Rehovot","Jerusalem","Be'er Sheva"],"siteAddresses":["44 HaGalil St, Rehovot","28 Arthur Hantke St, Jerusalem","30 Shoshana Damari St, Be'er Sheva"]}}};
+
         const SHIKUM_ACHER_777 = {"row":777,"org":"שיקום אחר","svc":"שיקום תעסוקתי ופיתוח קריירה לזכאי סל שיקום. בתוכנית, בעיר של המשתתף.","meeting":"in_person","target":"זכאי סל שיקום","region":"כל הארץ","founded":"2006","cost":"סל שיקום","specialty":"","approaches":"","notes":"וורקאיט לגילאי 18–35. ג׳ובי היא תעסוקה נתמכת בשוק החופשי. אמצע החיים מגיל 45. המרץ 20, פתח תקווה.","languages":"","diseases":"","phone":"073-3745040","phoneLabel":"טלפון","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false,"email":"info@shikumacher.org.il","emailLabel":"אימייל","emailShowAddress":false,"email2":"","emailLabel2":"","emailShowAddress2":false,"email3":"","emailLabel3":"","emailShowAddress3":false,"web":"https://shikumacher.org.il/","web2":"https://shikumacher.org.il/programs/","webLabel2":"תכניות","add":"","cardTranslations":{"en":{"org":"Shikum Acher","svc":"Vocational rehabilitation and career development for rehabilitation-basket recipients. In the program, in their city.","web":"https://shikumacher.org.il/en/","web2":"https://shikumacher.org.il/en/","webLabel2":"Programs","phoneLabel":"Phone","emailLabel":"Email","target":"Rehabilitation-basket recipients","region":"Nationwide","cost":"The rehabilitation basket","notes":"WorkIt is for ages 18-35. Joby is supported employment in the open market. Midlife is from age 45. 20 HaMeretz St, Petah Tikva.","siteLabels":["Petah Tikva"],"siteAddresses":["HaMartz 20, Kiryat Aryeh, Petah Tikva"],"meeting":"in_person","founded":"2006","phone":"073-3745040","phone2":"","phoneLabel2":"","phone3":"","phoneLabel3":"","phone4":"","phoneLabel4":"","phone5":"","phoneLabel5":"","phone6":"","phoneLabel6":"","email":"info@shikumacher.org.il","email2":"","emailLabel2":"","email3":"","emailLabel3":""}}};
 
         // Embedded data
@@ -3630,7 +3634,8 @@
          {"row":57,"org":"מדברים על סל שיקום","svc":"קבוצה בפייסבוק לשיחה על סל שיקום.","target":"","region":"","cost":"","specialty":"","approaches":"","languages":"","diseases":"","notes":"","meeting":"","web":"https://www.facebook.com/groups/1391071081763987/","phone":"","phoneLabel":"","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
          {"row":59,"org":"זה מגיע לכם","svc":"תוכנית רדיו על מיצוי זכויות סוציאליות. בכאן, רשת ב׳.","target":"","region":"כל הארץ","cost":"ללא עלות","specialty":"","approaches":"","languages":"","diseases":"","notes":"אפשר לכתוב לתוכנית.","meeting":"","web":"https://www.kan.org.il/content/kan/kan-b/p-10067/","phone":"","phoneLabel":"","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false,"add":"https://www.facebook.com/drgilitamir/","addLabel":"פייסבוק","email":"ze@kan.org.il","emailLabel":"אימייל","emailShowAddress":false},
 
-         {"row":68,"org":"בלב ובנפש","svc":"ליווי במיצוי זכויות ובהכנה לסל שיקום. במרכז.","target":"בני 18 ומעלה","region":"בני ברק, פתח תקווה, אלעד, ראש העין, מודיעין עילית, ביתר, ירושלים, בית שמש, חיפה","cost":"ללא עלות","specialty":"","approaches":"","languages":"","diseases":"","notes":"של עזר מציון. אין תנאי סף. המשרד ברב רבינוב 5, בני ברק. הטלפון של ירושלים הוא גם לבית שמש ולביתר.","meeting":"in_person","web":"https://www.ami.org.il/services/with-heart-and-soul","phone":"073-3956204","phoneLabel":"מרכז","phoneShowNumber":false,"phone2":"052-7115241","phoneLabel2":"ירושלים","phoneShowNumber2":false,"phone3":"052-3204394","phoneLabel3":"צפון","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false}]},
+         {"row":68,"org":"בלב ובנפש","svc":"ליווי במיצוי זכויות ובהכנה לסל שיקום. במרכז.","target":"בני 18 ומעלה","region":"בני ברק, פתח תקווה, אלעד, ראש העין, מודיעין עילית, ביתר, ירושלים, בית שמש, חיפה","cost":"ללא עלות","specialty":"","approaches":"","languages":"","diseases":"","notes":"של עזר מציון. אין תנאי סף. המשרד ברב רבינוב 5, בני ברק. הטלפון של ירושלים הוא גם לבית שמש ולביתר.","meeting":"in_person","web":"https://www.ami.org.il/services/with-heart-and-soul","phone":"073-3956204","phoneLabel":"מרכז","phoneShowNumber":false,"phone2":"052-7115241","phoneLabel2":"ירושלים","phoneShowNumber2":false,"phone3":"052-3204394","phoneLabel3":"צפון","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
+         {"row":803,"org":"הסיוע המשפטי","svc":"ייצוג משפטי חינם באשפוז כפוי ובטיפול מרפאתי כפוי. בוועדה הפסיכיאטרית או בערעור.","target":"מי שמאושפז בכפייה, או בטיפול מרפאתי כפוי","region":"כל הארץ","founded":"","meeting":"","cost":"ללא עלות, בלי מבחן הכנסה","specialty":"","approaches":"","languages":"","diseases":"","notes":"בית החולים או המרפאה מוסרים טופס על הזכות. אפשר גם עורך דין פרטי, על חשבון המטופל.","phone":"*6405","phoneLabel":"מוקד","phoneShowNumber":false,"web":"https://www.gov.il/he/service/legal_aid_application","web2":"https://www.kolzchut.org.il/he/%D7%99%D7%99%D7%A6%D7%95%D7%92_%D7%9E%D7%A9%D7%A4%D7%98%D7%99_%D7%91%D7%98%D7%99%D7%A4%D7%95%D7%9C_%D7%9B%D7%A4%D7%95%D7%99","webLabel2":"כל זכות","cardTranslations":{"en":{"org":"Legal Aid","svc":"Free legal representation in involuntary hospitalization and in compulsory outpatient treatment. At the psychiatric committee or on appeal.","target":"Someone in involuntary hospitalization, or in compulsory outpatient treatment","region":"Nationwide","cost":"At no cost, with no income test","notes":"The hospital or the clinic gives a form about the right. A private lawyer is also possible, at the person's own expense.","phoneLabel":"Hotline","webLabel2":"Kol Zchut"}}}]},
          
          "moh": {"icon": "🏥", "title": "משרד הבריאות", "titleEn": "Ministry of Health", "desc": "סל שיקום ושירותים", "services": [
          {"row":13,"org":"בנפש בריאה, משרד הבריאות","svc":"רשימת מוקדי עזרה ראשונה נפשית.","target":"","region":"","cost":"","specialty":"","approaches":"","languages":"","diseases":"","notes":"המוקדים עצמם בכרטיסים נפרדים. במצוקה קיצונית פונים למיון בבית חולים פסיכיאטרי, ללא עלות וללא הפניה.","meeting":"","web":"https://me.health.gov.il/mental-health/therapy-rehabilitation/crisis-support/first-aid/","add":"","addLabel":"","phone":"","phoneLabel":"","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
@@ -3803,6 +3808,9 @@
          TIKVA_792,
          TAMAR_793,
          MARLEN_794,
+         ENOSH_HOMES_800,
+         {"row":801,"org":"בית האקליפטוס","svc":"בית מאזן למבוגרים: מעקב פסיכיאטרי, וגם פסיכותרפיה. בשהייה בבית.","target":"מבוגרים בגילאי 18–70","region":"יבנה","founded":"","meeting":"in_person","cost":"מכבי, כללית ומשרד הביטחון, בכפוף לאישור","specialty":"","approaches":"PE, SEE FAR CBT, SE, מציאות מדומה","languages":"","diseases":"","notes":"של איזונפש. הפניה מפסיכיאטר. [עוגנים](https://nefesh-il.org/treatment?entry=330&section=day_care) ו[קרני השמש](https://nefesh-il.org/treatment?entry=337&section=day_care) בכרטיסים נפרדים.","phone":"08-9574666","phoneLabel":"טלפון","phoneShowNumber":false,"email":"office@izunefesh.com","emailLabel":"אימייל","emailShowAddress":false,"web":"https://izunefesh.com/%D7%91%D7%99%D7%AA-%D7%94%D7%90%D7%A7%D7%9C%D7%99%D7%A4%D7%98%D7%95%D7%A1-%D7%99%D7%91%D7%A0%D7%94/","ownership":"private","cardTranslations":{"en":{"org":"Beit HaEucalyptus","svc":"A balancing home for adults: psychiatric follow-up, and also psychotherapy. A stay at the home.","target":"Adults aged 18–70","region":"Yavne","cost":"Maccabi, Clalit, and the Ministry of Defense, subject to approval","approaches":"PE, SEE FAR CBT, SE, virtual reality","notes":"Run by Izunefesh. Referral from a psychiatrist. [Oganim](https://nefesh-il.org/treatment?entry=330&section=day_care) and [Karnei HaShemesh](https://nefesh-il.org/treatment?entry=337&section=day_care) are separate cards.","phoneLabel":"Phone","emailLabel":"Email","siteLabels":["Yavne"],"siteAddresses":["23 HaEucalyptus St, Yavne"]}}},
+         {"row":802,"org":"נובולוג מדיקל","svc":"אשפוז בית פסיכיאטרי, וגם צוות משבר: אבחון וטיפול תרופתי, וגם פסיכותרפיה. בבית.","target":"בני 18 ומעלה","region":"כל הארץ","founded":"","meeting":"both","cost":"מכבי","specialty":"","approaches":"","languages":"","diseases":"","notes":"באשפוז בית נדרשת הפניה מפסיכיאטר, ומלווה בגיר. בצוות משבר ההפניה מרופא משפחה, מפסיכיאטר, מפסיכותרפיסט או מפסיכולוג. האינטייק בבית. [צבר רפואה](https://nefesh-il.org/treatment?entry=48&section=alternatives) הוא הספק הנוסף של מכבי לאשפוז בית.","phone":"04-8201277","phoneLabel":"טלפון","phoneShowNumber":false,"email":"","emailLabel":"","emailShowAddress":false,"web":"https://novologmedical.co.il/psychiatric-hospitalization/","web2":"https://www.maccabi4u.co.il/eligibilites/59624/","webLabel2":"אשפוז בית במכבי","add":"https://www.maccabi4u.co.il/eligibilites/67659/","addLabel":"צוות משבר במכבי","ownership":"private","cardTranslations":{"en":{"org":"Novolog Medical","svc":"Psychiatric home hospitalization, and also a crisis team: assessment and medication, and also psychotherapy. At home.","target":"People aged 18 and over","region":"Nationwide","cost":"Maccabi","notes":"Home hospitalization needs a psychiatrist's referral, and an adult companion. Crisis-team referral is from a family doctor, a psychiatrist, a psychotherapist, or a psychologist. The intake is at home. [Sabar Medicine](https://nefesh-il.org/treatment?entry=48&section=alternatives) is Maccabi's other home-hospitalization provider.","phoneLabel":"Phone","webLabel2":"Home hospitalization at Maccabi","addLabel":"Crisis team at Maccabi"}}},
          CHAVA_783,
          {"row":79,"org":"שרן רפואה עד הבית","svc":"טיפול ביתי ממושך למי שמתמודד עם מחלה נפשית קשה: אבחון וטיפול תרופתי, וגם ליווי. בבית.","phone":"050-6222026","email":"lynn.bortz@med-trix.com","web":"","target":"בני 18 ומעלה עם מחלה נפשית קשה, שמתקשים להתמיד בטיפול","region":"מרכז, ירושלים","cost":"","specialty":"סכיזופרניה, דיכאון, חרדה, הפרעה דו־קוטבית","notes":"ליווי ביום-יום, איזון תרופתי, וסיוע במיצוי זכויות. הפסיכיאטר בשיחת וידאו, והליווי בבית.","languages":"","diseases":"","add":"","meeting":"in_person","phoneLabel":"טלפון","phoneShowNumber":false,"emailLabel":"אימייל","emailShowAddress":false}
         ]}, 
@@ -3814,6 +3822,8 @@
          {"row":5,"org":"משרד הבריאות","svc":"סל שירותי שיקום בקהילה: דיור, תעסוקה, פנאי, השכלה וליווי. בקהילה.","target":"בני 18 ומעלה עם 40% נכות נפשית לפחות","region":"כל הארץ","cost":"משרד הבריאות","specialty":"","approaches":"","languages":"","diseases":"","notes":"אפשר גם במסלול אישי, בלי הכרה בביטוח הלאומי. מי שמכור לסמים או לאלכוהול יכול לקבל את הסל רק אחרי גמילה. אתר סל שיקום וכל זכות בכרטיסים נפרדים.","meeting":"","web":"https://me.health.gov.il/mental-health/therapy-rehabilitation/rehabilitation/rehabilitation-basket/about/","phone":"*5400","phoneLabel":"משרד הבריאות","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false,"add":"https://www.gov.il/he/service/rehabilitation-support-package","addLabel":"הגשת בקשה"},
          {"row":244,"org":"סל שיקום","svc":"מידע על סל שיקום, ואיתור ספקי שירות. באתר.","target":"","region":"כל הארץ","cost":"","specialty":"","approaches":"","languages":"","diseases":"","notes":"התוכן באתר נכתב על ידי משתמשים. המשרד בירמיהו 39, ירושלים.","meeting":"","web":"https://salshikum.org/","phone":"*5400","phoneLabel":"משרד הבריאות","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false,"email":"salshikum@outlook.com","emailLabel":"אימייל","emailShowAddress":false},
          {"row":6,"org":"אנוש","svc":"שיקום בקהילה לזכאי סל שיקום: דיור, תעסוקה וחברה. במרכז או בקהילה.","target":"זכאי סל שיקום","region":"כל הארץ","cost":"סל שיקום","specialty":"","approaches":"","languages":"","diseases":"","notes":"מילם, למשפחות, בכרטיס נפרד.","meeting":"in_person","web":"https://www.enosh.org.il/","add":"","addLabel":"","phone":"*5873","phoneLabel":"מרכז מידע","phoneShowNumber":false,"phone2":"074-7556155","phoneLabel2":"מרכז מידע","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false,"email":"info@enosh.org.il","emailLabel":"אימייל","emailShowAddress":false},
+         {"row":804,"org":"דו-שיח","svc":"הכשרה לזכאי סל שיקום לספר את סיפור ההתמודדות, והרצאות לקבוצות. במפגש.","target":"זכאי סל שיקום, וקבוצות שמזמינות הרצאה","region":"כל הארץ","founded":"","meeting":"in_person","cost":"ההרצאה בתשלום למרצה","specialty":"","approaches":"","languages":"","diseases":"","notes":"של אנוש. ההכשרה מעבדת את הסיפור ומתאימה אותו לקהל.","phone":"*5873","phoneLabel":"מרכז מידע","phoneShowNumber":false,"phone2":"074-7556155","phoneLabel2":"מרכז מידע","phoneShowNumber2":false,"email":"info@enosh.org.il","emailLabel":"אימייל","emailShowAddress":false,"web":"https://www.enosh.org.il/%D7%93%D7%95-%D7%A9%D7%99%D7%97/","ownership":"nonprofit","cardTranslations":{"en":{"org":"Du-siach","svc":"Training for rehabilitation-basket recipients to tell their story, and talks for groups. In a meeting.","target":"Rehabilitation-basket recipients, and groups that invite a talk","region":"Nationwide","cost":"The talk is paid to the speaker","notes":"Run by Enosh. The training works through the story and adapts it to the audience.","phoneLabel":"Information center","phoneLabel2":"Information center","emailLabel":"Email"}}},
+         {"row":805,"org":"R U OK","svc":"תוכנית שמעודדת לשאול אם מישהו בסדר, להקשיב, ולשמור על קשר. באתר.","target":"","region":"כל הארץ","founded":"","meeting":"","cost":"ללא עלות","specialty":"","approaches":"","languages":"","diseases":"","notes":"מופעלת בישראל על ידי אנוש. הכלים באתר.","phone":"074-7556155","phoneLabel":"טלפון","phoneShowNumber":false,"email":"info@enosh.org.il","emailLabel":"אימייל","emailShowAddress":false,"web":"https://ruok.org.il/","web2":"https://ruok.org.il/english/","webLabel2":"English","ownership":"nonprofit","cardTranslations":{"en":{"org":"R U OK","svc":"A program that encourages asking whether someone is OK, listening, and staying in touch. On the site.","region":"Nationwide","cost":"At no cost","notes":"Run in Israel by Enosh. The tools are on the site.","phoneLabel":"Phone","emailLabel":"Email","web":"https://ruok.org.il/english/","webLabel2":"English"}}},
          {"row":7,"org":"קידום","svc":"דיור מוגן ותעסוקה למתמודדים. בקהילה.","target":"זכאי סל שיקום","region":"כל הארץ","founded":"2002","cost":"סל שיקום","specialty":"","approaches":"","languages":"","diseases":"","notes":"המשרד בקויפמן 6, תל אביב.","meeting":"in_person","web":"https://kidumpro.co.il/","add":"","addLabel":"","phone":"1-800-800-747","phoneLabel":"טלפון","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
          {"row":8,"org":"ידיד נפש","svc":"דיור, תעסוקה, חונכות וסומכות לזכאי סל שיקום. בבית.","target":"זכאי סל שיקום","region":"כל הארץ","cost":"סל שיקום","specialty":"","approaches":"","languages":"","diseases":"","notes":"גם בית מאזן בבאר שבע. עמית עד הבית הוא ליווי פרטי.","meeting":"in_person","web":"https://yadidnefesh.co.il/","add":"","addLabel":"","phone":"*2091","phoneLabel":"טלפון","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
          {"row":278,"org":"האגודה לבריאות הציבור","svc":"שיקום תעסוקתי, דיור בקהילה וחונכות. במרכז או בקהילה.","target":"מתמודדים וזכאי שיקום","region":"כל הארץ","cost":"משרד הבריאות, משרד הרווחה, או משרד הביטחון","specialty":"","approaches":"","languages":"","diseases":"","notes":"המשרד בכפר עציון 27, ירושלים.","meeting":"in_person","web":"https://www.aguda.co.il/service-categories/%d7%a9%d7%99%d7%a7%d7%95%d7%9d-%d7%95%d7%97%d7%95%d7%a0%d7%9b%d7%95%d7%aa/","add":"","addLabel":"","phone":"02-5656900","phoneLabel":"מוקד","phoneShowNumber":false,"phone2":"077-900-2283","phoneLabel2":"מחוץ לשעות","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
@@ -4001,6 +4011,7 @@
          {"row":328,"org":"שיבא — אשפוז יום","svc":"אשפוז יום. במרפאה.","phone":"03-5302466","phoneShowNumber":false,"web":"http://rehabilitation.sheba.co.il/Psychiatric_Division/","web2":"https://www.mh-israel.co.il/Article/48/מרכזים_לטיפול_יום_פסיכיאטרי_-_במחוז_תל_אביב","webLabel2":"פורטל בריאות הנפש","target":"כל הגילאים","region":"תל השומר","cost":"","specialty":"","notes":"המיקום ברשימה הוא בניין הילדים.","languages":"","diseases":"","add":"","meeting":"in_person","phoneLabel":"טלפון"},
          {"row":329,"org":"בית דניאלה","svc":"טיפול יום לנוער: מעקב פסיכיאטרי ופסיכותרפיה. במרפאה.","phone":"055-5515788","phoneShowNumber":false,"email":"info@beitdaniella.org","web":"https://beitdaniella.org/","webLabel":"","target":"נוער","region":"צור הדסה, מושב שיבולים","cost":"ללא עלות למבוטחי מכבי","specialty":"דיכאון, חרדה, מחשבות אובדניות, OCD, פוסט טראומה, הפרעת אישיות גבולית, הפרעות אכילה","notes":"ארבעה עד שישה חודשים. בדף הבית הגילאים 13–18, ובדף התכנית 14–18. לימודים בתוך המסגרת. האתר אינו אומר אם קופות אחרות מתקבלות.","languages":"","diseases":"","add":"","founded":"","meeting":"in_person","approaches":"DBT","phoneLabel":"טלפון","emailLabel":"אימייל","emailShowAddress":false,"email2":"kupot@beitdaniella.org","emailLabel2":"קופות","emailShowAddress2":false,"web2":"https://www.maccabi4u.co.il/eligibilites/64533/","webLabel2":"מכבי"},
          {"row":337,"org":"קרני השמש (איזונפש)","svc":"טיפול יום לנוער: ליווי פסיכיאטרי וטיפול רגשי, פרטני וקבוצתי. במרפאה.","web":"https://izunefesh.com/","webLabel":"","target":"נוער","region":"יבנה","cost":"מכבי, כללית ומאוחדת, בכפוף לאישור","specialty":"","notes":"כשלושה חודשים. לימודים עם מורי משרד החינוך, והדרכת הורים.","languages":"","diseases":"","add":"","founded":"","meeting":"in_person","approaches":"","phone":"08-9574666","phoneLabel":"מוקד","phoneShowNumber":false,"email":"office@izunefesh.com","emailLabel":"אימייל","emailShowAddress":false,"web2":"https://www.maccabi4u.co.il/eligibilites/64533/","webLabel2":"מכבי"},
+         ENOSH_HOMES_800,
          {"row":770,"org":"גירז (Geerz)","svc":"רכיבת הרים טיפולית לילדים ולנוער. במפגש שבועי.","target":"ילדים ונוער, גילאי 7–16","region":"בית שמש, רמת בית שמש, קיבוץ סעד, נירים, שבי דרום, אבן שמואל, כפר חסידים, אלוני יצחק","founded":"2012","meeting":"in_person","cost":"ההורים, עם אפשרות למלגה","languages":"עברית, אנגלית","notes":"מפגש של 90 דקות. קבוצות ללוחמים בכרטיס נפרד.","web":"https://www.geerz.org/","web2":"https://www.geerz.org/en/page/registration/","webLabel2":"הרשמה","add":"https://www.facebook.com/GeerzIsrael/","add2":"https://www.linkedin.com/company/geerz/home/","add3":"https://www.instagram.com/geerz_il/","email":"miriam@geerz.org","emailLabel":"מרים","email2":"admin@geerz.org","emailLabel2":"משרד","phone":"058-766-2212","phoneLabel":"מרים","phoneShowNumber":false,"phone2":"052-772-3500","phoneLabel2":"משרד","phoneShowNumber2":false,"emailShowAddress":false,"emailShowAddress2":false},
          SHIKUM_ACHER_777
         ]}, 
@@ -6419,7 +6430,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 });
                 return targets;
             }, [data]);
-            const LAST_UPDATED = "18.12.2026";
+            const LAST_UPDATED = "20.12.2026";
             const dateRank = (value) => {
                 const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(value || '').trim());
                 if (!match) return null;
@@ -6680,15 +6691,15 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 },
                 involuntary_hosp: {
                     title: "אשפוז כפוי",
-                    text: "אשפוז פסיכיאטרי בלי הסכמת האדם, לפי חוק טיפול בחולי נפש. פסיכיאטר מחוזי רשאי להורות בכתב שאדם יובא לבדיקה פסיכיאטרית, אם יש ראיות לכאורה שהוא חולה וכתוצאה מכך כושר השיפוט או הביקורת על המציאות שלו פגומים במידה ניכרת, ושהוא סירב להיבדק אצל פסיכיאטר.\nבבדיקה כפויה דחופה נדרש גם סיכון פיזי מיידי לעצמו או לאחרים. בבדיקה כפויה שאינה דחופה, במקום הסיכון המיידי, די באחד מאלה: סיכון פיזי שאינו מיידי, יכולת פגומה בצורה קשה לדאוג לצרכים הבסיסיים, סבל נפשי חמור לזולת שפוגע באורח החיים התקין שלו, או פגיעה חמורה ברכוש.\nאם הבדיקה מאשרת את התנאים ויש ביניהם קשר סיבתי, הפסיכיאטר המחוזי רשאי להורות על אשפוז. מנהל בית החולים רשאי גם לקבל לאשפוז דחוף בלי הוראת אשפוז, עד 48 שעות. על הוראת האשפוז אפשר להגיש ערר לוועדה הפסיכיאטרית.\nמקור: [חוק טיפול בחולי נפש](https://www.nevo.co.il/law_html/law00/70314.htm).",
+                    text: "אשפוז פסיכיאטרי בלי הסכמת האדם, לפי חוק טיפול בחולי נפש. [פסיכיאטר מחוזי](https://nefesh-il.org/glossary?term=district_psychiatrist) רשאי להורות בכתב שאדם יובא לבדיקה פסיכיאטרית, אם יש ראיות לכאורה שהוא חולה וכתוצאה מכך כושר השיפוט או הביקורת על המציאות שלו פגומים במידה ניכרת, ושהוא סירב להיבדק אצל פסיכיאטר.\nבבדיקה כפויה דחופה נדרש גם סיכון פיזי מיידי לעצמו או לאחרים. בבדיקה כפויה שאינה דחופה, במקום הסיכון המיידי, די באחד מאלה: סיכון פיזי שאינו מיידי, יכולת פגומה בצורה קשה לדאוג לצרכים הבסיסיים, סבל נפשי חמור לזולת שפוגע באורח החיים התקין שלו, או פגיעה חמורה ברכוש.\nאם הבדיקה מאשרת את התנאים ויש ביניהם קשר סיבתי, הפסיכיאטר המחוזי רשאי להורות על אשפוז. מנהל בית החולים רשאי גם לקבל לאשפוז דחוף בלי הוראת אשפוז, עד 48 שעות. על הוראת האשפוז אפשר להגיש ערר ל[וועדה הפסיכיאטרית](https://nefesh-il.org/glossary?term=psychiatric_committee). יש זכות ל[ייצוג משפטי](https://nefesh-il.org/glossary?term=legal_aid_hosp) חינם.\nמקור: [חוק טיפול בחולי נפש](https://www.nevo.co.il/law_html/law00/70314.htm).",
                     category: "hospitalization",
-                    related: ["hospitalization", "psychiatric_order", "voluntary_hosp"]
+                    related: ["hospitalization", "psychiatric_order", "voluntary_hosp", "district_psychiatrist", "psychiatric_committee", "legal_aid_hosp"]
                 },
                 psychiatric_order: {
                     title: "צו פסיכיאטרי",
-                    text: "צו משפטי המאפשר אשפוז כפוי של אדם המתמודד עם משבר נפשי כאשר יש סכנה מיידית לעצמו או לאחרים. הצו ניתן על ידי פסיכיאטר מחוזי או רופא בחדר מיון פסיכיאטרי.\nהצו מוגבל בזמן (בדרך כלל 7 ימים) ויכול להתחדש. למטופל יש זכות לערער על הצו בפני בית משפט.\nהצו דורש בדיקה רפואית והערכת מצב.",
+                    text: "צו משפטי המאפשר אשפוז כפוי של אדם המתמודד עם משבר נפשי כאשר יש סכנה מיידית לעצמו או לאחרים. הצו ניתן על ידי [פסיכיאטר מחוזי](https://nefesh-il.org/glossary?term=district_psychiatrist) או רופא בחדר מיון פסיכיאטרי.\nהצו מוגבל בזמן (בדרך כלל 7 ימים) ויכול להתחדש. למטופל יש זכות לערער על הצו בפני [הוועדה הפסיכיאטרית](https://nefesh-il.org/glossary?term=psychiatric_committee), ויש זכות ל[ייצוג משפטי](https://nefesh-il.org/glossary?term=legal_aid_hosp).\nהצו דורש בדיקה רפואית והערכת מצב.",
                     category: "hospitalization",
-                    related: ["involuntary_hosp", "hospitalization"]
+                    related: ["involuntary_hosp", "hospitalization", "district_psychiatrist", "psychiatric_committee", "legal_aid_hosp"]
                 },
                 day_hosp: {
                     title: "אשפוז יום",
@@ -6700,17 +6711,17 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 },
                 home_hosp: {
                     title: "אשפוז בית",
-                    text: "חלופת אשפוז בה צוות רב-מקצועי מגיע לבית המטופל ומספק טיפול אינטנסיבי. הצוות כולל פסיכיאטר, פסיכולוג, עובד סוציאלי, ואחיות.\nהטיפול נמשך בדרך כלל 6-8 שבועות ומאפשר טיפול בסביבה הטבעית. מתאים למי שזקוק לטיפול אינטנסיבי אך מעדיף להישאר בבית.\nניתן דרך קופות החולים (כללית, מכבי, מאוחדת, לאומית) או משרד הבטחון.",
+                    text: "חלופת אשפוז בה צוות רב-מקצועי מגיע לבית המטופל ומספק טיפול אינטנסיבי. הצוות כולל פסיכיאטר, פסיכולוג, עובד סוציאלי, ואחיות.\nהטיפול נמשך בדרך כלל 6-8 שבועות ומאפשר טיפול בסביבה הטבעית. מתאים למי שזקוק לטיפול אינטנסיבי אך מעדיף להישאר בבית.\nניתן דרך קופות החולים (כללית, מכבי, מאוחדת, לאומית) או משרד הבטחון. במכבי ההפניה היא מפסיכיאטר, והספקים הם נובולוג מדיקל וצבר רפואה.",
                     category: "hospitalization",
-                    related: ["hospitalization", "alternatives", "day_hosp"],
+                    related: ["hospitalization", "alternatives", "day_hosp", "maccabi"],
                     sections: ["alternatives"]
                 },
                 balancing_homes: {
                     title: "בתים מאזנים",
                     aliases: ["בית מאזן"],
-                    text: "מסגרות דיור זמניות המהוות חלופת אשפוז. מספקות סביבה תומכת ומבנה יומיומי למתמודדים במשבר נפשי.\nהשהות היא זמנית (מספר שבועות עד חודשים) ומטרתה לספק יציבות ותמיכה בתקופת משבר. כוללות צוות מקצועי, פעילויות שיקומיות, ותמיכה נפשית.\nחלק ממשרד הבריאות וחלק פרטיות.",
+                    text: "מסגרת טיפול אינטנסיבי בקהילה, חלופה לאשפוז פסיכיאטרי, למי שבמשבר נפשי חריף ומסכים לשהות ולטיפול. משרד הבריאות קובע אמות מידה לבתים למבוגרים, לנוער, להפרעות אכילה ולתחלואה כפולה.\nהשהות קצרה, בדרך כלל בין חודש לחודשיים. יש בתים למבוגרים מגיל 18, ובתים לנוער בגילאי 12 עד 18. אין בית מאזן מתחת לגיל המינימום שפורסם. בית מאזן אינו מתאים לסכנה מיידית, לסירוב לטיפול, או להתמכרות פעילה, למעט בתים ייעודיים לתחלואה כפולה.\nהפנייה היא דרך הצוות המטפל בקופה. אחרי הערכה, אם הבית מתאים, לרוב נדרש טופס 17. לא כל בית עובד עם כל קופה. [רשימת הבתים](https://www.gov.il/he/departments/dynamiccollectors/ballancing-homes-db) באתר משרד הבריאות.",
                     category: "hospitalization",
-                    related: ["hospitalization", "alternatives", "safe_house"],
+                    related: ["hospitalization", "alternatives", "safe_house", "dual_diagnosis", "form17"],
                     sections: ["alternatives"],
                     readMoreUrl: "https://me.health.gov.il/mental-health/therapy-rehabilitation/public-care/community-treatment/balancing-homes/"
                 },
@@ -6724,9 +6735,9 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 crisis_team: {
                     title: "צוות משבר",
                     aliases: ["צוותי משבר"],
-                    text: "צוות מקצועי המגיע לבית המטופל במצב משבר נפשי חריף. מהווה חלופה לחדר מיון פסיכיאטרי ומאפשר התערבות מהירה בסביבה הטבעית.\nהצוות כולל פסיכיאטר, עובד סוציאלי, ואחיות. מתאים למצבי חירום נפשיים הדורשים התערבות מיידית.\nזמין דרך קופות החולים (לאומית ומאוחדת) או שירותים פרטיים.",
+                    text: "צוות מקצועי המגיע לבית המטופל במצב משבר נפשי חריף. מהווה חלופה לחדר מיון פסיכיאטרי ומאפשר התערבות מהירה בסביבה הטבעית.\nהצוות כולל פסיכיאטר, עובד סוציאלי, ואחיות. מתאים למצבי חירום נפשיים הדורשים התערבות מיידית.\nזמין דרך קופות החולים (לאומית, מאוחדת ומכבי) או שירותים פרטיים. במכבי השירות ניתן על ידי נובולוג מדיקל, אחרי הפניה מרופא משפחה, פסיכיאטר, פסיכותרפיסט או פסיכולוג.",
                     category: "hospitalization",
-                    related: ["hospitalization", "alternatives", "home_hosp"],
+                    related: ["hospitalization", "alternatives", "home_hosp", "maccabi"],
                     guides: [MH_GUIDES.crisisSpot]
                 },
                 alternatives: { 
@@ -6790,11 +6801,11 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 },
                 maccabi: {
                     title: "מכבי",
-                    text: "קופת חולים המספקת שירותי בריאות הנפש כולל: מרפאות בריאות הנפש, פסיכיאטרים, פסיכולוגים, וטיפולים פסיכותרפויטיים. אין צורך בהפניית רופא: פונים למרפאה בטופס מקוון.\nמוקד תמיכה נפשית, 24 שעות ביממה: *3555.",
+                    text: "קופת חולים המספקת שירותי בריאות הנפש כולל: מרפאות בריאות הנפש, פסיכיאטרים, פסיכולוגים, וטיפולים פסיכותרפויטיים. אין צורך בהפניית רופא: פונים למרפאה בטופס מקוון.\nמוקד תמיכה נפשית, 24 שעות ביממה: *3555.\n[אשפוז בית](https://nefesh-il.org/glossary?term=home_hosp) במכבי דורש הפניה מפסיכיאטר, והספקים הם נובולוג מדיקל וצבר רפואה. [צוות משבר](https://nefesh-il.org/glossary?term=crisis_team) ניתן על ידי נובולוג מדיקל.",
                     category: "hmo",
                     phone: "*3555",
                     web: "https://www.maccabi4u.co.il/",
-                    related: ["mental_health_clinic", "hmo"]
+                    related: ["mental_health_clinic", "hmo", "home_hosp", "crisis_team"]
                 },
                 meuhedet: {
                     title: "מאוחדת",
@@ -7097,11 +7108,104 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 },
                 addictions: {
                     title: "התמכרויות",
-                    text: "התמכרות היא שימוש כפייתי בחומר (אלכוהול, סמים, תרופות) או בהתנהגות (הימורים, מסכים) שנמשך למרות הנזק. היא מופיעה הרבה יחד עם דיכאון, חרדה ופוסט טראומה, ולעיתים משמשת כדי להקל עליהם, ואז מדברים על «תחלואה כפולה».\nהטיפול כולל גמילה גופנית כשצריך, טיפול נפשי, קבוצות כמו AA ו-NA, ומסגרות בקהילה ובקהילות טיפוליות.",
+                    text: "התמכרות היא שימוש כפייתי בחומר (אלכוהול, סמים, תרופות) או בהתנהגות (הימורים, מסכים) שנמשך למרות הנזק. היא מופיעה הרבה יחד עם דיכאון, חרדה ופוסט טראומה, ולעיתים משמשת כדי להקל עליהם, ואז מדברים על [תחלואה כפולה](https://nefesh-il.org/glossary?term=dual_diagnosis).\nהטיפול כולל גמילה גופנית כשצריך, טיפול נפשי, קבוצות כמו AA ו-NA, ומסגרות בקהילה ובקהילות טיפוליות.",
                     category: "conditions",
-                    related: ["group_therapy", "depression", "anxiety"],
-                    aliases: ["התמכרות", "התמכרויות", "גמילה", "תחלואה כפולה"],
+                    related: ["group_therapy", "depression", "anxiety", "dual_diagnosis"],
+                    aliases: ["התמכרות", "התמכרויות", "גמילה"],
                     guides: [MH_GUIDES.addictionFam]
+                },
+                lived_experience: {
+                    title: "ידע מניסיון חיים",
+                    aliases: ["עמית מומחה", "צרכן נותן שירות", "מומחה מניסיון"],
+                    text: "ידע של אדם שעבר משבר נפשי, טיפול או שיקום, ומשתמש בניסיון הזה כדי ללוות אחרים. במסגרות מסוימות יש עמיתים מומחים, או צרכנים נותני שירות, שעברו הכשרה לליווי.\nהידע הזה משלים את הידע המקצועי. הוא אינו תחליף לטיפול.",
+                    category: "other",
+                    related: ["rehab_basket", "balancing_homes", "stigma"]
+                },
+                care_continuum: {
+                    title: "רצף טיפולי",
+                    aliases: ["רצף טיפול", "המשכיות טיפולית"],
+                    text: "המעבר בין מסגרות הטיפול בלי שהקשר ייקרע: ממיון או מאשפוז למרפאה, לבית מאזן, לאשפוז בית, לטיפול יום או לסל שיקום.\nאחרי שחרור חשוב שיהיה תור במרפאה, ושמי שמלווה יידע לאן ממשיכים. בלי רצף, אדם עלול לחזור למשבר בלי מענה.",
+                    category: "hospitalization",
+                    related: ["hospitalization", "mental_health_clinic", "balancing_homes", "home_hosp", "rehab_basket", "care_coordinator"]
+                },
+                care_coordinator: {
+                    title: "מתאם טיפול",
+                    aliases: ["קייס מנג'ר", "מנהל מקרה", "מתאמת טיפול"],
+                    text: "איש צוות שמרכז את הטיפול של כמה אנשי מקצוע, ומשמש כתובת קבועה גם כשהצוות מתחלף. בגישה הביו-פסיכו-סוציאלית מתאם הטיפול מתכלל את עבודת הצוות הרב-מקצועי.\nהתפקיד קיים בחלק מבתי החולים, במרפאות ובמסגרות שיקום. כדאי לשאול מי המתאם, ואיך פונים אליו.",
+                    category: "professionals",
+                    related: ["care_continuum", "social_worker", "rehab_basket"]
+                },
+                stigma: {
+                    title: "סטיגמה",
+                    aliases: ["סטיגמה על בריאות הנפש", "דעה קדומה"],
+                    text: "יחס שלילי או פחד כלפי מי שמתמודד עם קושי נפשי, ולעיתים גם כלפי מי שמבקש עזרה. הסטיגמה יכולה לבוא מהסביבה, וגם מהאדם עצמו, ואז היא מקשה לפנות לטיפול.\nדיבור גלוי, מידע מדויק ומפגש עם מי שעבר התמודדות מסייעים להפחית אותה.",
+                    category: "other",
+                    related: ["lived_experience", "mental_support"]
+                },
+                first_episode: {
+                    title: "אפיזודה פסיכוטית ראשונה",
+                    aliases: ["התקף פסיכוטי ראשון", "פסיכוזה ראשונה", "משבר פסיכוטי ראשון"],
+                    text: "הפעם הראשונה שאדם חווה תסמינים של פסיכוזה: שינוי בחשיבה, בתפיסה ובהתנהגות, שפוגע בחוויית המציאות. ברוב המקרים זה קורה עד גיל 25.\nטיפול מוקדם משפר את הסיכוי להחלמה. בישראל פועלת תוכנית [נויגייט](https://nefesh-il.org/treatment?entry=291&section=mh_clinics) לצעירים אחרי אפיזודה פסיכוטית ראשונה.\nמקור: [התקף פסיכוטי ראשון, משרד הבריאות](https://me.health.gov.il/mental-health/information-and-updates/pathology/psychotic-disorders/first-episode-psychosis/).",
+                    category: "conditions",
+                    related: ["schizophrenia", "psychiatrist", "care_continuum"]
+                },
+                patient_rights: {
+                    title: "זכויות המטופל באשפוז",
+                    aliases: ["זכויות מאושפז", "זכויות באשפוז פסיכיאטרי"],
+                    text: "באמצע אשפוז פסיכיאטרי, בהסכמה או בכפייה, יש זכות לטיפול נאות, למידע על המצב והטיפול, לפרטיות, לבגדים ולחפצים אישיים, לקשר עם משפחה וחברים, ולחוות דעת נוספת.\nבאשפוז בהסכמה אפשר לסרב לטיפול, אלא אם יש סכנה ממשית. באשפוז בכפייה יש טיפולים שאפשר לתת גם בלי הסכמה. אפשר להגיש תלונה לנציבות פניות הציבור בבית החולים, לפסיכיאטר המחוזי, או למשרד הבריאות.\nמקור: [מדריך זכויות למתאשפזים](https://me.health.gov.il/mental-health/therapy-rehabilitation/public-care/psychiatric-hospitalization/patient-entitlements/admission-rights/).",
+                    category: "hospitalization",
+                    related: ["hospitalization", "voluntary_hosp", "involuntary_hosp", "family_hosp_rights", "district_psychiatrist"]
+                },
+                family_hosp_rights: {
+                    title: "זכויות בני משפחה באשפוז",
+                    aliases: ["מעורבות המשפחה באשפוז", "זכויות המשפחה באשפוז"],
+                    text: "כשבן משפחה מאושפז באשפוז פסיכיאטרי, המשפחה זכאית לעדכון על האשפוז, לאיש קשר, ולמפגש עם הצוות בתוך חמישה ימים. מידע על מצבו של המטופל נמסר בהסכמתו, למעט מקרים שהחוק מתיר.\nלקראת השחרור מתקיים מפגש הכנה. מרכזי הייעוץ למשפחות נותנים תמיכה בלי תשלום.\nמקור: [זכויות המשפחה](https://me.health.gov.il/mental-health/therapy-rehabilitation/public-care/psychiatric-hospitalization/family-rights-psychiatric-care/).",
+                    category: "hospitalization",
+                    related: ["patient_rights", "family_support", "hospitalization"]
+                },
+                psychiatric_committee: {
+                    title: "ועדה פסיכיאטרית",
+                    aliases: ["ועדה פסיכיאטרית מחוזית", "ועדות פסיכיאטריות"],
+                    text: "ועדה של שני פסיכיאטרים ומשפטן, שדנה בערר על אשפוז כפוי או על טיפול מרפאתי כפוי. על החלטת פסיכיאטר מחוזי רשאי כל אדם להגיש ערר. הוועדה דנה בערר על אשפוז לא יאוחר מחמישה ימים, ובערר על טיפול מרפאתי לא יאוחר מעשרה ימים.\nבדיון אפשר להיות מיוצג על ידי עורך דין. על החלטת הוועדה אפשר לערער לבית המשפט המחוזי.\nמקור: [ערעור על אשפוז כפוי, כל זכות](https://www.kolzchut.org.il/he/ערעור_על_אשפוז_פסיכיאטרי_כפוי).",
+                    category: "hospitalization",
+                    related: ["involuntary_hosp", "district_psychiatrist", "compulsory_outpatient", "legal_aid_hosp"]
+                },
+                district_psychiatrist: {
+                    title: "פסיכיאטר מחוזי",
+                    aliases: ["פסיכיאטרית מחוזית", "לשכת פסיכיאטר מחוזי"],
+                    text: "פסיכיאטר מטעם משרד הבריאות במחוז. הוא מוסמך להורות על בדיקה כפויה, על אשפוז כפוי ועל טיפול מרפאתי כפוי, לפי חוק טיפול בחולי נפש.\nאפשר לפנות ללשכה בתלונה על אשפוז או על טיפול. רשימת הלשכות באתר משרד הבריאות. מידע כללי: *5400.",
+                    category: "hospitalization",
+                    phone: "*5400",
+                    related: ["involuntary_hosp", "compulsory_outpatient", "psychiatric_committee", "moh"]
+                },
+                compulsory_outpatient: {
+                    title: "טיפול מרפאתי כפוי",
+                    aliases: ["טיפול מרפאתי", "טיפול כפוי במרפאה"],
+                    text: "טיפול פסיכיאטרי במרפאה, בלי הסכמת המטופל, לפי הוראה כתובה של פסיכיאטר מחוזי או לפי צו בית משפט. הוא יכול לבוא במקום אשפוז כפוי, או אחריו. המטופל ממשיך לגור בקהילה, ועליו להתייצב במרפאה.\nההוראה תקפה עד שישה חודשים, ואפשר להאריך. כל אדם רשאי להגיש ערר לוועדה הפסיכיאטרית. יש זכות לייצוג משפטי חינם.\nמקור: [טיפול מרפאתי כפוי, כל זכות](https://www.kolzchut.org.il/he/טיפול_מרפאתי_כפוי).",
+                    category: "hospitalization",
+                    related: ["district_psychiatrist", "involuntary_hosp", "psychiatric_committee", "legal_aid_hosp"]
+                },
+                legal_aid_hosp: {
+                    title: "ייצוג משפטי בטיפול כפוי",
+                    aliases: ["הסיוע המשפטי באשפוז", "עורך דין באשפוז כפוי"],
+                    text: "מי שמאושפז בכפייה, או נמצא בטיפול מרפאתי כפוי, זכאי לייצוג של עורך דין בדיון בוועדה הפסיכיאטרית ובערעור. הייצוג מטעם הסיוע המשפטי הוא בלי תשלום ובלי מבחן הכנסה.\nבית החולים או המרפאה חייבים להודיע על הזכות ולמסור טופס. אפשר גם לפנות למוקד הסיוע המשפטי: *6405.",
+                    category: "rights",
+                    phone: "*6405",
+                    related: ["involuntary_hosp", "compulsory_outpatient", "psychiatric_committee"]
+                },
+                alternatives_coordinator: {
+                    title: "רכז חלופות אשפוז",
+                    aliases: ["מרכז חלופות אשפוז", "רכזת חלופות"],
+                    text: "איש צוות בקופת החולים שמתאם חלופה לאשפוז מלא: אשפוז בית, בית מאזן, טיפול יום או צוות משבר. הוא בודק התאמה, מול הספק ומול הבית, ומלווה את המעבר.\nכדאי לשאול בקופה מי רכז החלופות במחוז, ומה נדרש להפניה.",
+                    category: "hmo",
+                    related: ["alternatives", "home_hosp", "balancing_homes", "crisis_team", "hmo"]
+                },
+                dual_diagnosis: {
+                    title: "תחלואה כפולה",
+                    aliases: ["תחלואה כפולה", "הפרעה נפשית והתמכרות"],
+                    text: "התמודדות עם הפרעה נפשית יחד עם שימוש מזיק בחומרים, או עם התמכרות. משרד הבריאות מגדיר בית מאזן לתחלואה כפולה כמסגרת למי שיש לו הפרעה פסיכיאטרית חמורה ושימוש לרעה בחומרים.\nיש בתים מאזנים ייעודיים, ומרפאות ייעודיות. בית מאזן כללי לרוב אינו מקבל התמכרות פעילה.",
+                    category: "conditions",
+                    related: ["addictions", "balancing_homes", "depression", "anxiety"]
                 }
             };
 
@@ -7288,12 +7392,12 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 involuntary_hosp: {
                     title: "Involuntary hospitalization",
                     aliases: ["compulsory admission", "forced hospitalization"],
-                    text: "A psychiatric hospital stay without the person's agreement, under the Treatment of the Mentally Ill Law. A district psychiatrist may order in writing that a person be brought for a psychiatric examination, when there is prima facie evidence that they are ill and as a result their judgment or reality testing is substantially impaired, and that they have refused to be examined by a psychiatrist.\nAn urgent compulsory examination also requires an immediate physical danger to themselves or to others. In a compulsory examination that is not urgent, instead of the immediate danger, one of the following is enough: a physical danger that is not immediate, a severely impaired ability to care for basic needs, severe mental suffering caused to another person in a way that disrupts that person's ordinary life, or serious damage to property.\nIf the examination confirms the conditions and there is a causal link between them, the district psychiatrist may order hospitalization. The hospital director may also admit the person for urgent hospitalization without such an order, for up to 48 hours. An appeal against the hospitalization order can be filed with the psychiatric committee.\nSource: [Treatment of the Mentally Ill Law](https://www.nevo.co.il/law_html/law00/70314.htm)."
+                    text: "A psychiatric hospital stay without the person's agreement, under the Treatment of the Mentally Ill Law. A [district psychiatrist](https://nefesh-il.org/glossary?term=district_psychiatrist&lang=en) may order in writing that a person be brought for a psychiatric examination, when there is prima facie evidence that they are ill and as a result their judgment or reality testing is substantially impaired, and that they have refused to be examined by a psychiatrist.\nAn urgent compulsory examination also requires an immediate physical danger to themselves or to others. In a compulsory examination that is not urgent, instead of the immediate danger, one of the following is enough: a physical danger that is not immediate, a severely impaired ability to care for basic needs, severe mental suffering caused to another person in a way that disrupts that person's ordinary life, or serious damage to property.\nIf the examination confirms the conditions and there is a causal link between them, the district psychiatrist may order hospitalization. The hospital director may also admit the person for urgent hospitalization without such an order, for up to 48 hours. An appeal against the hospitalization order can be filed with the [psychiatric committee](https://nefesh-il.org/glossary?term=psychiatric_committee&lang=en). There is a right to free [legal representation](https://nefesh-il.org/glossary?term=legal_aid_hosp&lang=en).\nSource: [Treatment of the Mentally Ill Law](https://www.nevo.co.il/law_html/law00/70314.htm)."
                 },
                 psychiatric_order: {
                     title: "Psychiatric order",
                     aliases: ["involuntary treatment order", "commitment order"],
-                    text: "A legal order that allows involuntary hospitalization of someone in a mental-health crisis when there is immediate danger to that person or to others. It is issued by a district psychiatrist or by a doctor in a psychiatric emergency department.\nThe order is time-limited (usually 7 days) and can be renewed. The person has the right to appeal it in court.\nIt requires a medical examination and an assessment."
+                    text: "A legal order that allows involuntary hospitalization of someone in a mental-health crisis when there is immediate danger to that person or to others. It is issued by a [district psychiatrist](https://nefesh-il.org/glossary?term=district_psychiatrist&lang=en) or by a doctor in a psychiatric emergency department.\nThe order is time-limited (usually 7 days) and can be renewed. The person has the right to appeal it before the [psychiatric committee](https://nefesh-il.org/glossary?term=psychiatric_committee&lang=en), and a right to [legal representation](https://nefesh-il.org/glossary?term=legal_aid_hosp&lang=en).\nIt requires a medical examination and an assessment."
                 },
                 day_hosp: {
                     title: "Day hospitalization",
@@ -7303,12 +7407,12 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 home_hosp: {
                     title: "Home hospitalization",
                     aliases: ["hospital at home", "home treatment team"],
-                    text: "An alternative to hospital in which a multidisciplinary team comes to the person's home and provides intensive treatment. The team includes a psychiatrist, a psychologist, a social worker, and nurses.\nTreatment usually lasts 6–8 weeks and takes place in the person's own surroundings. It suits someone who needs intensive treatment but prefers to stay at home.\nIt is available through the health funds (Clalit, Maccabi, Meuhedet, Leumit) or the Ministry of Defense."
+                    text: "An alternative to hospital in which a multidisciplinary team comes to the person's home and provides intensive treatment. The team includes a psychiatrist, a psychologist, a social worker, and nurses.\nTreatment usually lasts 6–8 weeks and takes place in the person's own surroundings. It suits someone who needs intensive treatment but prefers to stay at home.\nIt is available through the health funds (Clalit, Maccabi, Meuhedet, Leumit) or the Ministry of Defense. At Maccabi a psychiatrist's referral is required, and the providers are Novolog Medical and Sabar Medicine."
                 },
                 balancing_homes: {
                     title: "Balancing homes",
                     aliases: ["balancing home", "crisis house"],
-                    text: "Temporary housing that serves as an alternative to hospital. It offers a supportive setting and a daily structure for someone in a mental-health crisis.\nThe stay is temporary (weeks to months). Its purpose is stability and support during a crisis. It includes a professional team, rehabilitation activities, and emotional support.\nSome homes belong to the Ministry of Health and some are private."
+                    text: "Intensive community treatment, an alternative to psychiatric hospitalization, for someone in an acute mental-health crisis who agrees to stay and to receive treatment. The Ministry of Health sets standards for homes for adults, for youth, for eating disorders, and for dual diagnosis.\nThe stay is short, usually between one and two months. There are homes for adults from age 18, and homes for youth aged 12 to 18. There is no balancing home below the published minimum age. A balancing home is not suitable in immediate danger, when treatment is refused, or in active addiction, except in homes dedicated to dual diagnosis.\nThe referral goes through the treating team at the health fund. After an assessment, if the home is suitable, form 17 is usually required. Not every home works with every fund. The [list of homes](https://www.gov.il/he/departments/dynamiccollectors/ballancing-homes-db) is on the Ministry of Health site."
                 },
                 safe_house: {
                     title: "Safe house",
@@ -7318,7 +7422,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 crisis_team: {
                     title: "Crisis team",
                     aliases: ["crisis teams", "home crisis team"],
-                    text: "A professional team that comes to the person's home in an acute mental-health crisis. It is an alternative to a psychiatric emergency department and allows a rapid response in the person's own surroundings.\nThe team includes a psychiatrist, a social worker, and nurses. It suits mental-health emergencies that need an immediate response.\nIt is available through the health funds (Leumit and Meuhedet) or through private services."
+                    text: "A professional team that comes to the person's home in an acute mental-health crisis. It is an alternative to a psychiatric emergency department and allows a rapid response in the person's own surroundings.\nThe team includes a psychiatrist, a social worker, and nurses. It suits mental-health emergencies that need an immediate response.\nIt is available through the health funds (Leumit, Meuhedet, and Maccabi) or through private services. At Maccabi the service is provided by Novolog Medical, after a referral from a family doctor, a psychiatrist, a psychotherapist, or a psychologist."
                 },
                 alternatives: {
                     title: "Alternatives to hospitalization",
@@ -7363,7 +7467,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 maccabi: {
                     title: "Maccabi",
                     aliases: ["Maccabi Healthcare Services"],
-                    text: "A health fund that provides mental-health services, including mental health clinics, psychiatrists, psychologists, and psychotherapy. A doctor's referral is not required: contact the clinic on an online form.\nMental-health support line, 24 hours: *3555."
+                    text: "A health fund that provides mental-health services, including mental health clinics, psychiatrists, psychologists, and psychotherapy. A doctor's referral is not required: contact the clinic on an online form.\nMental-health support line, 24 hours: *3555.\n[Home hospitalization](https://nefesh-il.org/glossary?term=home_hosp&lang=en) at Maccabi requires a psychiatrist's referral, and the providers are Novolog Medical and Sabar Medicine. A [crisis team](https://nefesh-il.org/glossary?term=crisis_team&lang=en) is provided by Novolog Medical."
                 },
                 meuhedet: {
                     title: "Meuhedet",
@@ -7559,8 +7663,73 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 },
                 addictions: {
                     title: "Addictions",
-                    aliases: ["addiction", "withdrawal", "dual diagnosis"],
-                    text: "An addiction is compulsive use of a substance (alcohol, drugs, medication) or of a behavior (gambling, screens) that continues despite the harm. It often appears together with depression, anxiety, and post-traumatic stress, and is sometimes used to ease them. That combination is called a dual diagnosis.\nTreatment includes physical withdrawal when it is needed, mental-health treatment, groups such as AA and NA, and settings in the community and in therapeutic communities."
+                    aliases: ["addiction", "withdrawal"],
+                    text: "An addiction is compulsive use of a substance (alcohol, drugs, medication) or of a behavior (gambling, screens) that continues despite the harm. It often appears together with depression, anxiety, and post-traumatic stress, and is sometimes used to ease them. That combination is called a [dual diagnosis](https://nefesh-il.org/glossary?term=dual_diagnosis&lang=en).\nTreatment includes physical withdrawal when it is needed, mental-health treatment, groups such as AA and NA, and settings in the community and in therapeutic communities."
+                },
+                lived_experience: {
+                    title: "Lived-experience knowledge",
+                    aliases: ["peer specialist", "consumer-provider", "expert by experience"],
+                    text: "Knowledge of someone who has been through a mental-health crisis, treatment, or rehabilitation, and uses that experience to accompany others. Some settings have peer specialists, or consumer-providers, who have been trained to accompany others.\nThat knowledge complements professional knowledge. It is not a substitute for treatment."
+                },
+                care_continuum: {
+                    title: "Continuum of care",
+                    aliases: ["continuity of care", "care continuum"],
+                    text: "The move between treatment settings without the connection breaking: from an emergency department or a hospital stay to a clinic, a balancing home, home hospitalization, day treatment, or the rehabilitation basket.\nAfter discharge it matters that a clinic appointment is in place, and that the person accompanying them knows where care continues. Without a continuum, someone can return to a crisis with no response."
+                },
+                care_coordinator: {
+                    title: "Care coordinator",
+                    aliases: ["case manager", "treatment coordinator"],
+                    text: "A staff member who coordinates the treatment of several professionals, and is a steady contact even when the team changes. In the bio-psycho-social approach the care coordinator integrates the work of the multidisciplinary team.\nThe role exists in some hospitals, clinics, and rehabilitation settings. It is worth asking who the coordinator is, and how to reach them."
+                },
+                stigma: {
+                    title: "Stigma",
+                    aliases: ["mental-health stigma", "prejudice"],
+                    text: "A negative attitude or fear toward someone dealing with a mental-health difficulty, and sometimes also toward someone who asks for help. Stigma can come from the surroundings, and also from the person themselves, and then it makes it harder to seek treatment.\nOpen talk, accurate information, and meeting someone who has been through the experience help reduce it."
+                },
+                first_episode: {
+                    title: "First psychotic episode",
+                    aliases: ["first psychosis", "first psychotic break"],
+                    text: "The first time a person has symptoms of psychosis: a change in thinking, perception, and behavior that disrupts the experience of reality. In most cases this happens by age 25.\nEarly treatment improves the chance of recovery. In Israel, [Navigate](https://nefesh-il.org/treatment?entry=291&section=mh_clinics) is a program for young people after a first psychotic episode.\nSource: [First psychotic episode, Ministry of Health](https://me.health.gov.il/mental-health/information-and-updates/pathology/psychotic-disorders/first-episode-psychosis/)."
+                },
+                patient_rights: {
+                    title: "Patient rights in hospitalization",
+                    aliases: ["inpatient rights", "rights during psychiatric hospitalization"],
+                    text: "During a psychiatric hospital stay, voluntary or involuntary, there is a right to proper treatment, to information about the condition and the treatment, to privacy, to clothes and personal belongings, to contact with family and friends, and to a second opinion.\nIn a voluntary stay treatment can be refused, unless there is a real danger. In an involuntary stay some treatments can be given without consent. A complaint can be filed with the public-inquiries commissioner at the hospital, the district psychiatrist, or the Ministry of Health.\nSource: [Guide to the rights of inpatients](https://me.health.gov.il/mental-health/therapy-rehabilitation/public-care/psychiatric-hospitalization/patient-entitlements/admission-rights/)."
+                },
+                family_hosp_rights: {
+                    title: "Family rights in hospitalization",
+                    aliases: ["family involvement in hospitalization", "family rights during a psychiatric stay"],
+                    text: "When a family member is in a psychiatric hospital, the family is entitled to an update about the admission, to a contact person, and to a meeting with the staff within five days. Information about the patient's condition is given with their consent, except in cases the law allows.\nBefore discharge there is a preparation meeting. Family counseling centers provide support at no charge.\nSource: [Family rights](https://me.health.gov.il/mental-health/therapy-rehabilitation/public-care/psychiatric-hospitalization/family-rights-psychiatric-care/)."
+                },
+                psychiatric_committee: {
+                    title: "Psychiatric committee",
+                    aliases: ["district psychiatric committee", "psychiatric committees"],
+                    text: "A committee of two psychiatrists and a lawyer, which hears an appeal against involuntary hospitalization or compulsory outpatient treatment. Any person may appeal a district psychiatrist's decision. The committee hears an appeal against hospitalization no later than five days, and an appeal against outpatient treatment no later than ten days.\nAt the hearing the person may be represented by a lawyer. The committee's decision can be appealed to the district court.\nSource: [Appeal against involuntary hospitalization, Kol Zchut](https://www.kolzchut.org.il/he/ערעור_על_אשפוז_פסיכיאטרי_כפוי)."
+                },
+                district_psychiatrist: {
+                    title: "District psychiatrist",
+                    aliases: ["district psychiatrist office"],
+                    text: "A psychiatrist appointed by the Ministry of Health in a district. They are authorized to order a compulsory examination, involuntary hospitalization, and compulsory outpatient treatment, under the Treatment of the Mentally Ill Law.\nThe office can be approached with a complaint about a hospital stay or about treatment. The list of offices is on the Ministry of Health site. General information: *5400."
+                },
+                compulsory_outpatient: {
+                    title: "Compulsory outpatient treatment",
+                    aliases: ["compulsory clinic treatment", "outpatient commitment"],
+                    text: "Psychiatric treatment at a clinic, without the person's consent, under a written order of a district psychiatrist or a court order. It can come instead of involuntary hospitalization, or after it. The person continues to live in the community, and must attend the clinic.\nThe order is valid for up to six months, and can be extended. Any person may appeal to the psychiatric committee. There is a right to free legal representation.\nSource: [Compulsory outpatient treatment, Kol Zchut](https://www.kolzchut.org.il/he/טיפול_מרפאתי_כפוי)."
+                },
+                legal_aid_hosp: {
+                    title: "Legal representation in compulsory treatment",
+                    aliases: ["legal aid in hospitalization", "lawyer in involuntary hospitalization"],
+                    text: "Someone in involuntary hospitalization, or in compulsory outpatient treatment, is entitled to a lawyer at the psychiatric committee hearing and on appeal. Representation by the Legal Aid Department is free and has no income test.\nThe hospital or the clinic must tell the person about the right and give them a form. The Legal Aid call center can also be reached at *6405."
+                },
+                alternatives_coordinator: {
+                    title: "Hospital-alternatives coordinator",
+                    aliases: ["alternatives coordinator", "health-fund alternatives coordinator"],
+                    text: "A staff member at the health fund who coordinates an alternative to a full hospital stay: home hospitalization, a balancing home, day treatment, or a crisis team. They check suitability, with the provider and with the home, and accompany the move.\nIt is worth asking the fund who the alternatives coordinator is in the district, and what the referral requires."
+                },
+                dual_diagnosis: {
+                    title: "Dual diagnosis",
+                    aliases: ["dual diagnosis", "mental illness and addiction"],
+                    text: "Living with a mental disorder together with harmful substance use, or with an addiction. The Ministry of Health defines a dual-diagnosis balancing home as a setting for someone with a severe psychiatric disorder and substance abuse.\nThere are dedicated balancing homes, and dedicated clinics. A general balancing home usually does not accept active addiction."
                 }
             };
             Object.keys(TERM_EN).forEach((key) => {
