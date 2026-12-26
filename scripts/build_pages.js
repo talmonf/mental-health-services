@@ -14,7 +14,9 @@
  *   /s/<row>            one per entry
  *   /c/<category>       one per category, /c/<category>/<subsection> for treatments
  *   /term/<slug>        one per glossary term, /terms index
- *   /guides             the app, with the article list in the HTML for a visit without JavaScript
+ *   /guides             the app, with the article list in the HTML for a visit without JavaScript.
+ *                       Home, group pages and /guides carry the article titles and body text
+ *                       in #mh-guide-index, so directory search can return a guide.
  *   /directory          hub linking everything, so nothing is more than two hops from the root
  *   /emergency, /treatment, /rights, /support, /information
  *                       the app itself (a copy of index.html) with that group's own title,
@@ -566,6 +568,71 @@ function loadGuidePagesEn() {
   return loadNamedGuidePages('GUIDE_PAGES_EN');
 }
 
+const GUIDE_INDEX_EMPTY = '<script type="application/json" id="mh-guide-index">[]</script>';
+
+function decodeHtmlEntities(s) {
+  return String(s || '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
+}
+
+function htmlToSearchText(html) {
+  return decodeHtmlEntities(
+    String(html || '')
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+  ).replace(/\s+/g, ' ').trim();
+}
+
+function articleFileFromPath(urlPath) {
+  const clean = String(urlPath || '').replace(/\/+$/, '');
+  if (clean.startsWith('/en/')) return path.join(ROOT, 'en', `${clean.slice(4)}.html`);
+  return path.join(ROOT, `${clean.replace(/^\//, '')}.html`);
+}
+
+/** Title and body text of one search article, for the directory search. */
+function extractArticleSearchText(html, pagePath) {
+  const h1 = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+  const bodyStart = html.indexOf('<div class="scaup-article-body">');
+  const bodyEnd = html.indexOf('<p class="scaup-article-home"', bodyStart);
+  if (!h1) throw new Error(`Guide article ${pagePath} has no h1`);
+  if (bodyStart < 0 || bodyEnd < bodyStart) {
+    throw new Error(`Guide article ${pagePath} is missing the article body`);
+  }
+  const h1Text = htmlToSearchText(h1[1]);
+  const bodyText = htmlToSearchText(html.slice(bodyStart, bodyEnd));
+  if (!h1Text || !bodyText) throw new Error(`Guide article ${pagePath} has empty search text`);
+  return `${h1Text} ${bodyText}`.replace(/\s+/g, ' ').trim();
+}
+
+function loadGuideSearchPages(pages) {
+  return pages.map((page) => {
+    const file = articleFileFromPath(page.path);
+    if (!fs.existsSync(file)) throw new Error(`Guide article missing: ${page.path} (${file})`);
+    const html = fs.readFileSync(file, 'utf8');
+    return { path: page.path, title: page.title, text: extractArticleSearchText(html, page.path) };
+  });
+}
+
+function guideIndexPayload() {
+  const he = loadGuideSearchPages(loadGuidePages()).slice().sort((a, b) => a.title.localeCompare(b.title, 'he'));
+  const en = loadGuideSearchPages(loadGuidePagesEn()).slice().sort((a, b) => a.title.localeCompare(b.title, 'en'));
+  return JSON.stringify({ he, en }).replace(/</g, '\\u003c');
+}
+
+function fillGuideIndex(html, label) {
+  const count = html.split(GUIDE_INDEX_EMPTY).length - 1;
+  if (count !== 1) throw new Error(`${label}: expected one empty mh-guide-index, found ${count}`);
+  return html.replace(GUIDE_INDEX_EMPTY, `<script type="application/json" id="mh-guide-index">${guideIndexPayload()}</script>`);
+}
+
 /** Hebrew guide links under a term or a category. One guide that is about the term uses the bare phrase. */
 function renderGuideHtml(guides, { bareSingle = false } = {}) {
   const list = (Array.isArray(guides) ? guides : []).filter((g) => g && g.href && g.label);
@@ -588,7 +655,6 @@ const GUIDES_LEDE = 'מדריכים קצרים על מצבים נפשיים, ע�
 function renderGuidesAppPage(ctx) {
   const { html } = ctx;
   const pages = loadGuidePages().slice().sort((a, b) => a.title.localeCompare(b.title, 'he'));
-  const pagesEn = loadGuidePagesEn().slice().sort((a, b) => a.title.localeCompare(b.title, 'en'));
   const url = `${T.SITE}/guides`;
   const siteTitle = 'מדריך בריאות הנפש בישראל';
   const title = `מדריכים | ${siteTitle}`;
@@ -598,11 +664,6 @@ function renderGuidesAppPage(ctx) {
 <div class="mh-group-lede"><p>${esc(GUIDES_LEDE)}</p></div>
 <ul class="entry-list">${items}</ul>
 </article>`;
-  const payload = JSON.stringify({
-    he: pages.map((p) => ({ path: p.path, title: p.title })),
-    en: pagesEn.map((p) => ({ path: p.path, title: p.title })),
-  }).replace(/</g, '\\u003c');
-
   const subs = [
     [/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`],
     [/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(GUIDES_LEDE)}">`],
@@ -630,10 +691,7 @@ function renderGuidesAppPage(ctx) {
   if (markerCount !== 1) throw new Error(`Guides page: expected one ${marker} in index.html, found ${markerCount}`);
   out = out.replace(marker, () => article);
 
-  const indexMarker = '<script type="application/json" id="mh-guide-index">[]</script>';
-  const indexCount = out.split(indexMarker).length - 1;
-  if (indexCount !== 1) throw new Error(`Guides page: expected one empty mh-guide-index, found ${indexCount}`);
-  out = out.replace(indexMarker, `<script type="application/json" id="mh-guide-index">${payload}</script>`);
+  out = fillGuideIndex(out, 'Guides page');
 
   const crisisH1 = '<h1 style="font-size:1.1rem;color:#c0392b;margin:0 0 8px">במצב משבר — עזרה מיידית</h1>';
   if (!out.includes(crisisH1)) throw new Error('Guides page: noscript crisis heading not found');
@@ -1093,7 +1151,7 @@ function renderGroupAppPage(ctx, groupId, slug) {
     noscriptLead,
     '<p>רשימת השירותים בעמוד הזה כתובה למטה גם בלי JavaScript. חיפוש וסינון דורשים JavaScript. עמודים נפרדים:</p>'
   );
-  return out;
+  return fillGuideIndex(out, `Group page /${slug}`);
 }
 
 // ---------------------------------------------------------------- sitemap
@@ -1207,7 +1265,7 @@ function build(outRoot, data = load()) {
   const lastmod = isoDate(data.LAST_UPDATED) || new Date().toISOString().slice(0, 10);
   fs.writeFileSync(path.join(outRoot, 'sitemap.xml'), renderSitemap(urls, lastmod), 'utf8');
 
-  const homeCompiled = publishCompiledHome(outRoot, data.html);
+  const homeCompiled = publishCompiledHome(outRoot, fillGuideIndex(data.html, 'Home page'));
   return { data, written, urls, emittedPhones, withheld, holdout, hidden, homeCompiled };
 }
 
@@ -1362,6 +1420,50 @@ function assertGroupPagesAreStatic(outRoot, data) {
   }
 }
 
+function readGuideIndex(html) {
+  const m = html.match(/<script type="application\/json" id="mh-guide-index">([\s\S]*?)<\/script>/);
+  if (!m) return null;
+  return JSON.parse(m[1]);
+}
+
+function guideIndexProblems(html, label) {
+  const problems = [];
+  let payload;
+  try {
+    payload = readGuideIndex(html);
+  } catch (_) {
+    problems.push(`${label}: guide index is not JSON`);
+    return problems;
+  }
+  if (!payload || !Array.isArray(payload.he) || !payload.he.length) {
+    problems.push(`${label}: guide index is empty`);
+    return problems;
+  }
+  if (!Array.isArray(payload.en) || !payload.en.length) problems.push(`${label}: English guide index is empty`);
+  const missingHe = payload.he.filter((page) => !page || typeof page.text !== 'string' || !page.text.trim());
+  const missingEn = (payload.en || []).filter((page) => !page || typeof page.text !== 'string' || !page.text.trim());
+  if (missingHe.length) problems.push(`${label}: ${missingHe.length} Hebrew guides have no search text`);
+  if (missingEn.length) problems.push(`${label}: ${missingEn.length} English guides have no search text`);
+  if (!payload.he.some((page) => String(page.text || '').includes('גזלייטינג'))) {
+    problems.push(`${label}: gaslighting article text is missing from the guide index`);
+  }
+  return problems;
+}
+
+function assertGuideSearchIndex(outRoot, homeCompiled) {
+  const problems = [];
+  const pages = [
+    ['guides/index.html', '/guides'],
+    ['treatment/index.html', '/treatment'],
+  ];
+  if (homeCompiled) pages.unshift(['index.html', '/']);
+  for (const [rel, label] of pages) {
+    const html = fs.readFileSync(path.join(outRoot, rel), 'utf8');
+    problems.push(...guideIndexProblems(html, label));
+  }
+  if (problems.length) throw new Error(`Guide search index:\n  ${problems.join('\n  ')}`);
+}
+
 function assertHomeIsCompiled(outRoot) {
   const html = fs.readFileSync(path.join(outRoot, 'index.html'), 'utf8');
   const problems = [];
@@ -1370,6 +1472,7 @@ function assertHomeIsCompiled(outRoot) {
   if (!html.includes(COMPILED_APP)) problems.push('missing /mh-app.js');
   if (!html.includes('class="mh-boot"')) problems.push('missing the loading line');
   if (html.length > 500000) problems.push(`is ${html.length} bytes; the app source should not be in the download`);
+  problems.push(...guideIndexProblems(html, '/'));
   if (problems.length) throw new Error(`Home page:\n  ${problems.join('\n  ')}`);
   return html.length;
 }
@@ -1532,6 +1635,7 @@ async function main() {
   const phoneCount = assertPhonesCameFromData(data, emittedPhones);
   assertEmergencyReachable(written);
   assertGroupPagesAreStatic(outRoot, data);
+  assertGuideSearchIndex(outRoot, homeCompiled);
   const referralKnown = assertReferralCodesValid(data);
   const groupPaths = Object.values(data.MH_GROUP_SLUGS || {}).map((slug) => `/${slug}`);
   assertGroupRedirects(data, urls);
