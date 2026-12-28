@@ -1,18 +1,23 @@
 ---
-description: Place a new Scaup article on the glossary and on directory categories. Use when the user says a Scaup article arrived, or when articles:pending lists any guide.
+description: Full checklist for a new Scaup article: catalog, restyle, English page, glossary and category links, LAST_UPDATED, and the audit entry. Use when the user uploads or says a Scaup article arrived, or when articles:pending lists any guide.
 alwaysApply: false
 ---
 
 # A new Scaup article
 
-The guides index updates on the next build. Glossary and category links stay a reading: attach the article only when it is about that term or category, or is the next page a reader of that term needs. A mention of CBT, EMDR, medication, a helpline, or a clinic does not add the article there.
+Follow this checklist every time a Scaup article is uploaded, or `npm run articles:pending` lists any path. The guides index updates on the next build.
 
-When a new Scaup article arrives, or `npm run articles:pending` lists any path:
+Glossary and category links stay a reading: attach the article only when it is about that term or category, or is the next page a reader of that term needs. A mention of CBT, EMDR, medication, a helpline, or a clinic does not add the article there.
+
+## Checklist
 
 1. Run `npm run articles:add`, then `npm run articles:pending`.
 2. Read each pending article.
-3. Propose the glossary terms and the categories, with the short Hebrew and English labels, before editing. Wait for a yes or a correction. If the article has no honest home, propose a line in `scripts/guide_index_only.json` instead of a link.
-4. After approval, add the `guides` entries on the terms and categories, set `LAST_UPDATED`, and update the skip file only when the article is not linked.
-5. Propose the audit entry for that article and wait, the same way as any other visitor-facing change.
+3. Restyle the Hebrew page to match the existing guides. Copy the layout from a finished page such as `dopamine-and-mood-explained.html`: Heebo, the white card on `#f0f2f5`, the blue title, hreflang `he` and `en`, and nav לדף הבית / מדריכים (`/guides?lang=he`) / English (`/en/<slug>`), at the top and at the bottom. Keep the Hebrew body and the original Hebrew `/term/…` and category links. Keep `/article-analytics.js`.
+4. Write `en/<slug>.html` in that same layout (`html lang="en" dir="ltr"`). Nav is Home (`/en`) / Guides (`/guides?lang=en`) / עברית (the Hebrew slug). Translate the article faithfully. English internal links use `glossary?term=KEY&lang=en` (underscore keys) and `treatment?section=…&lang=en`, `emergency?section=emergency&lang=en`, or `rights?section=…&lang=en`. A Hebrew name stays in parentheses: health fund (קופת החולים), ERAN (ער״ן), SAHAR (סה״ר).
+5. Run `npm run articles:add` again so `GUIDE_PAGES_EN` in `lib/guide-pages.ts` picks up the English title. Then run `npm run articles:pending`.
+6. Propose the glossary terms and the categories, with the short Hebrew and English labels, before editing. Wait for a yes or a correction. If the article has no honest home, propose a line in `scripts/guide_index_only.json` instead of a link.
+7. After approval, add a `MH_GUIDES` entry `{ href, label, labelEn }` in `index.html` and the `guides` entries on the terms and categories. Set `LAST_UPDATED` to today's date as `DD.MM.YYYY`. Update the skip file only when the article is not linked.
+8. Propose the audit entry and wait, the same way as any other visitor-facing change. After approval, write the numbered migration and register it as `[ ]` in `scripts/database_updates_master.sql`. Never mark it `[x]`.
 
-Do not place the links before that yes. Do not re-seed the glossary.
+Do not place the glossary or category links before that yes. Do not re-seed the glossary. Do not leave a new Hebrew page in the original Scaup markup, and do not skip the English page.

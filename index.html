@@ -3556,7 +3556,9 @@
             child: { href: '/helping-child-teen-emotional-distress-israel', label: 'ילד או נער במצוקה', labelEn: 'A child or teenager in distress' },
             sleep: { href: '/insomnia-sleep-problems-mental-health', label: 'שינה ונדודי שינה', labelEn: 'Sleep and insomnia' },
             dopamine: { href: '/dopamine-and-mood-explained', label: 'דופמין ומצב רוח', labelEn: 'Dopamine and mood' },
-            dopamineAdhd: { href: '/dopamine-and-mood-explained', label: 'דופמין, מוטיבציה וקשב', labelEn: 'Dopamine, motivation, and attention' }
+            dopamineAdhd: { href: '/dopamine-and-mood-explained', label: 'דופמין, מוטיבציה וקשב', labelEn: 'Dopamine, motivation, and attention' },
+            hmoPrivate: { href: '/hmo-vs-private-mental-health-treatment-israel', label: 'קופה או טיפול פרטי', labelEn: 'Health fund or private treatment' },
+            professions: { href: '/psychiatrist-vs-psychologist-vs-social-worker', label: 'פסיכיאטר, פסיכולוג או עובד סוציאלי', labelEn: 'Psychiatrist, psychologist, or social worker' }
         };
 
         const DATA = {
@@ -3730,7 +3732,7 @@
          RONI_806
         ]},
 
-         "hmo": {"icon": "🏥", "title": "קופות חולים", "titleEn": "Health Funds", "desc": "מוקדי הקופות לבריאות הנפש", "intro": "קופות החולים מספקות לחבריהן שירותי בריאות נפש רחבים. להלן מוקדי הקופות למידע, תיאום והפניה. בין השירותים הנוספים שמכוסים דרך הקופה:", "sectionLinks": [
+         "hmo": {"icon": "🏥", "title": "קופות חולים", "titleEn": "Health Funds", "desc": "מוקדי הקופות לבריאות הנפש", "guides": [MH_GUIDES.hmoPrivate], "intro": "קופות החולים מספקות לחבריהן שירותי בריאות נפש רחבים. להלן מוקדי הקופות למידע, תיאום והפניה. בין השירותים הנוספים שמכוסים דרך הקופה:", "sectionLinks": [
          {"label": "מרפאות בריאות הנפש", "target": "mh_clinics"},
          {"label": "אשפוז יום פסיכיאטרי", "target": "day_care"},
          {"label": "חלופות אשפוז", "target": "alternatives"}
@@ -3860,7 +3862,7 @@
          {"row":74,"org":"חברת נתן","svc":"שיקום בקהילה למתמודדי נפש: דיור, חונכות, סומכות וליווי בלימודים. בקהילה.","meeting":"in_person","target":"","region":"כל הארץ","cost":"סל שיקום, אגף השיקום, או פרטי","specialty":"","approaches":"","notes":"","languages":"","diseases":"","phone":"072-3926558","phoneLabel":"מוקד","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false,"web":"https://nathan.co.il/%d7%a9%d7%99%d7%a7%d7%95%d7%9d-%d7%95%d7%91%d7%a8%d7%99%d7%90%d7%95%d7%aa-%d7%94%d7%a0%d7%a4%d7%a9/","add":""}
         ]}, 
          
-         "therapists": {"icon": "💊", "title": "איתור מטפלים", "titleEn": "Finding a Practitioner", "desc": "אינדקסי מטפלים", "guides": [MH_GUIDES.psych], "services": [
+         "therapists": {"icon": "💊", "title": "איתור מטפלים", "titleEn": "Finding a Practitioner", "desc": "אינדקסי מטפלים", "guides": [MH_GUIDES.psych, MH_GUIDES.professions, MH_GUIDES.hmoPrivate], "services": [
          {"row":16,"org":"פורטל בריאות הנפש בישראל","svc":"מידע על שירותי בריאות הנפש, ואינדקס מטפלים.","target":"","region":"כל הארץ","cost":"","specialty":"","approaches":"","languages":"","diseases":"","notes":"","meeting":"","web":"https://www.mh-israel.co.il/","phone":"","phoneLabel":"","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
          {"row":19,"org":"בטיפולנט","svc":"רשימת מענים נפשיים לחיילי סדיר, למילואים ולמשוחררים, וגם למשפחות.","target":"חיילי סדיר, מילואים ומשוחררים, ובני משפחה","region":"כל הארץ","cost":"","specialty":"","approaches":"","languages":"","diseases":"","notes":"ההמלצה בעמוד היא לפנות קודם למענים של הצבא. הקווים עצמם בכרטיסים נפרדים.","meeting":"","web":"https://www.betipulnet.co.il/articles/%D7%97%D7%A8%D7%93%D7%94_%D7%95%D7%A4%D7%95%D7%A1%D7%98_%D7%98%D7%A8%D7%90%D7%95%D7%9E%D7%94_%D7%A2%D7%9C_%D7%A8%D7%A7%D7%A2_%D7%9C%D7%90%D7%95%D7%9E%D7%99/","phone":"","phoneLabel":"","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
          {"row":37,"org":"רקליני","svc":"אינדקס מטפלים קליניים עם תואר שני טיפולי: פסיכולוגים, עובדים סוציאליים, מטפלים באמצעות אמנויות וקרימינולוגים קליניים.","phone":"","web":"https://www.raclini.co.il/","target":"","region":"","cost":"","specialty":"","notes":"","languages":"","diseases":"","add":"","founded":"","meeting":"","approaches":"","phoneLabel":"","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"email":"","emailLabel":"","emailShowAddress":false,"email2":"","emailLabel2":"","emailShowAddress2":false,"whatsapp":"","whatsappLabel":""},
@@ -6446,7 +6448,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 });
                 return targets;
             }, [data]);
-            const LAST_UPDATED = "26.12.2026";
+            const LAST_UPDATED = "28.12.2026";
             const dateRank = (value) => {
                 const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(value || '').trim());
                 if (!match) return null;
@@ -6662,7 +6664,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     text: "רופא מומחה בבריאות הנפש בעל רישיון לרפואה. הפסיכיאטר יכול לאבחן הפרעות נפשיות, לרשום תרופות פסיכיאטריות, ולבצע טיפולים פסיכותרפויטיים.\nההפניה לפסיכיאטר נעשית בדרך כלל דרך רופא משפחה. ניתן לקבל טיפול דרך קופות החולים (מסובסד) או באופן פרטי.\nחשוב להבדיל בין פסיכיאטר לפסיכולוג - פסיכיאטר הוא רופא ויכול לרשום תרופות.",
                     category: "professionals",
                     related: ["psychologist", "therapy", "medication"],
-                    guides: [{ ...MH_GUIDES.psych, about: true }]
+                    guides: [{ ...MH_GUIDES.psych, about: true }, { ...MH_GUIDES.professions, about: true }]
                 },
                 psychologist: {
                     title: "פסיכולוג קליני",
@@ -6670,14 +6672,15 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     text: "מטפל נפשי בעל תואר שני או שלישי בפסיכולוגיה קלינית. הפסיכולוג הקליני יכול לבצע אבחונים פסיכולוגיים, טיפולים פסיכותרפויטיים, אך לא יכול לרשום תרופות.\nההכשרה כוללת התמחות קלינית מעמיקה. ניתן לקבל טיפול דרך קופות החולים (מסובסד עם הפניה) או באופן פרטי.\nחשוב לבדוק שהמטפל רשום בפנקס הפסיכולוגים של משרד הבריאות.",
                     category: "professionals",
                     related: ["psychiatrist", "therapy", "cbt", "psychodynamic"],
-                    guides: [{ ...MH_GUIDES.psych, about: true }]
+                    guides: [{ ...MH_GUIDES.psych, about: true }, { ...MH_GUIDES.professions, about: true }]
                 },
                 social_worker: {
                     title: "עובד סוציאלי פסיכיאטרי",
                     aliases: ["עובד סוציאלי", "עובדת סוציאלית", "עובדים סוציאליים", "עו\"ס", "עו״ס"],
                     text: "עובד סוציאלי בעל הכשרה מיוחדת בבריאות הנפש. העובד הסוציאלי מסייע במיצוי זכויות, ליווי במערכות השונות, טיפול בשיחה (פסיכותרפיה), וקשר עם משפחה וקהילה.\nעובדים סוציאליים פסיכיאטריים עובדים בבתי חולים, מרפאות בריאות הנפש, וסל שיקום. חלקם בעלי תואר שני (MSW) ומתמחים בטיפול קליני.",
                     category: "professionals",
-                    related: ["rights_utilization", "rehab_basket", "therapy"]
+                    related: ["rights_utilization", "rehab_basket", "therapy"],
+                    guides: [{ ...MH_GUIDES.professions, about: true }]
                 },
                 art_therapist: {
                     title: "מטפל באמנויות",
@@ -6804,7 +6807,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     aliases: ["קופת החולים", "קופות חולים", "קופות החולים"],
                     text: "ארגון בריאות המספק שירותי רפואה וביטוח בריאות לתושבי ישראל. קיימות 4 קופות חולים: כללית, מכבי, מאוחדת, ולאומית.\nכל קופת חולים מספקת שירותי בריאות הנפש כולל: מרפאות בריאות הנפש, פסיכיאטרים, פסיכולוגים, וטיפולים פסיכותרפויטיים. השירותים מסובסדים עם הפניה מרופא משפחה.\nכל קופה מציעה גם שירותי חירום נפשיים.",
                     category: "hmo",
-                    related: ["clalit", "maccabi", "meuhedet", "leumit", "mental_health_clinic"]
+                    related: ["clalit", "maccabi", "meuhedet", "leumit", "mental_health_clinic"],
+                    guides: [{ ...MH_GUIDES.hmoPrivate, about: true }]
                 },
                 clalit: {
                     title: "כללית",
@@ -7017,7 +7021,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     text: "הרופא הראשוני בקופת החולים. אפשר לפנות אליו עם קושי נפשי: הוא יכול לתת טיפול תרופתי ראשוני, להפנות לפסיכיאטר, לפסיכולוג או למרפאת בריאות הנפש, ולעזור בטפסים ובאישורים.\nלחלק משירותי בריאות הנפש צריך הפניה ממנו, ולחלקם אפשר לפנות ישירות.",
                     category: "hmo",
                     related: ["hmo", "mental_health_clinic", "psychiatrist", "form17"],
-                    guides: [MH_GUIDES.psych],
+                    guides: [MH_GUIDES.psych, MH_GUIDES.professions],
                     aliases: ["רופא משפחה", "רופאת משפחה", "רופא המשפחה"]
                 },
                 rehab_committee: {

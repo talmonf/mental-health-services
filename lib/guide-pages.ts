@@ -28,6 +28,8 @@ export const GUIDE_PAGES: GuidePage[] = [
   { path: '/coping-with-social-anxiety-guide', title: 'חרדה חברתית: סימנים, טיפול ולמי פונים' },
   { path: '/eating-disorders-signs-treatment-where-to-turn', title: 'איך מתמודדים עם הפרעת אכילה: סימנים, סוגי טיפול ולמי פונים' },
   { path: '/dopamine-and-mood-explained', title: 'דופמין ומצב רוח: מה זה אומר ומתי פונים לעזרה' },
+  { path: '/hmo-vs-private-mental-health-treatment-israel', title: 'קופת חולים מול טיפול פרטי בבריאות הנפש: איך בוחרים, מה עולה ומה אפשר לקבל בהחזר' },
+  { path: '/psychiatrist-vs-psychologist-vs-social-worker', title: 'הבדלים בין פסיכיאטר, פסיכולוג ועובד סוציאלי: למי פונים קודם' },
 ];
 
 export const GUIDE_PAGES_EN: GuidePage[] = [
@@ -50,6 +52,8 @@ export const GUIDE_PAGES_EN: GuidePage[] = [
   { path: '/en/panic-attack-vs-heart-attack-what-to-do', title: 'A panic attack or a heart attack: how to tell them apart' },
   { path: '/en/postpartum-depression-guide', title: 'Postpartum depression: signs, when to get help, and where to turn' },
   { path: '/en/psychologist-psychiatrist-difference-israel', title: 'Psychologist or psychiatrist: the difference, and who to see' },
+  { path: '/en/hmo-vs-private-mental-health-treatment-israel', title: 'Health fund or private mental-health treatment: how to choose, what it costs, and what can be reimbursed' },
+  { path: '/en/psychiatrist-vs-psychologist-vs-social-worker', title: 'Psychiatrist, psychologist, and social worker: the differences, and who to see first' },
 ];
 
 const GUIDE_BY_PATH = new Map([...GUIDE_PAGES, ...GUIDE_PAGES_EN].map((page) => [page.path, page]));

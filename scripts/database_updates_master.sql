@@ -1,3 +1,4 @@
+[x] 185_scaup_guides_hmo_professions.sql
 [x] 184_search_includes_guides.sql
 [x] 183_roni_center.sql
 [x] 182_webinar_cards.sql
