@@ -1,3 +1,4 @@
+[x] 186_scaup_guide_mod_rehab.sql
 [x] 185_scaup_guides_hmo_professions.sql
 [x] 184_search_includes_guides.sql
 [x] 183_roni_center.sql

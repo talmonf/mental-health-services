@@ -3558,7 +3558,8 @@
             dopamine: { href: '/dopamine-and-mood-explained', label: 'דופמין ומצב רוח', labelEn: 'Dopamine and mood' },
             dopamineAdhd: { href: '/dopamine-and-mood-explained', label: 'דופמין, מוטיבציה וקשב', labelEn: 'Dopamine, motivation, and attention' },
             hmoPrivate: { href: '/hmo-vs-private-mental-health-treatment-israel', label: 'קופה או טיפול פרטי', labelEn: 'Health fund or private treatment' },
-            professions: { href: '/psychiatrist-vs-psychologist-vs-social-worker', label: 'פסיכיאטר, פסיכולוג או עובד סוציאלי', labelEn: 'Psychiatrist, psychologist, or social worker' }
+            professions: { href: '/psychiatrist-vs-psychologist-vs-social-worker', label: 'פסיכיאטר, פסיכולוג או עובד סוציאלי', labelEn: 'Psychiatrist, psychologist, or social worker' },
+            modRehab: { href: '/defense-ministry-rehabilitation-mental-injury-guide', label: 'שיקום משרד הביטחון', labelEn: 'Ministry of Defense rehabilitation' }
         };
 
         const DATA = {
@@ -3676,7 +3677,7 @@
          {"row":61,"org":"קשובים, בית חם","svc":"מידע ותמיכה למי שנתקל בקושי נפשי. בטלפון.","target":"","region":"כל הארץ","cost":"","specialty":"","approaches":"","languages":"","diseases":"","notes":"קו לגברים, אוזן קשבת, וקו לנשים, מלב אל לב. המענה דיסקרטי, מאנשי מקצוע.","meeting":"","web":"https://www.bayit-cham.org.il/%D7%A7%D7%95%D7%95%D7%99-%D7%99%D7%99%D7%A2%D7%95%D7%A5-%D7%A7%D7%A9%D7%95%D7%91%D7%99%D7%9D/","add":"","addLabel":"","phone":"*9518","phoneLabel":"קשובים","phoneShowNumber":false,"phone2":"1599-510-550","phoneLabel2":"קשובים","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
          {"row":62,"org":"מרפאות בית חם","svc":"אבחון וטיפול נפשי, בצוות של פסיכיאטרים, פסיכולוגים ועובדים סוציאליים. במרפאה.","target":"מבוגרים וילדים","region":"ירושלים, בית שמש, בני ברק, אלעד, מעלה אדומים","cost":"בהסדר עם קופות החולים.","specialty":"","approaches":"","languages":"","diseases":"","notes":"גם תוכנית נוויגייט אחרי משבר פסיכוטי ראשון. הכתובת והטלפון של כל סניף בדף המרפאות. קו קשובים והעמותה בכרטיסים נפרדים.","meeting":"in_person","web":"https://www.bayit-cham.org.il/%d7%9e%d7%a8%d7%a4%d7%90%d7%aa-%d7%93%d7%a8%d7%95%d7%a8/","add":"","addLabel":"","phone":"1599-510-550","phoneLabel":"מרפאות","phoneShowNumber":false,"phone2":"*9518","phoneLabel2":"ייעוץ","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false,"ownership":"nonprofit"}]}, 
          
-         "mod": {"icon": "🎖️", "title": "משרד הבטחון", "titleEn": "Ministry of Defense", "desc": "שירותים לחיילים ונכים", "services": [
+         "mod": {"icon": "🎖️", "title": "משרד הבטחון", "titleEn": "Ministry of Defense", "desc": "שירותים לחיילים ונכים", "guides": [MH_GUIDES.modRehab], "services": [
          MOD_MT_357,
          MOD_MT_359,
          MOD_MT_360,
@@ -6448,7 +6449,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 });
                 return targets;
             }, [data]);
-            const LAST_UPDATED = "28.12.2026";
+            const LAST_UPDATED = "29.12.2026";
             const dateRank = (value) => {
                 const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(value || '').trim());
                 if (!match) return null;
@@ -7000,7 +7001,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     phoneLabel2: "נפש אחת",
                     web: "https://shikum.mod.gov.il/",
                     related: ["ptsd", "safe_house", "trauma", "one_soul"],
-                    aliases: ["אגף השיקום", "משרד הביטחון", "משרד הבטחון", "נכי צה\"ל", "נפש אחת"]
+                    aliases: ["אגף השיקום", "משרד הביטחון", "משרד הבטחון", "נכי צה\"ל", "נפש אחת"],
+                    guides: [{ ...MH_GUIDES.modRehab, about: true }]
                 },
                 one_soul: {
                     title: "רפורמת נפש אחת",
@@ -7014,7 +7016,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     web2: "https://shikum.mod.gov.il/about/one-soul",
                     webLabel2: "באתר אגף השיקום",
                     related: ["mod_rehab", "btl", "ptsd"],
-                    aliases: ["רפורמת \"נפש אחת\""]
+                    aliases: ["רפורמת \"נפש אחת\""],
+                    guides: [{ ...MH_GUIDES.modRehab, about: true }]
                 },
                 family_doctor: {
                     title: "רופא משפחה",

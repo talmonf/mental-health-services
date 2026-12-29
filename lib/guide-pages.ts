@@ -30,6 +30,7 @@ export const GUIDE_PAGES: GuidePage[] = [
   { path: '/dopamine-and-mood-explained', title: 'דופמין ומצב רוח: מה זה אומר ומתי פונים לעזרה' },
   { path: '/hmo-vs-private-mental-health-treatment-israel', title: 'קופת חולים מול טיפול פרטי בבריאות הנפש: איך בוחרים, מה עולה ומה אפשר לקבל בהחזר' },
   { path: '/psychiatrist-vs-psychologist-vs-social-worker', title: 'הבדלים בין פסיכיאטר, פסיכולוג ועובד סוציאלי: למי פונים קודם' },
+  { path: '/defense-ministry-rehabilitation-mental-injury-guide', title: 'איך מקבלים סיוע מאגף השיקום במשרד הביטחון בגלל פגיעה נפשית: מדריך צעד אחר צעד' },
 ];
 
 export const GUIDE_PAGES_EN: GuidePage[] = [
@@ -54,6 +55,7 @@ export const GUIDE_PAGES_EN: GuidePage[] = [
   { path: '/en/psychologist-psychiatrist-difference-israel', title: 'Psychologist or psychiatrist: the difference, and who to see' },
   { path: '/en/hmo-vs-private-mental-health-treatment-israel', title: 'Health fund or private mental-health treatment: how to choose, what it costs, and what can be reimbursed' },
   { path: '/en/psychiatrist-vs-psychologist-vs-social-worker', title: 'Psychiatrist, psychologist, and social worker: the differences, and who to see first' },
+  { path: '/en/defense-ministry-rehabilitation-mental-injury-guide', title: 'How to get help from the Rehabilitation Department at the Ministry of Defense for a mental injury: a step-by-step guide' },
 ];
 
 const GUIDE_BY_PATH = new Map([...GUIDE_PAGES, ...GUIDE_PAGES_EN].map((page) => [page.path, page]));
