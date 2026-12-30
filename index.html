@@ -3560,7 +3560,8 @@
             dopamineAdhd: { href: '/dopamine-and-mood-explained', label: 'דופמין, מוטיבציה וקשב', labelEn: 'Dopamine, motivation, and attention' },
             hmoPrivate: { href: '/hmo-vs-private-mental-health-treatment-israel', label: 'קופה או טיפול פרטי', labelEn: 'Health fund or private treatment' },
             professions: { href: '/psychiatrist-vs-psychologist-vs-social-worker', label: 'פסיכיאטר, פסיכולוג או עובד סוציאלי', labelEn: 'Psychiatrist, psychologist, or social worker' },
-            modRehab: { href: '/defense-ministry-rehabilitation-mental-injury-guide', label: 'שיקום משרד הביטחון', labelEn: 'Ministry of Defense rehabilitation' }
+            modRehab: { href: '/defense-ministry-rehabilitation-mental-injury-guide', label: 'שיקום משרד הביטחון', labelEn: 'Ministry of Defense rehabilitation' },
+            couples: { href: '/ai-answer-8mkbmj', label: 'טיפול זוגי', labelEn: 'Couples therapy' }
         };
 
         const DATA = {
@@ -3864,7 +3865,7 @@
          {"row":74,"org":"חברת נתן","svc":"שיקום בקהילה למתמודדי נפש: דיור, חונכות, סומכות וליווי בלימודים. בקהילה.","meeting":"in_person","target":"","region":"כל הארץ","cost":"סל שיקום, אגף השיקום, או פרטי","specialty":"","approaches":"","notes":"","languages":"","diseases":"","phone":"072-3926558","phoneLabel":"מוקד","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false,"web":"https://nathan.co.il/%d7%a9%d7%99%d7%a7%d7%95%d7%9d-%d7%95%d7%91%d7%a8%d7%99%d7%90%d7%95%d7%aa-%d7%94%d7%a0%d7%a4%d7%a9/","add":""}
         ]}, 
          
-         "therapists": {"icon": "💊", "title": "איתור מטפלים", "titleEn": "Finding a Practitioner", "desc": "אינדקסי מטפלים", "guides": [MH_GUIDES.psych, MH_GUIDES.professions, MH_GUIDES.hmoPrivate], "services": [
+         "therapists": {"icon": "💊", "title": "איתור מטפלים", "titleEn": "Finding a Practitioner", "desc": "אינדקסי מטפלים", "guides": [MH_GUIDES.psych, MH_GUIDES.professions, MH_GUIDES.hmoPrivate, MH_GUIDES.couples], "services": [
          {"row":16,"org":"פורטל בריאות הנפש בישראל","svc":"מידע על שירותי בריאות הנפש, ואינדקס מטפלים.","target":"","region":"כל הארץ","cost":"","specialty":"","approaches":"","languages":"","diseases":"","notes":"","meeting":"","web":"https://www.mh-israel.co.il/","phone":"","phoneLabel":"","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
          {"row":19,"org":"בטיפולנט","svc":"רשימת מענים נפשיים לחיילי סדיר, למילואים ולמשוחררים, וגם למשפחות.","target":"חיילי סדיר, מילואים ומשוחררים, ובני משפחה","region":"כל הארץ","cost":"","specialty":"","approaches":"","languages":"","diseases":"","notes":"ההמלצה בעמוד היא לפנות קודם למענים של הצבא. הקווים עצמם בכרטיסים נפרדים.","meeting":"","web":"https://www.betipulnet.co.il/articles/%D7%97%D7%A8%D7%93%D7%94_%D7%95%D7%A4%D7%95%D7%A1%D7%98_%D7%98%D7%A8%D7%90%D7%95%D7%9E%D7%94_%D7%A2%D7%9C_%D7%A8%D7%A7%D7%A2_%D7%9C%D7%90%D7%95%D7%9E%D7%99/","phone":"","phoneLabel":"","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
          {"row":37,"org":"רקליני","svc":"אינדקס מטפלים קליניים עם תואר שני טיפולי: פסיכולוגים, עובדים סוציאליים, מטפלים באמצעות אמנויות וקרימינולוגים קליניים.","phone":"","web":"https://www.raclini.co.il/","target":"","region":"","cost":"","specialty":"","notes":"","languages":"","diseases":"","add":"","founded":"","meeting":"","approaches":"","phoneLabel":"","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"email":"","emailLabel":"","emailShowAddress":false,"email2":"","emailLabel2":"","emailShowAddress2":false,"whatsapp":"","whatsappLabel":""},
@@ -6450,7 +6451,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 });
                 return targets;
             }, [data]);
-            const LAST_UPDATED = "29.12.2026";
+            const LAST_UPDATED = "30.12.2026";
             const dateRank = (value) => {
                 const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(value || '').trim());
                 if (!match) return null;
@@ -6573,7 +6574,8 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     title: "טיפול זוגי",
                     text: "טיפול פסיכותרפויטי לזוגות המתמודדים עם קשיים ביחסים, תקשורת, או התמודדות משותפת עם משבר נפשי של אחד מבני הזוג. הטיפול מסייע בשיפור התקשורת, פתרון קונפליקטים, וחיזוק הקשר.\nמתאים גם לזוגות שבהם אחד מבני הזוג מתמודד עם מגבלה נפשית ומעוניינים לתמוך זה בזה טוב יותר.",
                     category: "treatment",
-                    related: ["therapy", "family_therapy"]
+                    related: ["therapy", "family_therapy"],
+                    guides: [{ ...MH_GUIDES.couples, about: true }]
                 },
                 family_therapy: {
                     title: "טיפול משפחתי",
