@@ -95,6 +95,16 @@
       "source": "/care",
       "destination": "/personal-file",
       "permanent": true
+    },
+    {
+      "source": "/ai-answer-8mkbmj",
+      "destination": "/where-to-find-couples-therapy",
+      "permanent": true
+    },
+    {
+      "source": "/en/ai-answer-8mkbmj",
+      "destination": "/en/where-to-find-couples-therapy",
+      "permanent": true
     }
   ],
   "headers": [
