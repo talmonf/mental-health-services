@@ -1,3 +1,4 @@
+[x] 189_tipul_mehubar.sql
 [x] 188_scaup_guide_couples.sql
 [x] 187_drtal_card.sql
 [x] 186_scaup_guide_mod_rehab.sql
