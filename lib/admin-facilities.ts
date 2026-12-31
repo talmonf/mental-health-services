@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Client } from 'pg';
-import { getAuthFromRequest, originAllowed, parseJsonBody } from './auth';
+import { getAuthFromRequest, originAllowed, parseJsonBody, sessionAndPasswordStillValid } from './auth';
 import {
   ALTERNATIVE_TYPES,
   FACILITY_KINDS,
@@ -90,6 +90,7 @@ export async function handleAdminFacilities(req: VercelRequest, res: VercelRespo
   const client = pgClient();
   try {
     await client.connect();
+    if (!(await sessionAndPasswordStillValid(client, user))) return json(res, 401, { error: 'Unauthorized' });
     if (!(await userIsAdmin(client, user.id))) return json(res, 403, { error: 'Forbidden' });
 
     if (req.method === 'GET') {

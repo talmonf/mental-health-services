@@ -12,6 +12,7 @@ import {
   getOAuthStateFromRequest,
   originAllowed,
   parseJsonBody,
+  sessionAndPasswordStillValid,
   setOAuthCookie,
   signOAuthState,
   type JwtUser,
@@ -87,6 +88,7 @@ async function withAdmin(
   const client = pgClient();
   try {
     await client.connect();
+    if (!(await sessionAndPasswordStillValid(client, user))) return res.status(401).json({ error: 'Unauthorized' });
     if (!(await userIsAdmin(client, user.id))) return res.status(403).json({ error: 'Forbidden' });
     return await fn(client, user);
   } catch (err) {
@@ -656,6 +658,7 @@ export async function handleGoogleConnect(req: VercelRequest, res: VercelRespons
     const client = pgClient();
     try {
       await client.connect();
+      if (!(await sessionAndPasswordStillValid(client, user))) return redirect(res, adminDest('error'));
       if (!(await userIsAdmin(client, user.id))) return redirect(res, adminDest('error'));
     } finally {
       await client.end().catch(() => {});
@@ -696,6 +699,7 @@ export async function handleGoogleCallback(req: VercelRequest, res: VercelRespon
   const client = pgClient();
   try {
     await client.connect();
+    if (!(await sessionAndPasswordStillValid(client, user))) return fail('error');
     if (!(await userIsAdmin(client, user.id))) return fail('error');
     const tokens = await exchangeContactsCode({ code, verifier: stored.codeVerifier });
     await client.query(

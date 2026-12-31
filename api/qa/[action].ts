@@ -52,7 +52,7 @@ async function handleQuestions(req: VercelRequest, res: VercelResponse) {
   if (!jwtUser) return res.status(401).json({ error: 'Unauthorized' });
 
   const ip = clientKey(req);
-  if (!rateLimit(`ask:${jwtUser.id}`, 5, 60 * 60 * 1000) || !rateLimit(`ask-ip:${ip}`, 20, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`ask:${jwtUser.id}`, 5, 60 * 60 * 1000)) || !(await rateLimit(`ask-ip:${ip}`, 20, 60 * 60 * 1000))) {
     return res.status(429).json({ error: 'Too many questions' });
   }
 

@@ -34,6 +34,22 @@ async function handleRetention(req: VercelRequest, res: VercelResponse) {
     const rolled = await client.query('SELECT roll_up_search_queries() AS n');
     const queries = await client.query('SELECT purge_old_search_queries() AS n');
     const logs = await client.query('SELECT purge_old_request_log() AS n');
+    let rateLimitsDeleted = 0;
+    let secretOutboxDeleted = 0;
+    try {
+      const limits = await client.query('SELECT purge_old_rate_limits() AS n');
+      rateLimitsDeleted = limits.rows[0]?.n ?? 0;
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      if (code !== '42883' && code !== '42P01') throw err;
+    }
+    try {
+      const secrets = await client.query('SELECT purge_sent_secret_outbox() AS n');
+      secretOutboxDeleted = secrets.rows[0]?.n ?? 0;
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      if (code !== '42883') throw err;
+    }
     const reminders = await enqueueCareCommitteeReminders(client);
     const send = reminders
       ? await processOutbox(client, 50, { kind: 'care_committee_reminder' })
@@ -42,6 +58,8 @@ async function handleRetention(req: VercelRequest, res: VercelResponse) {
       rolled_up: rolled.rows[0]?.n ?? 0,
       search_queries_nulled: queries.rows[0]?.n ?? 0,
       request_log_deleted: logs.rows[0]?.n ?? 0,
+      rate_limits_deleted: rateLimitsDeleted,
+      secret_outbox_deleted: secretOutboxDeleted,
       committee_reminders: reminders,
       reminder_send: send,
     });

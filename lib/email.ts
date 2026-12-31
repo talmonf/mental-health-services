@@ -800,7 +800,14 @@ export async function processOutbox(
       }
       const result = await sendResendEmail(rendered);
       if (result.ok) {
-        await client.query(`UPDATE email_outbox SET sent_at = now(), error = NULL WHERE id = $1`, [row.id]);
+        await client.query(
+          `UPDATE email_outbox
+              SET sent_at = now(),
+                  error = NULL,
+                  payload = payload - 'code' - 'confirmUrl' - 'resetUrl' - 'acceptUrl'
+            WHERE id = $1`,
+          [row.id]
+        );
         sent += 1;
       } else {
         const errText = result.error || 'send failed';

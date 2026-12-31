@@ -5,12 +5,13 @@
  *   updateAge: 30 minutes
  *
  * Cookies are HttpOnly, SameSite=Lax, Path=/. Production uses Secure and the __Host- prefix.
- * There is nothing server-side to revoke except rotating AUTH_SECRET.
+ * Logout and password changes set users.session_invalid_before so older JWTs are rejected.
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import bcrypt from 'bcryptjs';
 import { SignJWT, jwtVerify, type JWTPayload } from 'jose';
+import { pgClient } from './db';
 
 export const SESSION_MAX_AGE_SEC = 2 * 60 * 60;
 export const SESSION_UPDATE_AGE_SEC = 30 * 60;
@@ -192,18 +193,36 @@ export function parseJsonBody(req: VercelRequest): Record<string, unknown> | nul
   return null;
 }
 
-const attemptLog = new Map<string, number[]>();
-
-export function rateLimit(key: string, max: number, windowMs: number): boolean {
-  const now = Date.now();
-  const kept = (attemptLog.get(key) || []).filter((t) => now - t < windowMs);
-  if (kept.length >= max) {
-    attemptLog.set(key, kept);
+export async function rateLimit(key: string, max: number, windowMs: number): Promise<boolean> {
+  if (!process.env.DATABASE_URL) return false;
+  const client = pgClient();
+  try {
+    await client.connect();
+    const { rows } = await client.query(
+      `INSERT INTO auth_rate_limits (bucket_key, window_started_at, hits)
+       VALUES ($1, now(), 1)
+       ON CONFLICT (bucket_key) DO UPDATE
+         SET hits = CASE
+               WHEN auth_rate_limits.window_started_at <= now() - ($2::double precision * interval '1 millisecond')
+               THEN 1
+               ELSE auth_rate_limits.hits + 1
+             END,
+             window_started_at = CASE
+               WHEN auth_rate_limits.window_started_at <= now() - ($2::double precision * interval '1 millisecond')
+               THEN now()
+               ELSE auth_rate_limits.window_started_at
+             END
+       RETURNING hits`,
+      [key, windowMs]
+    );
+    const hits = Number(rows[0]?.hits);
+    return Number.isFinite(hits) && hits <= max;
+  } catch (err) {
+    console.error('rate limit error', err);
     return false;
+  } finally {
+    await client.end().catch(() => {});
   }
-  kept.push(now);
-  attemptLog.set(key, kept);
-  return true;
 }
 
 export function clientKey(req: VercelRequest): string {
@@ -410,6 +429,38 @@ export async function sessionStillValid(
   } catch (err) {
     const code = (err as { code?: string }).code;
     if (code === '42703') return true;
+    throw err;
+  }
+}
+
+function passwordChangedAfterJwt(row: Record<string, unknown>, jwtIat: number): boolean {
+  const raw = row.password_changed_at;
+  if (raw == null) return false;
+  const changed = raw instanceof Date ? raw : new Date(String(raw));
+  if (Number.isNaN(changed.getTime())) return false;
+  return Math.floor(changed.getTime() / 1000) > jwtIat;
+}
+
+/** JWT is still accepted: user exists, logout has not revoked it, password has not changed since iat. */
+export async function sessionAndPasswordStillValid(
+  client: { query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }> },
+  user: JwtUser
+): Promise<boolean> {
+  try {
+    const { rows } = await client.query(
+      `SELECT session_invalid_before, password_changed_at FROM users WHERE id = $1`,
+      [user.id]
+    );
+    if (!rows[0]) return false;
+    const raw = rows[0].session_invalid_before;
+    if (raw != null) {
+      const cut = raw instanceof Date ? raw : new Date(String(raw));
+      if (!Number.isNaN(cut.getTime()) && user.iat < Math.floor(cut.getTime() / 1000)) return false;
+    }
+    return !passwordChangedAfterJwt(rows[0], user.iat);
+  } catch (err) {
+    const code = (err as { code?: string }).code;
+    if (code === '42703') return sessionStillValid(client, user);
     throw err;
   }
 }

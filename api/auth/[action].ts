@@ -96,7 +96,7 @@ async function handleRegister(req: VercelRequest, res: VercelResponse) {
   if (!originAllowed(req)) return res.status(403).json({ error: 'Forbidden' });
 
   const ip = clientKey(req);
-  if (!rateLimit(`register:${ip}`, 8, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`register:${ip}`, 8, 60 * 60 * 1000))) {
     return res.status(429).json({ error: 'Too many attempts' });
   }
 
@@ -204,7 +204,7 @@ async function handleLogin(req: VercelRequest, res: VercelResponse) {
   const email = normalizeEmail(body.email);
   const password = typeof body.password === 'string' ? body.password : '';
   const ip = clientKey(req);
-  if (!rateLimit(`login:${ip}:${email || 'none'}`, 10, 15 * 60 * 1000)) {
+  if (!(await rateLimit(`login:${ip}:${email || 'none'}`, 10, 15 * 60 * 1000))) {
     return res.status(429).json({ error: 'Too many attempts' });
   }
   if (!email || password.length < 1) {
@@ -446,7 +446,7 @@ async function handleResendConfirm(req: VercelRequest, res: VercelResponse) {
 
   const jwtUser = await getAuthFromRequest(req);
   if (!jwtUser) return res.status(401).json({ error: 'Unauthorized' });
-  if (!rateLimit(`resend-confirm:${jwtUser.id}`, 3, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`resend-confirm:${jwtUser.id}`, 3, 60 * 60 * 1000))) {
     return res.status(429).json({ error: 'Too many attempts' });
   }
   if (!process.env.DATABASE_URL) return res.status(500).json({ error: 'Server misconfiguration' });
@@ -570,7 +570,7 @@ async function handleDeleteAccount(req: VercelRequest, res: VercelResponse) {
     return res.status(500).json({ error: 'Server misconfiguration' });
   }
 
-  if (!rateLimit(`delete-account:${jwtUser.id}`, 5, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`delete-account:${jwtUser.id}`, 5, 60 * 60 * 1000))) {
     return res.status(429).json({ error: 'Too many attempts' });
   }
 
@@ -630,7 +630,7 @@ async function handlePassword(req: VercelRequest, res: VercelResponse) {
 
   const jwtUser = await getAuthFromRequest(req);
   if (!jwtUser) return res.status(401).json({ error: 'Unauthorized' });
-  if (!rateLimit(`password:${jwtUser.id}`, 5, 15 * 60 * 1000)) {
+  if (!(await rateLimit(`password:${jwtUser.id}`, 5, 15 * 60 * 1000))) {
     return res.status(429).json({ error: 'Too many attempts' });
   }
 
@@ -691,7 +691,7 @@ async function handleForgot(req: VercelRequest, res: VercelResponse) {
   const body = parseJsonBody(req) || {};
   const email = normalizeEmail(body.email);
   const ip = clientKey(req);
-  if (!rateLimit(`forgot:${ip}`, 5, 60 * 60 * 1000) || !rateLimit(`forgot-email:${email || 'none'}`, 3, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`forgot:${ip}`, 5, 60 * 60 * 1000)) || !(await rateLimit(`forgot-email:${email || 'none'}`, 3, 60 * 60 * 1000))) {
     return res.status(429).json({ error: 'Too many attempts' });
   }
 
@@ -751,7 +751,7 @@ async function handleReset(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!originAllowed(req)) return res.status(403).json({ error: 'Forbidden' });
   const ip = clientKey(req);
-  if (!rateLimit(`reset:${ip}`, 10, 15 * 60 * 1000)) {
+  if (!(await rateLimit(`reset:${ip}`, 10, 15 * 60 * 1000))) {
     return res.status(429).json({ error: 'Too many attempts' });
   }
 
@@ -806,7 +806,7 @@ function googleDest(ok: boolean): string {
 async function handleGoogleStart(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
   const ip = clientKey(req);
-  if (!rateLimit(`google:${ip}`, 20, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`google:${ip}`, 20, 60 * 60 * 1000))) {
     console.error('google start failed: rate limited');
     res.statusCode = 302;
     res.setHeader('Location', googleDest(false));
@@ -852,19 +852,38 @@ async function finishGoogleUser(
     profile.email,
   ]);
   if (byEmail.rows[0]) {
-    await client.query(
-      `UPDATE users SET
-         google_sub = $2,
-         email_verified_at = COALESCE(email_verified_at, now()),
-         is_admin = CASE WHEN $3 THEN true ELSE is_admin END,
-         updated_at = now()
-       WHERE id = $1`,
-      [byEmail.rows[0].id, profile.sub, isAdminEmail(profile.email)]
-    );
+    const existing = byEmail.rows[0];
+    const unverified = existing.email_verified_at == null;
+    if (unverified) {
+      await client.query(
+        `UPDATE users SET
+           google_sub = $2,
+           email_verified_at = now(),
+           password_hash = NULL,
+           password_changed_at = now(),
+           is_admin = CASE WHEN $3 THEN true ELSE is_admin END,
+           updated_at = now()
+         WHERE id = $1`,
+        [existing.id, profile.sub, isAdminEmail(profile.email)]
+      );
+      await consumeUserTokens(client, String(existing.id), 'confirm');
+      await consumeUserTokens(client, String(existing.id), 'reset');
+      await invalidateSessions(client, String(existing.id));
+    } else {
+      await client.query(
+        `UPDATE users SET
+           google_sub = $2,
+           email_verified_at = COALESCE(email_verified_at, now()),
+           is_admin = CASE WHEN $3 THEN true ELSE is_admin END,
+           updated_at = now()
+         WHERE id = $1`,
+        [existing.id, profile.sub, isAdminEmail(profile.email)]
+      );
+    }
     const refreshed = await client.query(`SELECT ${USER_PUBLIC_COLUMNS} FROM users WHERE id = $1`, [
-      byEmail.rows[0].id,
+      existing.id,
     ]);
-    const user = publicUserFromRow(refreshed.rows[0] || byEmail.rows[0]);
+    const user = publicUserFromRow(refreshed.rows[0] || existing);
     return { id: user.id, email: user.email, isAdmin: user.isAdmin };
   }
 

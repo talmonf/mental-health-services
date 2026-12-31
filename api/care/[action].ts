@@ -232,7 +232,7 @@ async function handleBootstrap(req: VercelRequest, res: VercelResponse, client: 
 async function handleOtpRequest(req: VercelRequest, res: VercelResponse, client: Client, jwtUser: JwtUser) {
   if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed');
   if (!originAllowed(req)) return jsonError(res, 403, 'Forbidden');
-  if (!rateLimit(`care-otp:${jwtUser.id}`, 5, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`care-otp:${jwtUser.id}`, 5, 60 * 60 * 1000))) {
     return jsonError(res, 429, 'Too many attempts');
   }
   const user = await loadUser(client, jwtUser);
@@ -249,7 +249,7 @@ async function handleOtpRequest(req: VercelRequest, res: VercelResponse, client:
 async function handleOtpVerify(req: VercelRequest, res: VercelResponse, client: Client, jwtUser: JwtUser) {
   if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed');
   if (!originAllowed(req)) return jsonError(res, 403, 'Forbidden');
-  if (!rateLimit(`care-otp-verify:${jwtUser.id}`, 10, 15 * 60 * 1000)) {
+  if (!(await rateLimit(`care-otp-verify:${jwtUser.id}`, 10, 15 * 60 * 1000))) {
     return jsonError(res, 429, 'Too many attempts');
   }
   const body = parseJsonBody(req);
@@ -549,7 +549,7 @@ async function handleDocuments(req: VercelRequest, res: VercelResponse, client: 
   if (req.method === 'POST') {
     if (!fileEncryptionConfigured() || !s3Configured()) return jsonError(res, 500, 'Server misconfiguration');
     if (!canAddToSection(actor, section)) return jsonError(res, 403, 'Forbidden');
-    if (!rateLimit(`care-upload:${actor.linkId || actor.actorUserId || jwtUser.id}`, 30, 60 * 60 * 1000)) {
+    if (!(await rateLimit(`care-upload:${actor.linkId || actor.actorUserId || jwtUser.id}`, 30, 60 * 60 * 1000))) {
       return jsonError(res, 429, 'Too many attempts');
     }
     const filename = sanitizeFilename(body!.filename);
@@ -1817,7 +1817,7 @@ async function handleGrants(req: VercelRequest, res: VercelResponse, client: Cli
 
   if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed');
   if (!originAllowed(req)) return jsonError(res, 403, 'Forbidden');
-  if (!rateLimit(`care-grant:${jwtUser.id}`, 20, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`care-grant:${jwtUser.id}`, 20, 60 * 60 * 1000))) {
     return jsonError(res, 429, 'Too many attempts');
   }
   const actor = await requireActor(req, res, client, jwtUser, body, null, false);
@@ -1976,7 +1976,7 @@ async function handleLinks(req: VercelRequest, res: VercelResponse, client: Clie
 
   if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed');
   if (!originAllowed(req)) return jsonError(res, 403, 'Forbidden');
-  if (!rateLimit(`care-link:${jwtUser.id}`, 20, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`care-link:${jwtUser.id}`, 20, 60 * 60 * 1000))) {
     return jsonError(res, 429, 'Too many attempts');
   }
   const email = normalizeEmail(body!.email);
@@ -2253,7 +2253,7 @@ async function shareCookieMatches(req: VercelRequest, linkId: string | null): Pr
 async function handleShare(req: VercelRequest, res: VercelResponse, client: Client) {
   if (req.method !== 'GET') return jsonError(res, 405, 'Method not allowed');
   const ip = clientKey(req);
-  if (!rateLimit(`care-share:${ip}`, 60, 15 * 60 * 1000)) {
+  if (!(await rateLimit(`care-share:${ip}`, 60, 15 * 60 * 1000))) {
     return jsonError(res, 429, 'Too many attempts');
   }
   const token = q(req, 't');
@@ -2277,12 +2277,12 @@ async function handleShareOtpRequest(req: VercelRequest, res: VercelResponse, cl
   const token = shareTokenFrom(req, body);
   if (!token || token.length < 16) return jsonError(res, 400, 'Invalid link');
   const ip = clientKey(req);
-  if (!rateLimit(`care-share-otp-ip:${ip}`, 20, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`care-share-otp-ip:${ip}`, 20, 60 * 60 * 1000))) {
     return jsonError(res, 429, 'Too many attempts');
   }
   const actor = await resolveShareAccess(client, token);
   if (!actor || !actor.linkId || !actor.recipientEmail) return jsonError(res, 403, 'Forbidden');
-  if (!rateLimit(`care-share-otp:${actor.linkId}`, 5, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`care-share-otp:${actor.linkId}`, 5, 60 * 60 * 1000))) {
     return jsonError(res, 429, 'Too many attempts');
   }
   const code = newOtpCode();
@@ -2307,12 +2307,12 @@ async function handleShareOtpVerify(req: VercelRequest, res: VercelResponse, cli
   const code = typeof body.code === 'string' ? body.code.replace(/\s/g, '') : '';
   if (!/^\d{6}$/.test(code)) return jsonError(res, 400, 'Invalid code');
   const ip = clientKey(req);
-  if (!rateLimit(`care-share-otp-verify-ip:${ip}`, 10, 15 * 60 * 1000)) {
+  if (!(await rateLimit(`care-share-otp-verify-ip:${ip}`, 10, 15 * 60 * 1000))) {
     return jsonError(res, 429, 'Too many attempts');
   }
   const actor = await resolveShareAccess(client, token);
   if (!actor || !actor.linkId) return jsonError(res, 403, 'Forbidden');
-  if (!rateLimit(`care-share-otp-verify:${actor.linkId}`, 10, 15 * 60 * 1000)) {
+  if (!(await rateLimit(`care-share-otp-verify:${actor.linkId}`, 10, 15 * 60 * 1000))) {
     return jsonError(res, 429, 'Too many attempts');
   }
   const ok = await consumeShareOtpCode(client, actor.linkId, code);
@@ -2325,7 +2325,7 @@ async function handleShareOtpVerify(req: VercelRequest, res: VercelResponse, cli
 async function handleShareDocument(req: VercelRequest, res: VercelResponse, client: Client) {
   if (req.method !== 'GET') return jsonError(res, 405, 'Method not allowed');
   const ip = clientKey(req);
-  if (!rateLimit(`care-share-dl:${ip}`, 30, 15 * 60 * 1000)) {
+  if (!(await rateLimit(`care-share-dl:${ip}`, 30, 15 * 60 * 1000))) {
     return jsonError(res, 429, 'Too many attempts');
   }
   const token = q(req, 't');
@@ -2405,7 +2405,7 @@ async function handleInbox(req: VercelRequest, res: VercelResponse, client: Clie
 async function handleDeleteFile(req: VercelRequest, res: VercelResponse, client: Client, jwtUser: JwtUser) {
   if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed');
   if (!originAllowed(req)) return jsonError(res, 403, 'Forbidden');
-  if (!rateLimit(`care-file-delete:${jwtUser.id}`, 5, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`care-file-delete:${jwtUser.id}`, 5, 60 * 60 * 1000))) {
     return jsonError(res, 429, 'Too many attempts');
   }
   const body = parseJsonBody(req);
@@ -2432,7 +2432,7 @@ async function handleDeleteFile(req: VercelRequest, res: VercelResponse, client:
 
 async function handleExport(req: VercelRequest, res: VercelResponse, client: Client, jwtUser: JwtUser) {
   if (req.method !== 'GET') return jsonError(res, 405, 'Method not allowed');
-  if (!rateLimit(`care-export:${jwtUser.id}`, 10, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`care-export:${jwtUser.id}`, 10, 60 * 60 * 1000))) {
     return jsonError(res, 429, 'Too many attempts');
   }
   const actor = await requireActor(req, res, client, jwtUser, {}, null, false);

@@ -1,6 +1,6 @@
 // Body of /privacy. Every statement here describes what the code actually does
 // (api/analytics.ts, middleware.ts, scripts/030_retention.sql, scripts/192_security_privacy_fixes.sql,
-// lib/auth.ts, api/care, lib/google-contacts.ts). Change the text when the behaviour changes.
+// scripts/193_security_bugfixes.sql, lib/auth.ts, api/care, lib/google-contacts.ts). Change the text when the behaviour changes.
 
 const OPERATOR_EN = 'Talmon Friedlander';
 const CONTACT_EMAIL = 'talmonf@gmail.com';
@@ -107,7 +107,7 @@ const EN = `
   <li>It is stored only when you enter it and is used only to show it to you. It is not used for statistics, research or advertising.</li>
   <li>Uploaded documents are encrypted (AES-256-GCM) before they are stored in Amazon S3.</li>
   <li>Opening the file requires a one-time code sent to your email.</li>
-  <li>Only you can see it, plus anyone you choose to share it with, by email invitation or by a share link that expires after a day, a week or 30 days. You can revoke sharing at any time.</li>
+  <li>Only you can see it, plus anyone you choose to share it with, by email invitation or by a share link that does not need an account. You can choose read-only or add-and-edit, and a duration of 24 hours, a week, 30 days or 90 days, or until you revoke it. You can revoke sharing at any time.</li>
   <li>You can download the whole file as a ZIP, delete the file only, or delete your entire account.</li>
 </ul>
 <p>"My file" is not an official medical record and is not for emergencies. In an emergency call 101, or ERAN on 1201.</p>

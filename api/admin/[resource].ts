@@ -16,7 +16,7 @@ import {
   handleGoogleConnect,
   handleVerification,
 } from '../../lib/admin-internal';
-import { getAuthFromRequest, originAllowed, parseJsonBody, setAuthCors } from '../../lib/auth';
+import { getAuthFromRequest, originAllowed, parseJsonBody, sessionAndPasswordStillValid, setAuthCors } from '../../lib/auth';
 import { pgClient } from '../../lib/db';
 import {
   DirectoryCardError,
@@ -248,6 +248,10 @@ async function requireAdmin(req: VercelRequest, res: VercelResponse, client: Cli
     res.status(401).json({ error: 'Unauthorized' });
     return false;
   }
+  if (!(await sessionAndPasswordStillValid(client, jwtUser))) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return false;
+  }
   if (!(await userIsAdmin(client, jwtUser.id))) {
     res.status(403).json({ error: 'Forbidden' });
     return false;
@@ -424,17 +428,13 @@ async function loadGuidePages(client: Client, filters: SqlFilter) {
 async function handleAnalytics(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
-  const jwtUser = await getAuthFromRequest(req);
-  if (!jwtUser) return res.status(401).json({ error: 'Unauthorized' });
   if (!process.env.DATABASE_URL) return res.status(500).json({ error: 'Server misconfiguration' });
 
   const filters = parseAnalyticsFilters(req.query);
   const client = pgClient();
   try {
     await client.connect();
-    if (!(await userIsAdmin(client, jwtUser.id))) {
-      return res.status(403).json({ error: 'Forbidden' });
-    }
+    if (!(await requireAdmin(req, res, client))) return;
 
     const visitorRaw = qstr(req.query, 'visitor');
     if (visitorRaw) {
@@ -936,9 +936,6 @@ async function handleUpdates(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!originAllowed(req)) return res.status(403).json({ error: 'Forbidden' });
 
-  const jwtUser = await getAuthFromRequest(req);
-  if (!jwtUser) return res.status(401).json({ error: 'Unauthorized' });
-
   const body = parseJsonBody(req);
   if (!body) return res.status(400).json({ error: 'Invalid JSON' });
   const title = typeof body.title === 'string' ? body.title.trim() : '';
@@ -946,12 +943,13 @@ async function handleUpdates(req: VercelRequest, res: VercelResponse) {
   if (!title || !text) return res.status(400).json({ error: 'Title and body are required' });
   if (!process.env.DATABASE_URL) return res.status(500).json({ error: 'Server misconfiguration' });
 
+  const jwtUser = await getAuthFromRequest(req);
+  if (!jwtUser) return res.status(401).json({ error: 'Unauthorized' });
+
   const client = pgClient();
   try {
     await client.connect();
-    if (!(await userIsAdmin(client, jwtUser.id))) {
-      return res.status(403).json({ error: 'Forbidden' });
-    }
+    if (!(await requireAdmin(req, res, client))) return;
     const inserted = await client.query(
       `INSERT INTO site_updates (title, body, published_by)
        VALUES ($1, $2, $3)
@@ -1088,9 +1086,7 @@ async function handleFaq(req: VercelRequest, res: VercelResponse) {
   const client = pgClient();
   try {
     await client.connect();
-    if (!(await userIsAdmin(client, jwtUser.id))) {
-      return res.status(403).json({ error: 'Forbidden' });
-    }
+    if (!(await requireAdmin(req, res, client))) return;
 
     if (req.method === 'GET') {
       const { rows } = await client.query(
