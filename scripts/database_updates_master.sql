@@ -1,3 +1,5 @@
+[x] 191_tipul_mehubar_audience.sql
+[x] 190_tipul_mehubar_english.sql
 [x] 189_tipul_mehubar.sql
 [x] 188_scaup_guide_couples.sql
 [x] 187_drtal_card.sql
