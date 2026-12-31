@@ -572,6 +572,7 @@
             color: var(--primary);
             cursor: pointer;
             text-align: start;
+            box-sizing: border-box;
         }
         .mh-search-hit-section { font-weight: 600; text-decoration: underline; padding: 1px 0; line-height: 1.25; }
         .mh-search-glossary {
@@ -584,9 +585,19 @@
             line-height: 1.25;
             border-top: 1px solid var(--border);
             text-decoration: none;
+            box-sizing: border-box;
         }
+        .mh-search-glossary .mh-search-hit-title { min-width: 0; flex: 1 1 auto; }
         .mh-search-results > .mh-search-glossary:first-child { border-top: none; }
-        .mh-search-hit-kind { color: var(--text-muted); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
+        .mh-search-hit-kind {
+            color: var(--text-muted);
+            font-size: var(--text-sm);
+            font-weight: 600;
+            white-space: nowrap;
+            flex: 0 0 auto;
+            min-width: 7em;
+            text-align: start;
+        }
         .mh-search-show-all {
             display: block;
             width: 100%;
