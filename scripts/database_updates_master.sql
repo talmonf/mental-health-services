@@ -1,3 +1,4 @@
+[x] 194_purge_keep_event_extra.sql
 [x] 193_security_bugfixes.sql
 [x] 192_security_privacy_fixes.sql
 [x] 191_tipul_mehubar_audience.sql
