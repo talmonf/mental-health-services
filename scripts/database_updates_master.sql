@@ -1,3 +1,4 @@
+[x] 192_security_privacy_fixes.sql
 [x] 191_tipul_mehubar_audience.sql
 [x] 190_tipul_mehubar_english.sql
 [x] 189_tipul_mehubar.sql

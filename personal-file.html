@@ -8,25 +8,11 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <link rel="canonical" href="https://nefesh-il.org/personal-file">
-  <script>
-    (function () {
-      var lang = 'he';
-      try {
-        var q = new URL(location.href).searchParams.get('lang');
-        if (q === 'en' || q === 'he') lang = q;
-        else {
-          var stored = (localStorage.getItem('mh-lang') || '').trim().toLowerCase();
-          if (stored === 'en' || stored === 'he') lang = stored;
-        }
-      } catch (e) {}
-      document.documentElement.lang = lang === 'en' ? 'en' : 'he';
-      document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
-    })();
-  </script>
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="/personal-file-lang.js"></script>
+  <script src="/vendor/react.production.min.js"></script>
+  <script src="/vendor/react-dom.production.min.js"></script>
+  <script src="/vendor/babel.min.js"></script>
+  <script src="/vendor/jszip.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {

@@ -21,6 +21,8 @@ node_modules/
 /information/
 /sitemap.xml
 /mh-app.js
+/personal-file-app.js
+/vendor/
 /directory.json
 /directory.schema.json
 /llms.txt

@@ -130,7 +130,7 @@ export function publicUserFromRow(row: Record<string, unknown>): PublicUser {
   return {
     id: String(row.id),
     email: String(row.email),
-    isAdmin: Boolean(row.is_admin),
+    isAdmin: Boolean(row.is_admin) && row.email_verified_at != null,
     country: row.country == null ? '' : String(row.country),
     city: row.city == null || row.city === '' ? null : String(row.city),
     qualification: isQualification(row.qualification) ? row.qualification : '',
@@ -163,8 +163,26 @@ export function isAdminEmail(email: string): boolean {
 }
 
 export async function userIsAdmin(client: Client, userId: string): Promise<boolean> {
-  const { rows } = await client.query(`SELECT is_admin FROM users WHERE id = $1`, [userId]);
-  return Boolean(rows[0]?.is_admin);
+  const { rows } = await client.query(
+    `SELECT is_admin, email_verified_at FROM users WHERE id = $1`,
+    [userId]
+  );
+  return Boolean(rows[0]?.is_admin && rows[0]?.email_verified_at);
+}
+
+/** Promote a listed address only after the mailbox has been confirmed. */
+export async function grantAdminIfVerified(
+  client: Client,
+  row: { id: unknown; email: unknown; is_admin?: unknown; email_verified_at?: unknown }
+): Promise<boolean> {
+  const verified = row.email_verified_at != null;
+  const email = String(row.email || '');
+  if (!verified || !isAdminEmail(email)) return Boolean(row.is_admin) && verified;
+  if (!row.is_admin) {
+    await client.query(`UPDATE users SET is_admin = true, updated_at = now() WHERE id = $1`, [row.id]);
+    row.is_admin = true;
+  }
+  return true;
 }
 
 export async function touchLastAccess(client: Client, userId: string): Promise<void> {

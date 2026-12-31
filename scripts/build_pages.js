@@ -42,8 +42,16 @@ const LD = require('./lib/jsonld');
 const PRIVACY = require('./lib/privacy_page');
 
 const ROOT = path.join(__dirname, '..');
-const GENERATED_DIRS = ['s', 'c', 'g', 'term', 'terms', 'guides', 'directory', 'privacy', 'emergency', 'treatment', 'rights', 'support', 'information'];
-const GENERATED_FILES = ['sitemap.xml', 'mh-app.js'];
+const GENERATED_DIRS = ['s', 'c', 'g', 'term', 'terms', 'guides', 'directory', 'privacy', 'emergency', 'treatment', 'rights', 'support', 'information', 'vendor'];
+const GENERATED_FILES = ['sitemap.xml', 'mh-app.js', 'personal-file-app.js'];
+const PERSONAL_FILE_BABEL = '<script src="/vendor/babel.min.js"></script>';
+const COMPILED_PERSONAL_FILE = '<script src="/personal-file-app.js"></script>';
+const VENDOR_FILES = [
+  ['react/umd/react.production.min.js', 'react.production.min.js'],
+  ['react-dom/umd/react-dom.production.min.js', 'react-dom.production.min.js'],
+  ['jszip/dist/jszip.min.js', 'jszip.min.js'],
+  ['@babel/standalone/babel.min.js', 'babel.min.js'],
+];
 const APP_SCRIPT_OPEN = '<script type="text/babel">';
 const BABEL_SCRIPT = '<script defer src="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js"></script>';
 const BABEL_PRELOAD = '<link rel="preload" href="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js" as="script">';
@@ -1102,6 +1110,47 @@ function publishCompiledHome(outRoot, html) {
   return true;
 }
 
+function copyVendorFiles(outRoot) {
+  const destDir = path.join(outRoot, 'vendor');
+  fs.mkdirSync(destDir, { recursive: true });
+  for (const [fromRel, name] of VENDOR_FILES) {
+    const from = path.join(ROOT, 'node_modules', fromRel);
+    if (!fs.existsSync(from)) throw new Error(`Missing vendor file node_modules/${fromRel}`);
+    fs.copyFileSync(from, path.join(destDir, name));
+  }
+}
+
+function extractPersonalFileSource(html) {
+  const start = html.indexOf(APP_SCRIPT_OPEN);
+  if (start < 0) throw new Error('personal-file.html is missing the app script');
+  const end = html.indexOf('</script>', start);
+  if (end < 0) throw new Error('personal-file.html app script is not closed');
+  return html.slice(start + APP_SCRIPT_OPEN.length, end);
+}
+
+function useCompiledPersonalFile(html) {
+  const start = html.indexOf(APP_SCRIPT_OPEN);
+  const end = start < 0 ? -1 : html.indexOf('</script>', start);
+  if (start < 0 || end < 0) throw new Error('personal-file.html is missing the app script');
+  let out = html.slice(0, start) + COMPILED_PERSONAL_FILE + html.slice(end + '</script>'.length);
+  if (!out.includes(PERSONAL_FILE_BABEL)) throw new Error('personal-file.html is missing the Babel script tag');
+  out = out.replace(PERSONAL_FILE_BABEL, '');
+  if (out.includes('unpkg.com') || out.includes('cdnjs.cloudflare.com')) {
+    throw new Error('personal-file.html still loads a public CDN');
+  }
+  return out;
+}
+
+function publishPersonalFile(outRoot) {
+  const src = fs.readFileSync(path.join(ROOT, 'personal-file.html'), 'utf8');
+  copyVendorFiles(outRoot);
+  fs.writeFileSync(path.join(outRoot, 'personal-file-app.js'), compileApp(extractPersonalFileSource(src)), 'utf8');
+  const toSourceTree = path.resolve(outRoot) === path.resolve(ROOT);
+  if (toSourceTree && process.env.VERCEL !== '1') return false;
+  fs.writeFileSync(path.join(outRoot, 'personal-file.html'), useCompiledPersonalFile(src), 'utf8');
+  return true;
+}
+
 function renderGroupAppPage(ctx, groupId, slug) {
   const { html, CATEGORY_GROUPS, published } = ctx;
   const group = CATEGORY_GROUPS[groupId];
@@ -1249,6 +1298,7 @@ function build(outRoot, data = load()) {
   urls.push({ path: '/privacy', priority: '0.2' });
 
   fs.writeFileSync(path.join(outRoot, 'mh-app.js'), compileApp(extractAppSource(data.html)), 'utf8');
+  const personalFileCompiled = publishPersonalFile(outRoot);
 
   writePage(outRoot, '/guides', useCompiledApp(renderGuidesAppPage(ctx)), written);
   urls.push({ path: '/guides', priority: '0.7' });
@@ -1266,7 +1316,7 @@ function build(outRoot, data = load()) {
   fs.writeFileSync(path.join(outRoot, 'sitemap.xml'), renderSitemap(urls, lastmod), 'utf8');
 
   const homeCompiled = publishCompiledHome(outRoot, fillGuideIndex(data.html, 'Home page'));
-  return { data, written, urls, emittedPhones, withheld, holdout, hidden, homeCompiled };
+  return { data, written, urls, emittedPhones, withheld, holdout, hidden, homeCompiled, personalFileCompiled };
 }
 
 // ---------------------------------------------------------------- assertions
@@ -1464,6 +1514,20 @@ function assertGuideSearchIndex(outRoot, homeCompiled) {
   if (problems.length) throw new Error(`Guide search index:\n  ${problems.join('\n  ')}`);
 }
 
+function assertPersonalFileIsCompiled(outRoot) {
+  const html = fs.readFileSync(path.join(outRoot, 'personal-file.html'), 'utf8');
+  const problems = [];
+  if (html.includes('unpkg.com') || html.includes('cdnjs.cloudflare.com')) problems.push('still loads a public CDN');
+  if (html.includes('/vendor/babel.min.js')) problems.push('still loads Babel');
+  if (html.includes('<script type="text/babel">')) problems.push('still contains the uncompiled app');
+  if (!html.includes(COMPILED_PERSONAL_FILE)) problems.push('missing /personal-file-app.js');
+  if (!html.includes('/vendor/react.production.min.js')) problems.push('missing self-hosted React');
+  if (!html.includes('/vendor/jszip.min.js')) problems.push('missing self-hosted JSZip');
+  if (!fs.existsSync(path.join(outRoot, 'personal-file-app.js'))) problems.push('personal-file-app.js was not written');
+  if (!fs.existsSync(path.join(outRoot, 'vendor', 'react.production.min.js'))) problems.push('vendor React was not copied');
+  if (problems.length) throw new Error(`Personal file page:\n  ${problems.join('\n  ')}`);
+}
+
 function assertHomeIsCompiled(outRoot) {
   const html = fs.readFileSync(path.join(outRoot, 'index.html'), 'utf8');
   const problems = [];
@@ -1629,8 +1693,9 @@ async function main() {
   const t0 = Date.now();
   const catalog = load();
   const cardText = await overlayDirectoryCards(catalog);
-  const { data, written, urls, emittedPhones, withheld, holdout, hidden, homeCompiled } = build(outRoot, catalog);
+  const { data, written, urls, emittedPhones, withheld, holdout, hidden, homeCompiled, personalFileCompiled } = build(outRoot, catalog);
   const homeBytes = homeCompiled ? assertHomeIsCompiled(outRoot) : null;
+  if (personalFileCompiled) assertPersonalFileIsCompiled(outRoot);
 
   const phoneCount = assertPhonesCameFromData(data, emittedPhones);
   assertEmergencyReachable(written);

@@ -48,6 +48,7 @@ import {
 import { deleteCiphertext } from '../../lib/s3';
 import { consumeUserTokens, findValidToken } from '../../lib/tokens';
 import {
+  grantAdminIfVerified,
   isAdminEmail,
   isEmailPreference,
   isFoundVia,
@@ -70,7 +71,7 @@ function jwtFallbackUser(jwtUser: { id: string; email: string; isAdmin: boolean 
   return {
     id: jwtUser.id,
     email: jwtUser.email,
-    isAdmin: jwtUser.isAdmin,
+    isAdmin: false,
     country: '',
     city: null,
     qualification: 'other',
@@ -132,7 +133,6 @@ async function handleRegister(req: VercelRequest, res: VercelResponse) {
   }
 
   const passwordHash = await hashPassword(password);
-  const admin = isAdminEmail(email);
   const client = pgClient();
   try {
     await client.connect();
@@ -146,7 +146,7 @@ async function handleRegister(req: VercelRequest, res: VercelResponse) {
       [
         email,
         passwordHash,
-        admin,
+        false,
         country.slice(0, 100),
         city ? city.slice(0, 100) : null,
         body.qualification,
@@ -225,10 +225,7 @@ async function handleLogin(req: VercelRequest, res: VercelResponse) {
     if (!row || typeof row.password_hash !== 'string' || !(await verifyPassword(password, row.password_hash))) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
-    if (!row.is_admin && isAdminEmail(email)) {
-      await client.query(`UPDATE users SET is_admin = true, updated_at = now() WHERE id = $1`, [row.id]);
-      row.is_admin = true;
-    }
+    await grantAdminIfVerified(client, row);
     const user = publicUserFromRow(row);
     await touchLastAccess(client, user.id);
     if (!user.emailVerified) {
@@ -286,10 +283,7 @@ async function handleSession(req: VercelRequest, res: VercelResponse) {
     await client.connect();
     const { rows } = await client.query(`SELECT ${USER_PUBLIC_COLUMNS} FROM users WHERE id = $1`, [jwtUser.id]);
     if (!rows[0]) return res.status(200).json({ user: null });
-    if (!rows[0].is_admin && isAdminEmail(rows[0].email)) {
-      await client.query(`UPDATE users SET is_admin = true, updated_at = now() WHERE id = $1`, [rows[0].id]);
-      rows[0].is_admin = true;
-    }
+    await grantAdminIfVerified(client, rows[0]);
     if (!(await sessionStillValid(client, jwtUser)) || passwordChangedAfterJwt(rows[0], jwtUser.iat)) {
       clearSessionCookie(res);
       clearCareStepupCookie(res);
@@ -336,6 +330,7 @@ async function handleMe(req: VercelRequest, res: VercelResponse) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
     if (req.method === 'GET') {
+      await grantAdminIfVerified(client, sessionRow.rows[0]);
       return res.status(200).json({ user: publicUserFromRow(sessionRow.rows[0]) });
     }
 
@@ -512,6 +507,11 @@ async function handleConfirm(req: VercelRequest, res: VercelResponse) {
       `UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()), updated_at = now() WHERE id = $1`,
       [token.user_id]
     );
+    const verified = await client.query(
+      `SELECT id, email, is_admin, email_verified_at FROM users WHERE id = $1`,
+      [token.user_id]
+    );
+    if (verified.rows[0]) await grantAdminIfVerified(client, verified.rows[0]);
     res.statusCode = 302;
     res.setHeader('Location', dest(true));
     return res.end();
@@ -843,11 +843,8 @@ async function finishGoogleUser(
     profile.sub,
   ]);
   if (bySub.rows[0]) {
+    await grantAdminIfVerified(client, bySub.rows[0]);
     const user = publicUserFromRow(bySub.rows[0]);
-    if (!user.isAdmin && isAdminEmail(user.email)) {
-      await client.query(`UPDATE users SET is_admin = true, updated_at = now() WHERE id = $1`, [user.id]);
-      user.isAdmin = true;
-    }
     return { id: user.id, email: user.email, isAdmin: user.isAdmin };
   }
 
@@ -864,8 +861,11 @@ async function finishGoogleUser(
        WHERE id = $1`,
       [byEmail.rows[0].id, profile.sub, isAdminEmail(profile.email)]
     );
-    const user = publicUserFromRow(byEmail.rows[0]);
-    return { id: user.id, email: user.email, isAdmin: user.isAdmin || isAdminEmail(profile.email) };
+    const refreshed = await client.query(`SELECT ${USER_PUBLIC_COLUMNS} FROM users WHERE id = $1`, [
+      byEmail.rows[0].id,
+    ]);
+    const user = publicUserFromRow(refreshed.rows[0] || byEmail.rows[0]);
+    return { id: user.id, email: user.email, isAdmin: user.isAdmin };
   }
 
   const inserted = await client.query(

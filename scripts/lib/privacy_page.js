@@ -1,11 +1,11 @@
 // Body of /privacy. Every statement here describes what the code actually does
-// (api/analytics.ts, middleware.ts, scripts/030_retention.sql, lib/auth.ts, api/care,
-// lib/google-contacts.ts). Change the text when the behaviour changes.
+// (api/analytics.ts, middleware.ts, scripts/030_retention.sql, scripts/192_security_privacy_fixes.sql,
+// lib/auth.ts, api/care, lib/google-contacts.ts). Change the text when the behaviour changes.
 
 const OPERATOR_EN = 'Talmon Friedlander';
 const CONTACT_EMAIL = 'talmonf@gmail.com';
-const EFFECTIVE = '16.10.2026';
-const EFFECTIVE_ISO = '2026-10-16';
+const EFFECTIVE = '31.12.2026';
+const EFFECTIVE_ISO = '2026-12-31';
 
 const mail = `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`;
 const ltr = (s) => `<bdi dir="ltr">${s}</bdi>`;
@@ -33,6 +33,7 @@ const HE = `
 <p><strong>עוגיות:</strong> אחרי כניסה לחשבון האתר מציב עוגיית התחברות (עד שעתיים), ועוגיות זמניות לאבטחת הכניסה עם Google (10 דקות), לאיפוס סיסמה (15 דקות) ולכניסה ל«התיק שלי» (30 דקות). אלה עוגיות הכרחיות להפעלת החשבון, לא עוגיות מעקב.</p>
 <p><strong>דוא"ל:</strong> האתר שולח אישור הרשמה, איפוס סיסמה, קודי כניסה ל«התיק שלי», ועדכונים על שינויים במדריך רק למי שבחר לקבל אותם. אפשר להפסיק את העדכונים בכל עת מהפרופיל או מהקישור שבמייל.</p>
 <p><strong>שאלות:</strong> מי שמחובר יכול לשלוח שאלה. השאלה נשמרת יחד עם החשבון, ומנהלי האתר מקבלים אותה עם כתובת הדוא"ל של השולח כדי לענות.</p>
+<p><strong>שימוש באתר כשמחוברים:</strong> כשאתם מחוברים לחשבון, אירועי השימוש באתר — דפים, לחיצות וחיפושים — נשמרים גם עם מזהה החשבון. מנהלי האתר יכולים לראות את הפעילות הזו לפי חשבון. טקסט החיפוש עדיין נמחק אחרי 90 יום.</p>
 
 <h2>«התיק שלי»</h2>
 <p>«התיק שלי» הוא מקום אישי לרכז בו מידע על הטיפול: אבחנות, תרופות, בדיקות, מסמכים, אנשי קשר, זכויות והערות. זה מידע רגיש, ולכן:</p>
@@ -64,7 +65,7 @@ const HE = `
 <h2>כמה זמן המידע נשמר</h2>
 <ul>
   <li>טקסט חיפושים ויומן הבקשות: 90 יום.</li>
-  <li>שאר נתוני הסטטיסטיקה: נשמרים כנתונים סטטיסטיים, בלי שם, דוא"ל או כתובת IP.</li>
+  <li>שאר נתוני הסטטיסטיקה: נשמרים כנתונים סטטיסטיים, בלי שם, דוא"ל או כתובת IP באירועים עצמם. כשהייתם מחוברים, האירועים מקושרים לחשבון.</li>
   <li>חשבון, פרופיל ו«התיק שלי»: עד שתמחקו אותם. מחיקת החשבון מוחקת גם את התיק ואת המסמכים שהועלו.</li>
   <li>קישורי אישור ואיפוס בדוא"ל: בין 10 דקות ל־90 יום, לפי סוג הקישור.</li>
 </ul>
@@ -79,7 +80,7 @@ const HE = `
 const EN = `
 <section lang="en" dir="ltr" class="ltr-block">
 <h2>Privacy Policy (English)</h2>
-<p>Effective <time datetime="${EFFECTIVE_ISO}">16 October 2026</time>. This page explains what nefesh-il.org ("Nefesh") collects, why, who receives it, how long it is kept, and how to access, correct or delete it.</p>
+<p>Effective <time datetime="${EFFECTIVE_ISO}">31 December 2026</time>. This page explains what nefesh-il.org ("Nefesh") collects, why, who receives it, how long it is kept, and how to access, correct or delete it.</p>
 
 <h3>Who runs the site</h3>
 <p>The site is operated by ${OPERATOR_EN}, as a private individual. For any question or request about personal data: ${mail}.</p>
@@ -98,6 +99,7 @@ const EN = `
 <p><strong>Cookies:</strong> after you sign in, the site sets a session cookie (up to 2 hours) and short-lived security cookies for Google sign-in (10 minutes), password reset (15 minutes) and access to "My file" (30 minutes). They are strictly necessary for the account to work and are not used for tracking.</p>
 <p><strong>Email:</strong> sign-up confirmation, password reset, one-time codes for "My file", and site update emails only if you opt in. You can stop updates at any time from your profile or the link in the email.</p>
 <p><strong>Questions:</strong> signed-in users can send a question. It is stored with the account, and the site's administrators receive it with the sender's email address so they can reply.</p>
+<p><strong>Signed-in use:</strong> when you are signed in, usage events — pages, clicks and searches — are stored with the account id. Site administrators can see that activity by account. Search text is still deleted after 90 days.</p>
 
 <h3>"My file" (התיק שלי)</h3>
 <p>"My file" is a personal space for care information: diagnoses, medications, tests, documents, contacts, rights and notes. Because this is sensitive health information:</p>
@@ -120,7 +122,7 @@ const EN = `
 <h3>Retention</h3>
 <ul>
   <li>Search text and the request log: 90 days.</li>
-  <li>Other statistics: kept as statistics, without name, email or IP address.</li>
+  <li>Other statistics: kept as statistics, without a name, email or IP address on the events themselves. When you were signed in, the events are linked to the account.</li>
   <li>Account, profile and "My file": until you delete them. Deleting your account also deletes your file and uploaded documents.</li>
   <li>Email confirmation and reset links: 10 minutes to 90 days depending on the link.</li>
 </ul>

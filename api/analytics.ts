@@ -67,6 +67,28 @@ function corsHeaders(origin: string | undefined): Record<string, string> {
   };
 }
 
+/** Drop the query string so a search term is stored only in search_query. */
+function stripUrlQuery(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    if (/^https?:\/\//i.test(trimmed)) {
+      const parsed = new URL(trimmed);
+      parsed.search = '';
+      return parsed.toString().slice(0, 2000) || null;
+    }
+  } catch {
+    /* fall through to a plain split */
+  }
+  const hashAt = trimmed.indexOf('#');
+  const hash = hashAt >= 0 ? trimmed.slice(hashAt) : '';
+  const beforeHash = hashAt >= 0 ? trimmed.slice(0, hashAt) : trimmed;
+  const pathOnly = beforeHash.split('?')[0];
+  const cleaned = `${pathOnly}${hash}`.slice(0, 2000);
+  return cleaned || null;
+}
+
 /** Pathname of the previous page. Query strings are dropped so a search is not stored. */
 function referrerPath(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
@@ -315,7 +337,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // What the server saw, as opposed to what the payload claims. Recorded so the two can be
   // compared; see scripts/029_events_server_headers.sql for why that matters.
   const serverUserAgent = ((req.headers['user-agent'] as string) || null)?.slice(0, 1000) || null;
-  const serverReferrer = ((req.headers['referer'] as string) || null)?.slice(0, 1000) || null;
+  const serverReferrer = stripUrlQuery(req.headers['referer'])?.slice(0, 1000) || null;
 
   let signedInUserId: string | null = null;
   try {
@@ -341,7 +363,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!sessionId) continue;
 
       const occurredAt = (e?.occurred_at as string) || new Date().toISOString();
-      const pageUrl = (e?.page_url as string) || null;
+      const pageUrl = stripUrlQuery(e?.page_url);
       let pageRoute: string | null = null;
       if (pageUrl) {
         try {
@@ -404,7 +426,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         user_pseudo_id: userPseudoId,
         entry_hostname: (e?.entry_hostname as string) || null,
         entry_origin: (e?.entry_origin as string) || null,
-        entry_url: (e?.entry_url as string) || null,
+        entry_url: stripUrlQuery(e?.entry_url),
         referrer_path: referrerPath(e?.referrer_path),
       };
       if (e?.ui_lang === 'he' || e?.ui_lang === 'en') extra.ui_lang = e.ui_lang;
