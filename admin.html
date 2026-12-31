@@ -24,6 +24,7 @@
     }
     body { margin: 0; font-family: Heebo, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); }
     main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 64px; }
+    main.users-wide { max-width: none; width: 100%; box-sizing: border-box; padding-left: 24px; padding-right: 24px; }
     h1 { font-size: 1.5rem; color: var(--primary-dark); margin: 0 0 8px; }
     h2 { font-size: 1.15rem; color: var(--primary); margin: 28px 0 12px; }
     h3 { font-size: 0.95rem; color: var(--primary-dark); margin: 16px 0 8px; }
@@ -63,6 +64,8 @@
     .err { color: #c0392b; }
     .ok { color: #1e7a4a; }
     .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+    .signed-in { margin-left: auto; color: var(--muted); font-size: 0.9rem; }
+    .signed-in strong { color: var(--text); font-weight: 600; }
     a.back { color: var(--primary); text-decoration: none; font-weight: 600; }
     a.open { font-size: 0.8rem; font-weight: 600; white-space: nowrap; color: var(--primary); text-decoration: none; }
     a.open:hover { text-decoration: underline; }
@@ -177,7 +180,11 @@
     details.analytics-fold > h2 { margin-top: 20px; }
     @media (max-width: 700px) { .dir-grid { grid-template-columns: 1fr; } }
     .users-table-wrap { overflow-x: auto; }
-    .users-table-wrap table { min-width: 1240px; }
+    .users-table-wrap table { width: 100%; }
+    .users-table-wrap th { white-space: normal; }
+    .users-table-wrap td:nth-child(1),
+    .users-table-wrap td:nth-child(12),
+    .users-table-wrap td:nth-child(13) { white-space: nowrap; }
     .elig-mark { font-weight: 700; font-size: 1.15rem; line-height: 1; }
     .elig-mark.yes { color: #1e7a4a; }
     .elig-mark.no { color: #c0392b; }
@@ -857,6 +864,7 @@
     }
 
     function renderGate(message) {
+      app.classList.remove('users-wide');
       app.innerHTML = '';
       app.appendChild(el(`<div class="gate">
         <h1>Admin</h1>
@@ -3811,11 +3819,12 @@
       }
 
       rememberDirectorySections();
+      app.classList.toggle('users-wide', state.tab === 'users');
       app.innerHTML = '';
       const wrap = el(`<div>
         <div class="toolbar">
           <a class="back" href="/">Back to the directory</a>
-          <span class="muted">${esc(state.user.email)}</span>
+          <span class="signed-in">Signed in as <strong>${esc(state.user.email)}</strong></span>
         </div>
         <h1>Admin</h1>
         <div class="tabs" role="tablist">
