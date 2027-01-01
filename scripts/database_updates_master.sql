@@ -1,3 +1,5 @@
+[x] 196_religious_therapist_search_tags.sql
+[x] 195_tipul_mehubar_search_tags.sql
 [x] 194_purge_keep_event_extra.sql
 [x] 193_security_bugfixes.sql
 [x] 192_security_privacy_fixes.sql
