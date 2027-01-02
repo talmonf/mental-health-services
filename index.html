@@ -3226,7 +3226,7 @@
                         section: 'deep_link',
                         element_id: 'copy_search_link',
                         element_type: 'search_link_copied',
-                        element_text_short: ('copied_search:' + q).slice(0, 80),
+                        element_text_short: ('copied_search:' + (mhSanitizeSearchQuery(q) || '')).slice(0, 80),
                         search_query: mhSanitizeSearchQuery(q),
                         search_location: 'search_link_copied'
                     }, { forceFetch: true });
@@ -3450,7 +3450,7 @@
                         section: 'deep_link',
                         element_id: 'open_search_link',
                         element_type: 'search_link_opened',
-                        element_text_short: q.slice(0, 80),
+                        element_text_short: mhSanitizeSearchQuery(q),
                         search_query: mhSanitizeSearchQuery(q),
                         search_location: 'search_link_opened'
                     }, { forceFetch: true });

@@ -67,6 +67,27 @@ function corsHeaders(origin: string | undefined): Record<string, string> {
   };
 }
 
+/** Same redaction as mhSanitizeSearchQuery in index.html: 80 characters, emails, long digit runs. */
+function sanitizeSearchQuery(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  let q = raw.trim();
+  if (!q) return null;
+  q = q.slice(0, 80);
+  q = q.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted_email]');
+  q = q.replace(/[\d\s+()-]{7,}/g, '[redacted_number]');
+  return q;
+}
+
+function searchLabelCarriesQuery(eventType: string, elementType: string | null): boolean {
+  const labels = new Set([
+    'search_link_copied',
+    'search_link_opened',
+    'termcards_link_copied',
+    'termcards_link_opened',
+  ]);
+  return labels.has(eventType) || (!!elementType && labels.has(elementType));
+}
+
 /** Drop the query string so a search term is stored only in search_query. */
 function stripUrlQuery(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
@@ -445,6 +466,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       extra.ga_client_id = ((e?.ga_client_id as string) || null)?.slice(0, 64) || null;
 
+      const storedSearchQuery = sanitizeSearchQuery(e?.search_query);
+      const rawElementText = (e?.element_text_short as string) || null;
+      const storedElementText = searchLabelCarriesQuery(requestedType, elementType)
+        ? sanitizeSearchQuery(rawElementText)
+        : rawElementText;
+
       const insertEvent = async (type: string, loc: string | null, elType: string | null) => {
         const extraCols = [
           ...(withServerHeaders ? [', server_user_agent, server_referrer'] : []),
@@ -472,8 +499,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             (e?.section as string) || null,
             (e?.element_id as string) || null,
             elType,
-            (e?.element_text_short as string) || null,
-            (e?.search_query as string) || null,
+            storedElementText,
+            storedSearchQuery,
             (e?.results_count as number) ?? null,
             loc,
             JSON.stringify(extra),

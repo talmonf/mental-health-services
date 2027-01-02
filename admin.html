@@ -427,7 +427,7 @@
     const app = document.getElementById('app');
     function hashToTab() {
       const h = (location.hash || '').replace(/^#/, '');
-      if (['users', 'questions', 'updates', 'kolzchut', 'audit', 'verification', 'glossary', 'facilities'].includes(h)) return h;
+      if (['users', 'questions', 'updates', 'kolzchut', 'audit', 'verification', 'glossary', 'facilities', 'searches'].includes(h)) return h;
       if (h === 'directory' || h.indexOf('directory/') === 0) return 'directory';
       return 'analytics';
     }
@@ -464,6 +464,8 @@
       verifMsg: '',
       verifFilter: { q: '', level: '', stale: '', gap: '' },
       glossLinks: null,
+      searches: null,
+      searchesMsg: '',
       glossStatus: 'suggested',
       glossMsg: '',
       termTitles: null,
@@ -2861,7 +2863,7 @@
     }
     function msgHtml(text) {
       if (!text) return '';
-      const ok = /^(נשמר|נוסף|חובר|עודכן)/.test(text);
+      const ok = /^(נשמר|נמחק|נוסף|חובר|עודכן)/.test(text);
       return `<p class="${ok ? 'ok' : 'err'}">${esc(text)}</p>`;
     }
     function contactLink(name, url) {
@@ -3778,7 +3780,68 @@
       });
     }
 
+    async function loadSearches() {
+      try {
+        state.searches = await api('/api/admin/searches');
+      } catch (e) {
+        state.searches = null;
+        state.searchesMsg = e.message;
+      }
+    }
+
+    function monthLabel(ym) {
+      const m = /^(\d{4})-(\d{2})$/.exec(String(ym || ''));
+      return m ? `${m[2]}/${m[1]}` : '';
+    }
+
+    function renderSearches(root) {
+      const d = state.searches;
+      const review = (d && d.review) || [];
+      const history = (d && d.history) || [];
+      const btn = (act, q, label, cls) => `<button type="button" class="${cls}" data-search-act="${act}" data-q="${esc(q)}" style="min-height:32px;padding:2px 12px">${label}</button>`;
+      root.appendChild(el(`<div class="he-panel" lang="he">
+        ${msgHtml(state.searchesMsg)}
+        ${d ? `
+        <h2>ממתינים להחלטה (${review.length})</h2>
+        <p class="lede">חיפושים שלא נעשו בידי שני מבקרים מזוהים. לשמור רק טקסט שלא מזהה אדם: בלי שם של אדם פרטי ובלי פרטים שמצביעים על מישהו. מה שלא אושר נמחק בתאריך שמופיע בשורה, לפי הפעם האחרונה שהחיפוש נעשה.</p>
+        <div class="card">${table(['חיפוש', 'ביקורים', 'תוצאות', 'יימחק ב־', ''], review, (r) => [
+          `<span dir="auto">${esc(r.query)}</span>`,
+          r.visits,
+          r.noResult ? 'לא נמצאו' : 'נמצאו',
+          esc(ymdToDmy(r.deletedOn)),
+          `<span style="display:inline-flex;gap:8px">${btn('keep', r.query, 'שמירה', '')}${btn('delete', r.query, 'מחיקה', 'secondary')}</span>`
+        ], 'אין חיפושים שממתינים.')}</div>
+        <h2>היסטוריית חיפושים</h2>
+        <p class="lede">חיפושים שעברו 90 יום, בלי פרטים על המבקר. נאספים חיפושים מ־${esc(ymdToDmy(d.startsOn))} והלאה, כך שהראשונים יופיעו כאן אחרי 90 יום. פתיחות של כרטיסים נספרות לכל התקופה, בלי חודש.</p>
+        <div class="card">${table(['חיפוש', 'ביקורים', 'בלי תוצאות', 'תקופה', 'כרטיסים שנפתחו אחר כך', ''], history, (r) => [
+          `<span dir="auto">${esc(r.query)}</span>`,
+          r.visits,
+          r.visitsNoResult,
+          esc(r.firstMonth === r.lastMonth ? monthLabel(r.firstMonth) : `${monthLabel(r.firstMonth)}–${monthLabel(r.lastMonth)}`),
+          (r.clicks || []).map((c) => `<div><span dir="auto">${esc(c.name)}</span> (${esc(c.visits)})</div>`).join('') || '—',
+          btn('delete', r.query, 'מחיקה', 'secondary')
+        ], 'עדיין אין היסטוריה.')}</div>` : state.searchesMsg ? '' : '<p>טוען…</p>'}
+      </div>`));
+      root.querySelectorAll('[data-search-act]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const action = b.getAttribute('data-search-act');
+          const query = b.getAttribute('data-q');
+          if (action === 'delete' && !confirm(`למחוק את החיפוש "${query}"? אי אפשר לשחזר.`)) return;
+          b.disabled = true;
+          try {
+            await api('/api/admin/searches', { method: 'POST', body: { action, query } });
+            state.searchesMsg = action === 'keep' ? 'נשמר. החיפוש יעבור להיסטוריה אחרי 90 יום.' : 'נמחק.';
+            await loadSearches();
+          } catch (e) {
+            state.searchesMsg = e.message;
+          }
+          render();
+        });
+      });
+    }
+
     async function loadTab(tab) {
+      if (tab === 'searches' && !state.searches) await loadSearches();
       if (tab === 'facilities' && !state.facilities) await loadFacilities();
       if (tab === 'audit' && !state.audit) {
         await loadTermTitles();
@@ -3830,6 +3893,7 @@
         <div class="tabs" role="tablist">
           ${[
             ['analytics', 'Analytics'],
+            ['searches', 'חיפושים'],
             ['users', 'Registered users'],
             ['questions', 'שאלות נפוצות'],
             ['updates', 'פרסום עדכונים'],
@@ -3868,7 +3932,8 @@
         });
       });
       const body = wrap.querySelector('#tabbody');
-      if (state.tab === 'facilities') renderFacilities(body);
+      if (state.tab === 'searches') renderSearches(body);
+      else if (state.tab === 'facilities') renderFacilities(body);
       else if (state.tab === 'audit') renderAudit(body);
       else if (state.tab === 'verification') renderVerification(body);
       else if (state.tab === 'glossary') renderGlossary(body);
@@ -3910,7 +3975,7 @@
             await loadQuestions();
             await loadFaqAdmin();
           } else if (state.tab === 'directory') await loadDirectory();
-          else if (['audit', 'verification', 'glossary', 'facilities'].includes(state.tab)) await loadTab(state.tab);
+          else if (['audit', 'verification', 'glossary', 'facilities', 'searches'].includes(state.tab)) await loadTab(state.tab);
           else await loadAnalytics();
           const googleResult = new URLSearchParams(location.search).get('google');
           if (googleResult && GOOGLE_RESULT[googleResult]) {

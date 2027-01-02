@@ -38,7 +38,7 @@ import { userIsAdmin } from './users';
 const AUDIT_AREAS = ['cards', 'glossary', 'ui', 'admin', 'data'] as const;
 const LINK_STATUSES = ['suggested', 'approved', 'rejected'] as const;
 
-class InputError extends Error {}
+export class InputError extends Error {}
 
 function qstr(req: VercelRequest, key: string): string {
   const raw = req.query[key];
@@ -73,7 +73,7 @@ function pgCode(err: unknown): string {
 }
 
 /** Connects, checks the session is an admin, runs fn, and maps the common failures. */
-async function withAdmin(
+export async function withAdmin(
   req: VercelRequest,
   res: VercelResponse,
   migration: string,
