@@ -3574,7 +3574,8 @@
             hmoPrivate: { href: '/hmo-vs-private-mental-health-treatment-israel', label: 'קופה או טיפול פרטי', labelEn: 'Health fund or private treatment' },
             professions: { href: '/psychiatrist-vs-psychologist-vs-social-worker', label: 'פסיכיאטר, פסיכולוג או עובד סוציאלי', labelEn: 'Psychiatrist, psychologist, or social worker' },
             modRehab: { href: '/defense-ministry-rehabilitation-mental-injury-guide', label: 'שיקום משרד הביטחון', labelEn: 'Ministry of Defense rehabilitation' },
-            couples: { href: '/where-to-find-couples-therapy', label: 'טיפול זוגי', labelEn: 'Couples therapy' }
+            couples: { href: '/where-to-find-couples-therapy', label: 'טיפול זוגי', labelEn: 'Couples therapy' },
+            refuseFam: { href: '/family-member-refuses-mental-health-treatment', label: 'בן משפחה מסרב לטיפול', labelEn: 'A family member refuses treatment' }
         };
 
         const DATA = {
@@ -4007,7 +4008,7 @@
          FRIEDLANDER_790
         ]}, 
          
-         "families": {"icon": "👨‍👩‍👧", "title": "תמיכה למשפחות", "titleEn": "Family Support", "desc": "ייעוץ והכוונה", "guides": [MH_GUIDES.crisis, MH_GUIDES.depFam, MH_GUIDES.anxFam, MH_GUIDES.addictionFam], "services": [
+         "families": {"icon": "👨‍👩‍👧", "title": "תמיכה למשפחות", "titleEn": "Family Support", "desc": "ייעוץ והכוונה", "guides": [MH_GUIDES.crisis, MH_GUIDES.depFam, MH_GUIDES.anxFam, MH_GUIDES.addictionFam, MH_GUIDES.refuseFam], "services": [
          MOD_MT_368,
          {"row":17,"org":"החלמה","svc":"הנגשת מידע למתמודדים ולבני משפחה, על הגופים שיכולים לסייע. בעלון.","target":"","region":"כל הארץ","founded":"2025","cost":"","specialty":"","approaches":"","languages":"","diseases":"","notes":"פנייה ליוסי שמעונוביץ. המשרד במשעול עוזרד 20, ירושלים.","meeting":"","web":"","phone":"054-4749809","phoneLabel":"טלפון","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
          {"row":21,"org":"נט״ל","svc":"עזרה ראשונה נפשית אנונימית לנפגעי טראומה ממלחמה וטרור, 24/7. בטלפון.","target":"נפגעי טראומה על רקע מלחמה וטרור, ובני משפחותיהם","region":"כל הארץ","cost":"ללא עלות","specialty":"","approaches":"","languages":"","diseases":"","notes":"גם צ׳אט באתר. אפשר לפנות בעילום שם, חוץ ממקרה חירום.","meeting":"","web":"https://www.natal.org.il/קו-הסיוע-של-נטל/","add":"","addLabel":"","phone":"*3362","phoneLabel":"טלפון","phoneShowNumber":false,"phone2":"","phoneLabel2":"","phoneShowNumber2":false,"phone3":"","phoneLabel3":"","phoneShowNumber3":false,"phone4":"","phoneLabel4":"","phoneShowNumber4":false,"phone5":"","phoneLabel5":"","phoneShowNumber5":false,"phone6":"","phoneLabel6":"","phoneShowNumber6":false},
@@ -6467,7 +6468,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                 });
                 return targets;
             }, [data]);
-            const LAST_UPDATED = "01.01.2027";
+            const LAST_UPDATED = "02.01.2027";
             const dateRank = (value) => {
                 const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(value || '').trim());
                 if (!match) return null;
@@ -6732,13 +6733,15 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     title: "אשפוז כפוי",
                     text: "אשפוז פסיכיאטרי בלי הסכמת האדם, לפי חוק טיפול בחולי נפש. [פסיכיאטר מחוזי](https://nefesh-il.org/glossary?term=district_psychiatrist) רשאי להורות בכתב שאדם יובא לבדיקה פסיכיאטרית, אם יש ראיות לכאורה שהוא חולה וכתוצאה מכך כושר השיפוט או הביקורת על המציאות שלו פגומים במידה ניכרת, ושהוא סירב להיבדק אצל פסיכיאטר.\nבבדיקה כפויה דחופה נדרש גם סיכון פיזי מיידי לעצמו או לאחרים. בבדיקה כפויה שאינה דחופה, במקום הסיכון המיידי, די באחד מאלה: סיכון פיזי שאינו מיידי, יכולת פגומה בצורה קשה לדאוג לצרכים הבסיסיים, סבל נפשי חמור לזולת שפוגע באורח החיים התקין שלו, או פגיעה חמורה ברכוש.\nאם הבדיקה מאשרת את התנאים ויש ביניהם קשר סיבתי, הפסיכיאטר המחוזי רשאי להורות על אשפוז. מנהל בית החולים רשאי גם לקבל לאשפוז דחוף בלי הוראת אשפוז, עד 48 שעות. על הוראת האשפוז אפשר להגיש ערר ל[וועדה הפסיכיאטרית](https://nefesh-il.org/glossary?term=psychiatric_committee). יש זכות ל[ייצוג משפטי](https://nefesh-il.org/glossary?term=legal_aid_hosp) חינם.\nמקור: [חוק טיפול בחולי נפש](https://www.nevo.co.il/law_html/law00/70314.htm).",
                     category: "hospitalization",
-                    related: ["hospitalization", "psychiatric_order", "voluntary_hosp", "district_psychiatrist", "psychiatric_committee", "legal_aid_hosp"]
+                    related: ["hospitalization", "psychiatric_order", "voluntary_hosp", "district_psychiatrist", "psychiatric_committee", "legal_aid_hosp"],
+                    guides: [MH_GUIDES.refuseFam]
                 },
                 psychiatric_order: {
                     title: "צו פסיכיאטרי",
                     text: "צו משפטי המאפשר אשפוז כפוי של אדם המתמודד עם משבר נפשי כאשר יש סכנה מיידית לעצמו או לאחרים. הצו ניתן על ידי [פסיכיאטר מחוזי](https://nefesh-il.org/glossary?term=district_psychiatrist) או רופא בחדר מיון פסיכיאטרי.\nהצו מוגבל בזמן (בדרך כלל 7 ימים) ויכול להתחדש. למטופל יש זכות לערער על הצו בפני [הוועדה הפסיכיאטרית](https://nefesh-il.org/glossary?term=psychiatric_committee), ויש זכות ל[ייצוג משפטי](https://nefesh-il.org/glossary?term=legal_aid_hosp).\nהצו דורש בדיקה רפואית והערכת מצב.",
                     category: "hospitalization",
-                    related: ["involuntary_hosp", "hospitalization", "district_psychiatrist", "psychiatric_committee", "legal_aid_hosp"]
+                    related: ["involuntary_hosp", "hospitalization", "district_psychiatrist", "psychiatric_committee", "legal_aid_hosp"],
+                    guides: [MH_GUIDES.refuseFam]
                 },
                 day_hosp: {
                     title: "אשפוז יום",
@@ -7146,7 +7149,7 @@ The Rescue app, in the Emergency Assistance cards, is a short exercise on the ph
                     category: "other",
                     related: ["family_therapy", "mental_support", "rights_utilization"],
                     aliases: ["מרכז ייעוץ למשפחות", "מרכזי ייעוץ למשפחות", "בני משפחה", "תמיכה במשפחות"],
-                    guides: [MH_GUIDES.crisis, MH_GUIDES.depFam, MH_GUIDES.anxFam, MH_GUIDES.addictionFam, MH_GUIDES.child]
+                    guides: [MH_GUIDES.crisis, MH_GUIDES.depFam, MH_GUIDES.anxFam, MH_GUIDES.addictionFam, MH_GUIDES.child, MH_GUIDES.refuseFam]
                 },
                 addictions: {
                     title: "התמכרויות",

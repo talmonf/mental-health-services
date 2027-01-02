@@ -1,3 +1,4 @@
+[x] 198_scaup_guide_family_refuses.sql
 [x] 197_search_history.sql
 [x] 196_religious_therapist_search_tags.sql
 [x] 195_tipul_mehubar_search_tags.sql

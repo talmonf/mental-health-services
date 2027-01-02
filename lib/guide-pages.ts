@@ -32,6 +32,7 @@ export const GUIDE_PAGES: GuidePage[] = [
   { path: '/psychiatrist-vs-psychologist-vs-social-worker', title: 'הבדלים בין פסיכיאטר, פסיכולוג ועובד סוציאלי: למי פונים קודם' },
   { path: '/defense-ministry-rehabilitation-mental-injury-guide', title: 'איך מקבלים סיוע מאגף השיקום במשרד הביטחון בגלל פגיעה נפשית: מדריך צעד אחר צעד' },
   { path: '/where-to-find-couples-therapy', title: 'איפה אני יכול למצוא טיפול זוגי במטרה לשפר את הקשר שלי?' },
+  { path: '/family-member-refuses-mental-health-treatment', title: 'בן משפחה מסרב לטיפול נפשי: מה אפשר לעשות, מתי שוקלים אשפוז כפוי ולמי פונים' },
 ];
 
 export const GUIDE_PAGES_EN: GuidePage[] = [
@@ -58,6 +59,7 @@ export const GUIDE_PAGES_EN: GuidePage[] = [
   { path: '/en/psychiatrist-vs-psychologist-vs-social-worker', title: 'Psychiatrist, psychologist, and social worker: the differences, and who to see first' },
   { path: '/en/defense-ministry-rehabilitation-mental-injury-guide', title: 'How to get help from the Rehabilitation Department at the Ministry of Defense for a mental injury: a step-by-step guide' },
   { path: '/en/where-to-find-couples-therapy', title: 'Where can I find couples therapy in order to improve my relationship?' },
+  { path: '/en/family-member-refuses-mental-health-treatment', title: 'A family member refuses mental-health treatment: what you can do, when involuntary hospitalization is considered, and where to turn' },
 ];
 
 const GUIDE_BY_PATH = new Map([...GUIDE_PAGES, ...GUIDE_PAGES_EN].map((page) => [page.path, page]));
